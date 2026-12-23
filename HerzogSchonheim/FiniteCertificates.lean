@@ -1723,14 +1723,18 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
         exact (one_le_inv₀ (by linarith)).mpr (by linarith)
       have hsub1 : ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
           ∏ q ∈ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
-        rw [← Finset.prod_sdiff Finset.inter_subset_right]
+        have hsdiff : (∏ q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹) *
+            (∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹) =
+            ∏ q ∈ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
+          Finset.prod_sdiff Finset.inter_subset_right
         have h1 : 1 ≤ ∏ q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
           calc (1 : ℝ) = ∏ _q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 : ℝ) := by rw [Finset.prod_const_one]
             _ ≤ ∏ q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
               finset_prod_le_prod_nonneg (fun _ _ => zero_le_one) (fun q hq => hS6_ge1 q (Finset.mem_sdiff.mp hq).1)
         have h2 : 0 ≤ ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
           Finset.prod_nonneg (fun q hq => le_trans zero_le_one (hS6_ge1 q (Finset.mem_inter.mp hq).2))
-        nlinarith
+        rw [← hsdiff]
+        exact le_mul_of_one_le_left h2 h1
       have hS6_num : ∏ q ∈ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ 50 := by
         have hb : ∀ (q : ℕ) (c : ℝ), (0 : ℝ) < c → c ^ 2 ≤ (q : ℝ) → 1 < c →
             (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ c / (c - 1) := by
