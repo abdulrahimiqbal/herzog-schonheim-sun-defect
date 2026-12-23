@@ -135,16 +135,16 @@ private noncomputable def thirdIsoEquiv {A : Type*} [Group A] (N : Subgroup A) [
   exact (QuotientGroup.quotientMulEquivOfEq hker.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective ψ hsurj)
 
-private lemma orderOf_two_zmod7 : orderOf (2 : ZMod 7) = 3 := by
-  rw [orderOf_eq_iff (by norm_num)]
+private lemma orderOf_two_zmod7 : orderOf ((2 : ℕ) : ZMod 7) = 3 := by
+  rw [Nat.cast_ofNat, orderOf_eq_iff (by norm_num)]
   exact ⟨by decide, fun m hm hm0 => by interval_cases m <;> decide⟩
 
-private lemma orderOf_three_zmod7 : orderOf (3 : ZMod 7) = 6 := by
-  rw [orderOf_eq_iff (by norm_num)]
+private lemma orderOf_three_zmod7 : orderOf ((3 : ℕ) : ZMod 7) = 6 := by
+  rw [Nat.cast_ofNat, orderOf_eq_iff (by norm_num)]
   exact ⟨by decide, fun m hm hm0 => by interval_cases m <;> decide⟩
 
-private lemma orderOf_five_zmod7 : orderOf (5 : ZMod 7) = 6 := by
-  rw [orderOf_eq_iff (by norm_num)]
+private lemma orderOf_five_zmod7 : orderOf ((5 : ℕ) : ZMod 7) = 6 := by
+  rw [Nat.cast_ofNat, orderOf_eq_iff (by norm_num)]
   exact ⟨by decide, fun m hm hm0 => by interval_cases m <;> decide⟩
 
 private lemma alternatingGroup_five_nonabelian :
@@ -559,8 +559,9 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     have hφMF_ker : φMF.ker = RF_MF := by
       ext ⟨⟨x, hxF⟩, hxM⟩
       simp only [φMF, MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-        MonoidHom.coe_mk, OneHom.coe_mk, QuotientGroup.mk'_apply, map_eq_one_iff,
-        QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, RF_MF, RF]
+        MonoidHom.coe_mk, OneHom.coe_mk, QuotientGroup.mk'_apply, Subgroup.mem_subgroupOf, RF_MF, RF]
+      rw [eT.map_eq_one_iff, QuotientGroup.eq_one_iff]
+      rfl
     have hφMF_surj : Function.Surjective φMF := by
       rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal φMF.range with hbot | htop
       · exfalso
@@ -596,7 +597,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     have hRF_le_ker : RF_MF ≤ qMR.ker := by
       intro x hxR
       show QuotientGroup.mk' (Rbar.subgroupOf Mbar) (π.subgroupMap MF x) = 1
-      rw [QuotientGroup.eq_one_iff]
+      rw [QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
       exact ⟨x.1, hxR, rfl⟩
     let eMFT : MF ⧸ RF_MF ≃* T :=
       (QuotientGroup.quotientMulEquivOfEq hφMF_ker.symm).trans
@@ -836,7 +837,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
           linarith [menon_numeric_lt_one hp hp5 hp7]
       -- Descend `P` to solvable `A ⧸ F` with strictly smaller order!
       obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
       have hFgt1 : 1 < Nat.card F := by
         by_contra hle; apply hFnt; rw [eq_bot_iff]; intro x hx
         haveI : Subsingleton F := Finite.card_le_one_iff_subsingleton.mp (by omega)
@@ -946,10 +947,11 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
             exact dvd_trans (hLoc7 rfl M₁ hM₁max (hM₁idx.symm ▸ hM₀nd)) (hM₁idx ▸ hM₀dvd)
         · -- `r ≥ 11`! Apply `nonSolvable_menon_criterion` with `D_nonab = {r + 1}` + `theoremA_case1_all_primes`!
           have hr11 : 11 ≤ r := by
-            by_contra hlt
-            have hlo : 8 ≤ r := by omega
-            have hhi : r ≤ 10 := by omega
-            interval_cases r <;> (revert hr; decide)
+            rcases (show r = 8 ∨ r = 9 ∨ r = 10 ∨ 11 ≤ r by omega) with h | h | h | h
+            · rw [h] at hr; exact absurd hr (by decide)
+            · rw [h] at hr; exact absurd hr (by decide)
+            · rw [h] at hr; exact absurd hr (by decide)
+            · exact h
           by_contra hnot
           push Not at hnot
           -- Note `r + 1` is `(Finset.range (r + 1)).filter Nat.Prime`-smooth because every prime factor of
@@ -1002,7 +1004,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
           linarith [theoremA_case1_all_primes hr hr11]
       -- Descend `P` to solvable `G ⧸ F` → contradicts `solvable_isHS`!
       obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
       exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
     · -- **Case 2: `p > r`!** Apply our 5-line Automorphism Lemma + `theoremA_case2_all_primes`!
       have hrp : r < p := lt_of_le_of_ne hr_le_p (Ne.symm hpr)
@@ -1051,7 +1053,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
         linarith [theoremA_case2_all_primes hr hr7 hp hrp hD]
       -- Descend `P` to `G ⧸ F` (which STILL satisfies `HasUniqueNonabelianCF (G ⧸ F) T`!) → contradicts IH!
       obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
       have hFgt1 : 1 < Nat.card F := by
         by_contra hle; apply hFnt; rw [eq_bot_iff]; intro x hx
         haveI : Subsingleton F := Finite.card_le_one_iff_subsingleton.mp (by omega)
@@ -1198,7 +1200,7 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
       letI : Fintype (A ⧸ F) := Fintype.ofFinite _
       have huniv := theoremA_A5_no_nonuniversal_ge_11 hA hp hp11 hpmax P hdist
       obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+      have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
       have hQF := (automorphism_solvable_O_p_prime hA5_na hA hp
         (prime_ge_seven_not_dvd_aut_A5 hp (by omega))).2.2
       have hFnt : F ≠ ⊥ := opPrimeSubgroup_nontrivial hp hpdvd
@@ -1224,9 +1226,10 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
         letI : Fintype (A ⧸ N') := Fintype.ofFinite _
         apply hAbase N'
         intro q hqp hqdvd
-        have hceq : Fintype.card (A ⧸ N') = Fintype.card ((A ⧸ F) ⧸ N) :=
-          Fintype.card_congr eQ.symm.toEquiv
-        exact hqle7 q hqp (hceq ▸ hqdvd)
+        have hceq : Nat.card (A ⧸ N') = Nat.card ((A ⧸ F) ⧸ N) :=
+          Nat.card_congr eQ.symm.toEquiv
+        rw [← Nat.card_eq_fintype_card] at hqdvd
+        exact hqle7 q hqp (by rw [← Nat.card_eq_fintype_card, ← hceq]; exact hqdvd)
       exact ih (Fintype.card (A ⧸ F)) hlt (A ⧸ F) rfl hQF hQbase ι h2 P' hP'dist
 
 end BreakthroughTheoremA
@@ -1277,7 +1280,7 @@ theorem theoremB_PSL2_7_homogeneous_powers (G : Type*) [Group G] [Fintype G]
       · exact absurd (hM₁idx ▸ h7) hM₀nd
       · exact Or.inl (dvd_trans (hM₁idx ▸ h8) hM₀dvd)
   obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-  have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+  have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
   exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
 
 /-- **Breakthrough Theorem B1 (Arbitrary-Fold Homogeneous Powers of `A_n`, `n ≥ 11`, ZERO CFSG!):**
@@ -1397,7 +1400,7 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
       (∑ m ∈ D_prim, ((m : ℝ)⁻¹)) + 1 / ((p : ℝ) - 1) by linarith) hPi_nn
     linarith
   obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-  have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+  have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
   exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
 
 /-- **Breakthrough Theorem B2 (Arbitrary-Fold Homogeneous Powers of `PSL₂(q)`, ZERO CFSG!):**
@@ -1472,7 +1475,7 @@ theorem theoremB2_PSL2q_homogeneous_powers {S : Type*} [Group S] [Fintype S]
     simp only [Rat.cast_one, one_mul] at hcrit
     linarith [theoremB2_all_q hp hp11 hqp hcase]
   obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
-  have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
+  have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by dsimp only at hij ⊢; rwa [hP'idx, hP'idx] at hij)
   exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
 
 end BreakthroughTheoremB
