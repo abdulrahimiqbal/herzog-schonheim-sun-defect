@@ -1,6 +1,7 @@
 import Mathlib.GroupTheory.Coset.Card
 import Mathlib.GroupTheory.Solvable
 import Mathlib.GroupTheory.SpecificGroups.Alternating
+import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.GroupTheory.Perm.Cycle.Concrete
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Data.Nat.Totient
@@ -51,8 +52,8 @@ noncomputable def sunDivisors (S : Finset (G × Subgroup G)) : Finset ℕ :=
 noncomputable def sunLHS (S : Finset (G × Subgroup G)) : ℕ :=
   ∑ d ∈ sunDivisors G S, Nat.totient d
 
-/-- The union of the left cosets `g • H` for `(g, H) ∈ S`, as a `Finset G`. -/
 open scoped Classical in
+/-- The union of the left cosets `g • H` for `(g, H) ∈ S`, as a `Finset G`. -/
 noncomputable def unionSet (S : Finset (G × Subgroup G)) : Finset G :=
   Finset.univ.filter (fun x : G => ∃ p ∈ S, x ∈ p.1 • (p.2 : Set G))
 
@@ -213,7 +214,8 @@ private lemma sunDefect_le_of_mulEquiv {A B : Type*} [Group A] [Fintype A] [Grou
       rcases hy with ⟨q, ⟨p, hp, rfl⟩, b, ⟨a, ha, rfl⟩, hba⟩
       simp only [smul_eq_mul] at hba
       refine ⟨p.1 * a, ⟨p, hp, a, ha, rfl⟩, ?_⟩
-      rw [map_mul, hba]
+      rw [map_mul]
+      exact hba
   rw [hLHS, hU]
   exact (sunDefect_le_iff B).mp le_rfl S' hS'ne
 
@@ -368,8 +370,8 @@ theorem sunLHS_eq_card_fin (S : Finset (G × Subgroup G)) :
   · intro x hx
     exact (Finset.mem_filter.mp hx).2
 
-/-- `ZMod |G|` divisibility equivalence for `sunLHS`. -/
 open scoped Classical in
+/-- `ZMod |G|` divisibility equivalence for `sunLHS`. -/
 theorem sunLHS_eq_card_zmod (S : Finset (G × Subgroup G)) :
     sunLHS G S =
       (Finset.univ.filter (fun x : ZMod (Fintype.card G) =>
@@ -761,6 +763,14 @@ theorem truncGeom_conv_le {ι : Type*} (P : Finset ℕ) (hP : ∀ p ∈ P, 1 ≤
           exact truncGeom_conv_1d _ (fun i => u i p) (fun i => v i p) hp1
             (fun i hi => huv i (Finset.mem_filter.mp hi).1 p (Finset.mem_insert_self p P₀))
 
+lemma finsupp_finset_sum_apply {α β γ : Type*} [AddCommMonoid β]
+    (s : Finset γ) (f : γ → α →₀ β) (a : α) :
+    (∑ i ∈ s, f i) a = ∑ i ∈ s, f i a := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert x s hx ih => simp [Finset.sum_insert hx, Finsupp.add_apply, ih]
+
 /-- Divisor-totient dictionary: parameterize divisors of `M` by `P.pi (fun p => range (v_p(M) + 1))`. -/
 lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
     (hPprime : ∀ p ∈ P, p.Prime) (hPsub : M.primeFactors ⊆ P)
@@ -833,10 +843,14 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
       have hsub : d.primeFactors ⊆ P := subset_trans (Nat.primeFactors_mono hdM (Nat.ne_of_gt hM)) hPsub
       have h2 := Nat.prod_factorization_pow_eq_self hdpos
       rw [Finsupp.prod, Nat.support_factorization] at h2
-      rw [← h2]
-      exact (Finset.prod_subset hsub (fun p _ hpnot => by
-        rw [← Nat.support_factorization, Finsupp.notMem_support_iff] at hpnot
-        simp [hpnot])).symm
+      calc ∏ p ∈ P, p ^ d.factorization p
+          = ∏ p ∈ d.primeFactors, p ^ d.factorization p := by
+            symm
+            exact Finset.prod_subset hsub (fun p _ hpnot => by
+              have h0 : d.factorization p = 0 :=
+                Finsupp.notMem_support_iff.mp (by rwa [Nat.support_factorization])
+              rw [h0, pow_zero])
+        _ = d := h2
     simp only [Finset.mem_filter, Finset.mem_pi, Finset.mem_range]
     refine ⟨fun p _ => Nat.lt_succ_of_le (Nat.sub_le _ _), ?_⟩
     change pred (f (fun p _ => e p - d.factorization p))
@@ -874,7 +888,7 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
       have hfac : (f x).factorization p = e p - x p hp := by
         unfold f
         rw [Nat.factorization_prod (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero)]
-        rw [Finsupp.coe_finset_sum, Finset.sum_apply]
+        rw [finsupp_finset_sum_apply]
         have hsingle : ∀ a ∈ P.attach,
             (a.1 ^ (e a.1 - x a.1 a.2)).factorization p =
               if a = ⟨p, hp⟩ then e p - x p hp else 0 := by
@@ -913,10 +927,12 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
     have hsub : d.primeFactors ⊆ P := subset_trans (Nat.primeFactors_mono hd.1.1 (Nat.ne_of_gt hM)) hPsub
     have h2 := Nat.prod_factorization_pow_eq_self hdpos
     rw [Finsupp.prod, Nat.support_factorization] at h2
-    rw [← h2]
-    exact Finset.prod_subset hsub (fun p _ hpnot => by
-      rw [← Nat.support_factorization, Finsupp.notMem_support_iff] at hpnot
-      simp [hpnot])
+    calc d = ∏ p ∈ d.primeFactors, p ^ d.factorization p := h2.symm
+      _ = ∏ p ∈ P, p ^ d.factorization p :=
+          Finset.prod_subset hsub (fun p _ hpnot => by
+            have h0 : d.factorization p = 0 :=
+              Finsupp.notMem_support_iff.mp (by rwa [Nat.support_factorization])
+            rw [h0, pow_zero])
 
 /-- Core divisor-totient convolution inequality connecting `sunLHS` across an extension `N ◁ G`. -/
 lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 < q) (hn : 0 < n)
@@ -1044,7 +1060,7 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
                   (Finset.prod_ne_zero_iff.mpr (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero)) hm]
                 intro p
                 rw [Nat.factorization_prod (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero),
-                  Finsupp.coe_finset_sum, Finset.sum_apply]
+                  finsupp_finset_sum_apply]
                 by_cases hp : p ∈ P
                 · have hsingle : ∀ a ∈ P.attach,
                       (a.1 ^ (em a.1 - w a.1 a.2)).factorization p =
@@ -1074,13 +1090,15 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
                 have hale : (a i).factorization p ≤ ea p :=
                   (Nat.factorization_le_iff_dvd ha0 (Nat.ne_of_gt hq)).mpr (ha i hi) p
                 omega
+          change (if ∃ i ∈ I,
+              (∏ p ∈ P.attach, p.1 ^ (eb p.1 - y p.1 p.2)) ∣ b i ∧
+              (∏ p ∈ P.attach, p.1 ^ (ea p.1 - x p.1 p.2)) ∣ a i
+            then boxWeight P ea x * boxWeight P eb y else 0) = _
           by_cases hc : ∃ i ∈ I,
               (∏ p ∈ P.attach, p.1 ^ (eb p.1 - y p.1 p.2)) ∣ b i ∧
               (∏ p ∈ P.attach, p.1 ^ (ea p.1 - x p.1 p.2)) ∣ a i
-          · simp [hc, hcond.mp hc]
-          · have hc' : ¬ ∃ i ∈ I, ∀ p (hp : p ∈ P), u i p ≤ x p hp ∧ v i p ≤ y p hp :=
-              fun h => hc (hcond.mpr h)
-            simp [hc, hc']
+          · rw [if_pos hc, if_pos (hcond.mp hc)]
+          · rw [if_neg hc, if_neg (fun h => hc (hcond.mpr h))]
   rw [hRHS_eq]
   -- Match LHS box sum with `truncGeom_conv_le`
   have hLHS_eq :
@@ -1122,7 +1140,7 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
           (mul_ne_zero ha0 hb0)]
         intro p
         rw [Nat.factorization_prod (fun x _ => pow_ne_zero _ (hPprime x.1 x.2).ne_zero),
-          Finsupp.coe_finset_sum, Finset.sum_apply, Nat.factorization_mul ha0 hb0, Finsupp.add_apply]
+          finsupp_finset_sum_apply, Nat.factorization_mul ha0 hb0, Finsupp.add_apply]
         by_cases hp : p ∈ P
         · have hsingle : ∀ x ∈ P.attach,
               (x.1 ^ (ea x.1 + eb x.1 - z x.1 x.2)).factorization p =
@@ -1373,9 +1391,8 @@ lemma sunDefect_of_card_prime {p : ℕ} (hp : p.Prime) (hcard : Fintype.card G =
   norm_cast
   by_cases htop : ∃ q ∈ S, Nat.card q.2 = p
   · rcases htop with ⟨q, hqS, hqcard⟩
-    have hqtop : q.2 = ⊤ := by
-      letI : Fintype q.2 := Fintype.ofFinite _
-      exact Subgroup.eq_top_of_card_eq q.2 (by rw [← Nat.card_eq_fintype_card, hqcard, Nat.card_eq_fintype_card, hcard])
+    have hqtop : q.2 = ⊤ :=
+      Subgroup.eq_top_of_card_eq q.2 (by rw [hqcard, Nat.card_eq_fintype_card, hcard])
     have hu : unionCard G S = p := by
       have h1 : unionSet G S = Finset.univ := by
         ext x
@@ -1435,7 +1452,7 @@ lemma subgroup_card_lt_of_lt {H : Type*} [Group H] [Finite H]
   have hne : K.subgroupOf L ≠ ⊤ := by
     intro htop
     apply ne_of_lt h
-    exact le_antisymm hle (fun x hx => htop.symm ▸ Subgroup.mem_top (⟨x, hx⟩ : L))
+    exact le_antisymm hle (fun x hx => (htop.symm ▸ Subgroup.mem_top (⟨x, hx⟩ : L) : (⟨x, hx⟩ : L) ∈ K.subgroupOf L))
   have hcard : Nat.card (K.subgroupOf L) = Nat.card K :=
     Nat.card_congr
       { toFun := fun ⟨⟨x, _⟩, hx⟩ => ⟨x, hx⟩
@@ -1452,7 +1469,7 @@ lemma card_alternatingGroup_fin (n : ℕ) (hn : 2 ≤ n) :
     rcases Int.units_eq_one_or u with rfl | rfl
     · exact ⟨1, map_one _⟩
     · exact ⟨Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩,
-        Equiv.Perm.sign_swap (by intro h; have := congrArg Fin.val h; omega)⟩
+        Equiv.Perm.sign_swap (by intro h; have := congrArg Fin.val h; dsimp only at this; omega)⟩
   have hker : (Equiv.Perm.sign : Equiv.Perm (Fin n) →* ℤˣ).ker = alternatingGroup (Fin n) := by
     ext g; exact Equiv.Perm.mem_alternatingGroup.symm
   have h1 := Subgroup.index_mul_card (alternatingGroup (Fin n))
@@ -1471,7 +1488,7 @@ theorem sunDefect_solvable [Group.IsSolvable G] : sunDefect G = 1 := by
       Fintype.card H = n → sunDefect H = 1 from this (Fintype.card G) G rfl
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro H _ _ _ hcard
     by_cases hn1 : n ≤ 1
     · have h1 : Fintype.card H = 1 := le_antisymm (hcard.symm ▸ hn1) Fintype.card_pos
@@ -1943,7 +1960,7 @@ lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5
     Nat.card H ∈ ({1, 2, 3, 4, 5, 6, 10, 12} : Finset ℕ) := by
   have hcardA5 : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
     have h := card_alternatingGroup_fin 5 (by norm_num)
-    norm_num at h
+    simp [Nat.factorial] at h
     omega
   have hdvd : Nat.card H ∣ 60 := by
     rw [← hcardA5, ← Nat.card_eq_fintype_card]
@@ -1965,8 +1982,9 @@ lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5
         rw [MonoidHom.mem_ker] at hg
         simp [hg]
       have hmem : g • (QuotientGroup.mk 1 : alternatingGroup (Fin 5) ⧸ H) = QuotientGroup.mk 1 := hfix
-      rwa [QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
-    haveI := alternatingGroup.isSimpleGroup_five
+      change QuotientGroup.mk (g * 1) = QuotientGroup.mk 1 at hmem
+      rwa [mul_one, QuotientGroup.eq_one_iff] at hmem
+    haveI := alternatingGroup.isSimpleGroup (α := Fin 5) (by rw [Nat.card_fin])
     have hker_bot : φ.ker = ⊥ :=
       (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
     have hinj : Function.Injective φ := (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
@@ -2073,7 +2091,8 @@ theorem sunDefect_alternatingGroup_five_le :
         · exact absurd (hanti 2 h2 6 hb (by norm_num)) (by norm_num)
         · exact absurd (hanti 2 h2 10 hb (by norm_num)) (by norm_num)
         · exact absurd hb h12not
-      exact Finset.eq_of_subset_of_card_le hsub (by have : ({2, 3, 5} : Finset ℕ).card = 3 := by decide; omega)
+      have h235 : ({2, 3, 5} : Finset ℕ).card = 3 := by decide
+      exact Finset.eq_of_subset_of_card_le hsub (by omega)
     · right
       have hsub : A ⊆ {3, 4, 5, 6, 10} := by
         intro b hb
@@ -2466,7 +2485,7 @@ lemma orderOf_embedCycle {n k : ℕ} (hk : 0 < k) (f : Fin k ↪ Fin n) :
     have hfin := f.injective h0
     have hval := congrArg Fin.val hfin
     dsimp only at hval
-    rw [zero_add, Nat.mod_eq_of_lt hmk] at hval
+    rw [zero_add, Nat.mod_eq_of_lt hm0] at hval
     omega
 
 /-- **Bertram Cycle-Stitching Lemma:** For any three odd primes `3 ≤ p < q < r < p + q`,
@@ -2530,8 +2549,10 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
   have fγ_inj : Function.Injective fγ_fun := by
     intro i j heq
     have hv := congrArg Fin.val heq
+    have hi := i.2
+    have hj := j.2
     dsimp only [fγ_fun] at hv
-    split_ifs at hv <;> (dsimp only [m1, m2, m3] at hv *; exact Fin.ext (by omega))
+    split_ifs at hv <;> (dsimp only [m1, m2, m3] at *; exact Fin.ext (by omega))
   let fγ : Fin r ↪ Fin r := ⟨fγ_fun, fγ_inj⟩
   let γp : Equiv.Perm (Fin r) := embedCycle hr_pos fγ
   -- Verify `αp * βp = γp` pointwise on `Fin r`!
@@ -2829,69 +2850,70 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
 
 /-- Elementary harmonic divergence: `1 + m / 2 ≤ ∑_{k=1}^{2^m} 1 / k`. -/
 lemma harmonic_two_pow_ge (m : ℕ) :
-    (1 : ℝ) + (m : ℝ) / 2 ≤ ∑ k ∈ Finset.Icc 1 (2 ^ m), (1 : ℝ) / k := by
+    (1 : ℝ) + (m : ℝ) / 2 ≤ ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), (1 : ℝ) / (k : ℝ) := by
   induction m with
   | zero => simp
   | succ m ih =>
-    have hsplit : Finset.Icc 1 (2 ^ (m + 1)) =
-        Finset.Icc 1 (2 ^ m) ∪ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)) := by
+    have hsplit : Finset.Icc (1 : ℕ) (2 ^ (m + 1)) =
+        Finset.Icc (1 : ℕ) (2 ^ m) ∪ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)) := by
       ext k; simp only [Finset.mem_Icc, Finset.mem_union]
       have h1 : 1 ≤ 2 ^ m := Nat.one_le_two_pow
       have h2 : 2 ^ m ≤ 2 ^ (m + 1) := by rw [pow_succ]; omega
       omega
-    have hdisj : Disjoint (Finset.Icc 1 (2 ^ m)) (Finset.Icc (2 ^ m + 1) (2 ^ (m + 1))) := by
+    have hdisj : Disjoint (Finset.Icc (1 : ℕ) (2 ^ m)) (Finset.Icc (2 ^ m + 1) (2 ^ (m + 1))) := by
       rw [Finset.disjoint_left]; intro k h1 h2
       simp only [Finset.mem_Icc] at h1 h2; omega
     rw [hsplit, Finset.sum_union hdisj]
-    have hblock : (1 : ℝ) / 2 ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / k := by
+    have hblock : (1 : ℝ) / 2 ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / (k : ℝ) := by
       have hterm : ∀ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)),
-          (1 : ℝ) / (2 ^ (m + 1) : ℕ) ≤ (1 : ℝ) / k := by
+          (1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) ≤ (1 : ℝ) / (k : ℝ) := by
         intro k hk
         simp only [Finset.mem_Icc] at hk
         exact one_div_le_one_div_of_le (Nat.cast_pos.mpr (by omega)) (Nat.cast_le.mpr hk.2)
       calc (1 : ℝ) / 2
-          = ((2 ^ m : ℕ) : ℝ) * ((1 : ℝ) / (2 ^ (m + 1) : ℕ)) := by
+          = ((2 ^ m : ℕ) : ℝ) * ((1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ)) := by
             push_cast [pow_succ]; field_simp
-        _ = ∑ _ ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / (2 ^ (m + 1) : ℕ) := by
+        _ = ∑ _ ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) := by
             rw [Finset.sum_const, nsmul_eq_mul]
             congr 1
             have : (Finset.Icc (2 ^ m + 1) (2 ^ (m + 1))).card = 2 ^ m := by
               rw [Nat.card_Icc, pow_succ]; omega
             rw [this]
-        _ ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / k := Finset.sum_le_sum hterm
+        _ ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / (k : ℝ) := Finset.sum_le_sum hterm
     push_cast
     linarith
 
 /-- Self-contained 20-line proof of Euler's divergence: `∑_{p ≤ N} 1/p` is unbounded! -/
 lemma euler_prime_reciprocals_unbounded (B : ℝ) :
-    ∃ N : ℕ, B < ∑ p ∈ (Finset.range N).filter Nat.Prime, (1 : ℝ) / p := by
+    ∃ N : ℕ, B < ∑ p ∈ (Finset.range N).filter Nat.Prime, (1 : ℝ) / (p : ℝ) := by
   -- Choose `m` so that `Real.exp (2 * max B 0) < 1 + m / 2`
   obtain ⟨m, hm⟩ := exists_nat_gt (2 * Real.exp (2 * max B 0))
   refine ⟨2 ^ m + 1, ?_⟩
   set P := (Finset.range (2 ^ m + 1)).filter Nat.Prime
   -- Step 1: `∑_{k=1}^{2^m} 1/k ≤ ∏_{p ∈ P} (1 - 1/p)⁻¹`
-  have hprod_ge : ∑ k ∈ Finset.Icc 1 (2 ^ m), (1 : ℝ) / k ≤
-      ∏ p ∈ P, (1 - (1 : ℝ) / p)⁻¹ := by
+  have hprod_ge : ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), (1 : ℝ) / (k : ℝ) ≤
+      ∏ p ∈ P, (1 - (1 : ℝ) / (p : ℝ))⁻¹ := by
     -- Truncated geometric series: `(1 - 1/p)⁻¹ ≥ ∑_{e=0}^{m} p^(-e)` for every `p ∈ P`
-    have hgeom : ∀ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / p) ^ e ≤ (1 - (1 : ℝ) / p)⁻¹ := by
+    have hgeom : ∀ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / (p : ℝ)) ^ e ≤ (1 - (1 : ℝ) / (p : ℝ))⁻¹ := by
       intro p hp
       have hp2 : (2 : ℝ) ≤ p := Nat.cast_le.mpr (Finset.mem_filter.mp hp).2.two_le
-      have hlt : (1 : ℝ) / p < 1 := by rw [div_lt_one (by linarith)]; linarith
-      have hpos : (0 : ℝ) < 1 - (1 : ℝ) / p := by linarith
+      have hlt : (1 : ℝ) / (p : ℝ) < 1 := by rw [div_lt_one (by linarith)]; linarith
+      have hpos : (0 : ℝ) < 1 - (1 : ℝ) / (p : ℝ) := by linarith
       rw [geom_sum_eq (ne_of_lt hlt)]
-      have hnum : (1 : ℝ) - ((1 : ℝ) / p) ^ (m + 1) ≤ 1 := by
-        have : (0 : ℝ) ≤ ((1 : ℝ) / p) ^ (m + 1) := pow_nonneg (by positivity) _
+      have hnum : (1 : ℝ) - ((1 : ℝ) / (p : ℝ)) ^ (m + 1) ≤ 1 := by
+        have : (0 : ℝ) ≤ ((1 : ℝ) / (p : ℝ)) ^ (m + 1) := pow_nonneg (by positivity) _
         linarith
-      calc (((1 : ℝ) / p) ^ (m + 1) - 1) / ((1 : ℝ) / p - 1)
-          = (1 - ((1 : ℝ) / p) ^ (m + 1)) / (1 - (1 : ℝ) / p) := by field_simp; ring
-        _ ≤ 1 / (1 - (1 : ℝ) / p) := div_le_div_of_nonneg_right hnum (le_of_lt hpos)
-        _ = (1 - (1 : ℝ) / p)⁻¹ := one_div _
+      calc (((1 : ℝ) / (p : ℝ)) ^ (m + 1) - 1) / ((1 : ℝ) / (p : ℝ) - 1)
+          = (1 - ((1 : ℝ) / (p : ℝ)) ^ (m + 1)) / (1 - (1 : ℝ) / (p : ℝ)) := by
+            rw [← neg_div_neg_eq]; ring
+        _ ≤ 1 / (1 - (1 : ℝ) / (p : ℝ)) := div_le_div_of_nonneg_right hnum (le_of_lt hpos)
+        _ = (1 - (1 : ℝ) / (p : ℝ))⁻¹ := one_div _
     have hprod_ge_box :
-        ∑ k ∈ Finset.Icc 1 (2 ^ m), (1 : ℝ) / k ≤
+        ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), (1 : ℝ) / (k : ℝ) ≤
           ∑ f ∈ P.pi (fun _ => Finset.range (m + 1)),
-            ∏ p ∈ P.attach, ((1 : ℝ) / p.1) ^ (f p.1 p.2) := by
+            ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) := by
       let emb : ℕ → (∀ p ∈ P, ℕ) := fun k p _ => k.factorization p
-      have hemb_mem : ∀ k ∈ Finset.Icc 1 (2 ^ m), emb k ∈ P.pi (fun _ => Finset.range (m + 1)) := by
+      have hemb_mem : ∀ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), emb k ∈ P.pi (fun _ => Finset.range (m + 1)) := by
         intro k hk
         simp only [Finset.mem_Icc] at hk
         rw [Finset.mem_pi]
@@ -2903,15 +2925,16 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
         have h2pow : 2 ^ (k.factorization p) ≤ 2 ^ m :=
           le_trans (Nat.pow_le_pow_left hp2 _) (le_trans hpow_le hk.2)
         have hle_m : k.factorization p ≤ m := (Nat.pow_le_pow_iff_right (by norm_num)).mp h2pow
+        dsimp only [emb]
         omega
-      have hemb_inj : Set.InjOn emb (Finset.Icc 1 (2 ^ m) : Set ℕ) := by
+      have hemb_inj : Set.InjOn emb (Finset.Icc (1 : ℕ) (2 ^ m) : Set ℕ) := by
         intro a ha b hb heq
         simp only [Finset.mem_coe, Finset.mem_Icc] at ha hb
         apply Nat.eq_of_factorization_eq (by omega) (by omega)
         intro p
         by_cases hp : p ∈ P
         · exact congrFun (congrFun heq p) hp
-        · have hnot : ∀ x ∈ Finset.Icc 1 (2 ^ m), x.factorization p = 0 := by
+        · have hnot : ∀ x ∈ Finset.Icc (1 : ℕ) (2 ^ m), x.factorization p = 0 := by
             intro x hx
             simp only [Finset.mem_Icc] at hx
             by_contra hne
@@ -2922,8 +2945,8 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
             have hple : p ≤ 2 ^ m := le_trans (Nat.le_of_dvd (by omega) hpdvd) hx.2
             exact hp (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hprime⟩)
           rw [hnot a (Finset.mem_Icc.mpr ha), hnot b (Finset.mem_Icc.mpr hb)]
-      have hemb_val : ∀ k ∈ Finset.Icc 1 (2 ^ m),
-          ∏ p ∈ P.attach, ((1 : ℝ) / p.1) ^ (emb k p.1 p.2) = (1 : ℝ) / k := by
+      have hemb_val : ∀ k ∈ Finset.Icc (1 : ℕ) (2 ^ m),
+          ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (emb k p.1 p.2) = (1 : ℝ) / (k : ℝ) := by
         intro k hk
         simp only [Finset.mem_Icc] at hk
         have hkprod : (k : ℝ) = ∏ p ∈ P.attach, ((p.1 : ℝ) ^ (k.factorization p.1)) := by
@@ -2934,26 +2957,26 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
             rcases Nat.mem_primeFactors.mp hp with ⟨hprime, hpdvd, _⟩
             exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by
               have := Nat.le_of_dvd (by omega) hpdvd; omega), hprime⟩
-          have h1 := (Nat.prod_factorization_pow_eq_self (by omega : k ≠ 0)).symm
+          have h1 := Nat.prod_factorization_pow_eq_self (by omega : k ≠ 0)
           rw [Finsupp.prod, Nat.support_factorization] at h1
-          rw [h1]
-          symm
-          apply Finset.prod_subset hsub
-          intro p _ hpnot
-          rw [← Nat.support_factorization, Finsupp.notMem_support_iff] at hpnot
-          simp [hpnot]
+          calc k = ∏ p ∈ k.primeFactors, p ^ k.factorization p := h1.symm
+            _ = ∏ p ∈ P, p ^ k.factorization p :=
+                Finset.prod_subset hsub (fun p _ hpnot => by
+                  have h0 : k.factorization p = 0 :=
+                    Finsupp.notMem_support_iff.mp (by rwa [Nat.support_factorization])
+                  rw [h0, pow_zero])
         rw [hkprod, one_div, ← Finset.prod_inv_distrib]
         apply Finset.prod_congr rfl
         intro p _
         simp [emb, one_div, inv_pow]
-      calc ∑ k ∈ Finset.Icc 1 (2 ^ m), (1 : ℝ) / k
-          = ∑ k ∈ Finset.Icc 1 (2 ^ m), ∏ p ∈ P.attach, ((1 : ℝ) / p.1) ^ (emb k p.1 p.2) :=
+      calc ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), (1 : ℝ) / (k : ℝ)
+          = ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (emb k p.1 p.2) :=
             Finset.sum_congr rfl (fun k hk => (hemb_val k hk).symm)
-        _ = ∑ f ∈ (Finset.Icc 1 (2 ^ m)).image emb,
-              ∏ p ∈ P.attach, ((1 : ℝ) / p.1) ^ (f p.1 p.2) :=
+        _ = ∑ f ∈ (Finset.Icc (1 : ℕ) (2 ^ m)).image emb,
+              ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) :=
             (Finset.sum_image (fun a ha b hb h => hemb_inj ha hb h)).symm
         _ ≤ ∑ f ∈ P.pi (fun _ => Finset.range (m + 1)),
-              ∏ p ∈ P.attach, ((1 : ℝ) / p.1) ^ (f p.1 p.2) := by
+              ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) := by
             apply Finset.sum_le_sum_of_subset_of_nonneg
             · intro f hf
               rcases Finset.mem_image.mp hf with ⟨k, hk, rfl⟩
@@ -2961,13 +2984,13 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
             · intro f _ _
               exact Finset.prod_nonneg (fun p _ => pow_nonneg (by positivity) _)
     have hprod_eq_box :
-        ∏ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / p) ^ e =
+        ∏ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / (p : ℝ)) ^ e =
           ∑ f ∈ P.pi (fun _ => Finset.range (m + 1)),
-            ∏ p ∈ P.attach, ((1 : ℝ) / p.1) ^ (f p.1 p.2) := by
+            ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) := by
       rw [Finset.prod_sum]
-    calc ∑ k ∈ Finset.Icc 1 (2 ^ m), (1 : ℝ) / k
-        ≤ ∏ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / p) ^ e := hprod_eq_box ▸ hprod_ge_box
-      _ ≤ ∏ p ∈ P, (1 - (1 : ℝ) / p)⁻¹ :=
+    calc ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), (1 : ℝ) / (k : ℝ)
+        ≤ ∏ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / (p : ℝ)) ^ e := hprod_eq_box ▸ hprod_ge_box
+      _ ≤ ∏ p ∈ P, (1 - (1 : ℝ) / (p : ℝ))⁻¹ :=
           Finset.prod_le_prod (fun p _ => Finset.sum_nonneg (fun _ _ => pow_nonneg (by positivity) _)) hgeom
   -- Step 2: `∏_{p ∈ P} (1 - 1/p)⁻¹ ≤ Real.exp (2 * ∑_{p ∈ P} 1/p)`
   have hprod_le_exp : ∏ p ∈ P, (1 - (1 : ℝ) / p)⁻¹ ≤ Real.exp (2 * ∑ p ∈ P, (1 : ℝ) / p) := by
@@ -3011,9 +3034,9 @@ lemma groupTriples_rem_len (L : List ℕ) : (groupTriples L).2.length ≤ 2 := b
     exact groupTriples_rem_len rest
 
 lemma groupTriples_sum_inv (L : List ℕ) :
-    (L.map (fun x => (1 : ℚ) / x)).sum =
-      ((groupTriples L).1.map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum +
-      ((groupTriples L).2.map (fun x => (1 : ℚ) / x)).sum := by
+    (L.map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum =
+      ((groupTriples L).1.map (fun t => (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ))).sum +
+      ((groupTriples L).2.map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum := by
   match L with
   | [] => simp [groupTriples]
   | [a] => simp [groupTriples]
@@ -3075,11 +3098,14 @@ lemma exists_group_of_prime_triples (T : List (ℕ × ℕ × ℕ))
     · intro x _ p hp hpdvd
       have hc : Nat.card x.2 = 1 := by
         have := Subgroup.card_subgroup_dvd_card x.2
-        rw [Nat.card_eq_fintype_card] at this
-        simpa using Nat.eq_one_of_dvd_one this
+        rw [Nat.card_eq_fintype_card (α := PUnit)] at this
+        simp at this
+        exact this
       rw [hc] at hpdvd
       exact absurd (Nat.eq_one_of_dvd_one hpdvd) hp.ne_one
-    · simp [sunLHS_singleton_top, unionCard_singleton_top]
+    · change (1 : ℚ) ≤ (sunLHS PUnit {(1, ⊤)} : ℚ) / (unionCard PUnit {(1, ⊤)} : ℚ)
+      rw [sunLHS_singleton_top, unionCard_singleton_top]
+      simp
   | cons t ts ih =>
     rw [List.pairwise_cons] at hdisj
     rcases hdisj with ⟨ht_lt, hdisj_ts⟩
@@ -3184,8 +3210,8 @@ theorem sunDefect_unbounded (B : ℚ) :
     intro m
     have hle := Finset.pairwise_sort
       ((Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p)) (· ≤ ·)
-    have hnd := Finset.sort_nodup (· ≤ ·)
-      ((Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))
+    have hnd := Finset.sort_nodup
+      ((Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p)) (· ≤ ·)
     exact (hle.and hnd).imp (fun h => lt_of_le_of_ne h.1 h.2)
   have hbp_mem : ∀ m x, x ∈ blockPrimes m ↔ 2 ^ m ≤ x ∧ x < 2 ^ (m + 1) ∧ x.Prime ∧ 3 ≤ x := by
     intro m x
@@ -3200,7 +3226,7 @@ theorem sunDefect_unbounded (B : ℚ) :
       have hms := (groupTriples_mem_and_sorted (blockPrimes m) (hbp_sorted m)).1 t htm
       obtain ⟨h1lo, h1hi, h1p, h13⟩ := (hbp_mem m t.1).mp hms.1
       obtain ⟨h2lo, h2hi, h2p, _⟩ := (hbp_mem m t.2.1).mp hms.2.1
-      obtain ⟨h3lo, h3hi, h3p, _⟩ := (hbp_mem m t.2.2).mp hms.2.2
+      obtain ⟨h3lo, h3hi, h3p, _⟩ := (hbp_mem m t.2.2).mp hms.2.2.1
       have hpow : 2 ^ (m + 1) = 2 ^ m + 2 ^ m := by rw [pow_succ]; omega
       exact ⟨h1p, h2p, h3p, h13, hms.2.2.2.1, hms.2.2.2.2, by omega⟩
     · simp [hm] at htm
@@ -3248,12 +3274,12 @@ theorem sunDefect_unbounded (B : ℚ) :
       · intro p _ _; positivity
     -- Split primes `< 2^K` into `{2}` + dyadic blocks `m ∈ [1, K - 1]`
     have hsplit_all :
-        ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / p ≤
-          1 / 2 + ∑ m ∈ Finset.Ico 1 K,
-            ((blockPrimes m).map (fun x => (1 : ℚ) / x)).sum := by
+        ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / (p : ℚ) ≤
+          1 / 2 + ∑ m ∈ Finset.Ico (1 : ℕ) K,
+            ((blockPrimes m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum := by
       have hsub : (Finset.range (2 ^ K)).filter Nat.Prime ⊆
-          insert 2 ((Finset.Ico 1 K).biUnion (fun m =>
-            (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))) := by
+          insert (2 : ℕ) ((Finset.Ico (1 : ℕ) K).biUnion (fun m =>
+            (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p : ℕ => p.Prime ∧ 3 ≤ p))) := by
         intro p hp
         simp only [Finset.mem_filter, Finset.mem_range] at hp
         by_cases hp2 : p = 2
@@ -3266,9 +3292,10 @@ theorem sunDefect_unbounded (B : ℚ) :
               Nat.lt_pow_succ_log_self (by norm_num) p⟩, hp.2, hp3⟩⟩
           · exact Nat.le_log_of_pow_le (by norm_num) (by omega)
           · exact Nat.log_lt_of_lt_pow (by omega) hp.1
-      have hdisj_blocks : Set.PairwiseDisjoint (Finset.Ico 1 K : Set ℕ)
-          (fun m => (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p)) := by
+      have hdisj_blocks : Set.PairwiseDisjoint (Finset.Ico (1 : ℕ) K : Set ℕ)
+          (fun m => (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p : ℕ => p.Prime ∧ 3 ≤ p)) := by
         intro m₁ _ m₂ _ hne
+        change Disjoint _ _
         rw [Finset.disjoint_left]
         intro p hp₁ hp₂
         simp only [Finset.mem_filter, Finset.mem_Ico] at hp₁ hp₂
@@ -3277,21 +3304,21 @@ theorem sunDefect_unbounded (B : ℚ) :
           omega
         · have : 2 ^ (m₂ + 1) ≤ 2 ^ m₁ := Nat.pow_le_pow_right (by norm_num) hgt
           omega
-      calc ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / p
-          ≤ ∑ p ∈ insert 2 ((Finset.Ico 1 K).biUnion (fun m =>
-              (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))), (1 : ℚ) / p :=
+      calc ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / (p : ℚ)
+          ≤ ∑ p ∈ insert (2 : ℕ) ((Finset.Ico (1 : ℕ) K).biUnion (fun m =>
+              (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p : ℕ => p.Prime ∧ 3 ≤ p))), (1 : ℚ) / (p : ℚ) :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-        _ ≤ (1 : ℚ) / 2 + ∑ p ∈ (Finset.Ico 1 K).biUnion (fun m =>
-              (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p)), (1 : ℚ) / p := by
-            by_cases h2 : 2 ∈ (Finset.Ico 1 K).biUnion (fun m =>
-                (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))
+        _ ≤ (1 : ℚ) / 2 + ∑ p ∈ (Finset.Ico (1 : ℕ) K).biUnion (fun m =>
+              (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p : ℕ => p.Prime ∧ 3 ≤ p)), (1 : ℚ) / (p : ℚ) := by
+            by_cases h2 : (2 : ℕ) ∈ (Finset.Ico (1 : ℕ) K).biUnion (fun m =>
+                (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p : ℕ => p.Prime ∧ 3 ≤ p))
             · rw [Finset.insert_eq_of_mem h2]; linarith
             · rw [Finset.sum_insert h2]; norm_num
-        _ = 1 / 2 + ∑ m ∈ Finset.Ico 1 K,
-              ∑ p ∈ (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p), (1 : ℚ) / p := by
+        _ = 1 / 2 + ∑ m ∈ Finset.Ico (1 : ℕ) K,
+              ∑ p ∈ (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p : ℕ => p.Prime ∧ 3 ≤ p), (1 : ℚ) / (p : ℚ) := by
             rw [Finset.sum_biUnion hdisj_blocks]
-        _ = 1 / 2 + ∑ m ∈ Finset.Ico 1 K,
-              ((blockPrimes m).map (fun x => (1 : ℚ) / x)).sum := by
+        _ = 1 / 2 + ∑ m ∈ Finset.Ico (1 : ℕ) K,
+              ((blockPrimes m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum := by
             congr 1
             apply Finset.sum_congr rfl
             intro m _
@@ -3308,33 +3335,33 @@ theorem sunDefect_unbounded (B : ℚ) :
         have ha := hL a List.mem_cons_self
         have has := iha (fun y hy => hL y (List.mem_cons_of_mem _ hy))
         linarith
-    have hrem_le : ∀ m ∈ Finset.Ico 1 K,
-        ((blockRem m).map (fun x => (1 : ℚ) / x)).sum ≤ 2 / (2 ^ m : ℚ) := by
+    have hrem_le : ∀ m ∈ Finset.Ico (1 : ℕ) K,
+        ((blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum ≤ 2 / (2 ^ m : ℚ) := by
       intro m _
       have hlen : (blockRem m).length ≤ 2 := groupTriples_rem_len (blockPrimes m)
-      have hterm : ∀ y ∈ (blockRem m).map (fun x => (1 : ℚ) / x), y ≤ 1 / (2 ^ m : ℚ) := by
+      have hterm : ∀ y ∈ (blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ)), y ≤ 1 / (2 ^ m : ℚ) := by
         intro y hy
         rcases List.mem_map.mp hy with ⟨x, hx, rfl⟩
         have hxm := (hbp_mem m x).mp
           ((groupTriples_mem_and_sorted (blockPrimes m) (hbp_sorted m)).2.1 x hx)
         exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast hxm.1)
-      calc ((blockRem m).map (fun x => (1 : ℚ) / x)).sum
-          ≤ (((blockRem m).map (fun x => (1 : ℚ) / x)).length : ℚ) * (1 / (2 ^ m : ℚ)) :=
+      calc ((blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum
+          ≤ (((blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).length : ℚ) * (1 / (2 ^ m : ℚ)) :=
             hlist_sum_le _ _ hterm
         _ = ((blockRem m).length : ℚ) * (1 / (2 ^ m : ℚ)) := by simp
         _ ≤ 2 * (1 / (2 ^ m : ℚ)) := by
             apply mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hlen) (by positivity)
         _ = 2 / (2 ^ m : ℚ) := by ring
-    have hrem_sum : ∑ m ∈ Finset.Ico 1 K, ((blockRem m).map (fun x => (1 : ℚ) / x)).sum ≤ 2 := by
-      calc ∑ m ∈ Finset.Ico 1 K, ((blockRem m).map (fun x => (1 : ℚ) / x)).sum
-          ≤ ∑ m ∈ Finset.Ico 1 K, (2 : ℚ) / (2 ^ m : ℚ) := Finset.sum_le_sum hrem_le
+    have hrem_sum : ∑ m ∈ Finset.Ico (1 : ℕ) K, ((blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum ≤ 2 := by
+      calc ∑ m ∈ Finset.Ico (1 : ℕ) K, ((blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum
+          ≤ ∑ m ∈ Finset.Ico (1 : ℕ) K, (2 : ℚ) / (2 ^ m : ℚ) := Finset.sum_le_sum hrem_le
         _ ≤ 2 := by
-            have hgeo : ∀ n : ℕ, ∑ m ∈ Finset.Ico 1 (n + 1), (2 : ℚ) / (2 ^ m : ℚ) = 2 - 2 / (2 ^ n : ℚ) := by
+            have hgeo : ∀ n : ℕ, ∑ m ∈ Finset.Ico (1 : ℕ) (n + 1), (2 : ℚ) / (2 ^ m : ℚ) = 2 - 2 / (2 ^ n : ℚ) := by
               intro n
               induction n with
               | zero => simp
               | succ n ihn =>
-                have h1 : Finset.Ico 1 (n + 2) = insert (n + 1) (Finset.Ico 1 (n + 1)) := by
+                have h1 : Finset.Ico (1 : ℕ) (n + 2) = insert (n + 1) (Finset.Ico (1 : ℕ) (n + 1)) := by
                   ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
                 rw [h1, Finset.sum_insert (by simp), ihn, pow_succ]
                 field_simp; ring
@@ -3346,7 +3373,7 @@ theorem sunDefect_unbounded (B : ℚ) :
             linarith
     -- For each triple `(p, q, r)` in block `m`: `1/p + 1/q + 1/r ≤ 18 / (p + q + r - 3)`!
     have htriple_cmp : ∀ t ∈ allTriples,
-        (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2 ≤
+        (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ) ≤
           18 * ((1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ)) := by
       intro t ht
       rcases hvalid t ht with ⟨_, _, _, hp3, hpq, hqr, hrpq⟩
@@ -3363,58 +3390,50 @@ theorem sunDefect_unbounded (B : ℚ) :
           have hms := (groupTriples_mem_and_sorted (blockPrimes m) (hbp_sorted m)).1 t htm
           have h1m := (hbp_mem m t.1).mp hms.1
           have h2m := (hbp_mem m t.2.1).mp hms.2.1
-          have h3m := (hbp_mem m t.2.2).mp hms.2.2
+          have h3m := (hbp_mem m t.2.2).mp hms.2.2.1
           have hpow : 2 ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ]; ring
           have hnat : t.1 + t.2.1 + t.2.2 - 3 ≤ 6 * t.1 := by omega
           exact_mod_cast hnat
         · simp [hm] at htm
-      have hq_ge : (t.1 : ℚ) ≤ t.2.1 := by exact_mod_cast le_of_lt hpq
-      have hr_ge : (t.1 : ℚ) ≤ t.2.2 := by exact_mod_cast le_of_lt (lt_trans hpq hqr)
-      have hinv2 : (1 : ℚ) / t.2.1 ≤ 1 / t.1 := one_div_le_one_div_of_le h1 hq_ge
-      have hinv3 : (1 : ℚ) / t.2.2 ≤ 1 / t.1 := one_div_le_one_div_of_le h1 hr_ge
-      have hinv_den : (1 : ℚ) / (6 * t.1) ≤ 1 / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ) :=
+      have hq_ge : (t.1 : ℚ) ≤ (t.2.1 : ℚ) := by exact_mod_cast le_of_lt hpq
+      have hr_ge : (t.1 : ℚ) ≤ (t.2.2 : ℚ) := by exact_mod_cast le_of_lt (lt_trans hpq hqr)
+      have hinv2 : (1 : ℚ) / (t.2.1 : ℚ) ≤ 1 / (t.1 : ℚ) := one_div_le_one_div_of_le h1 hq_ge
+      have hinv3 : (1 : ℚ) / (t.2.2 : ℚ) ≤ 1 / (t.1 : ℚ) := one_div_le_one_div_of_le h1 hr_ge
+      have hinv_den : (1 : ℚ) / (6 * (t.1 : ℚ)) ≤ 1 / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ) :=
         one_div_le_one_div_of_le hden hle_6p
-      calc (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2
-          ≤ 3 * ((1 : ℚ) / t.1) := by linarith
-        _ = 18 * ((1 : ℚ) / (6 * t.1)) := by field_simp; ring
+      calc (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ)
+          ≤ 3 * ((1 : ℚ) / (t.1 : ℚ)) := by linarith
+        _ = 18 * ((1 : ℚ) / (6 * (t.1 : ℚ))) := by field_simp; ring
         _ ≤ 18 * ((1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ)) := by linarith
     have hall_sum_eq :
-        ∑ m ∈ Finset.Ico 1 K, ((blockTriples m).map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum =
-          (allTriples.map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum := by
-      unfold allTriples
-      rw [List.map_flatMap, List.sum_flatMap]
-      have hrng : (List.range K).map (fun m =>
-          ((if 1 ≤ m then blockTriples m else []).map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum) =
-          (List.range K).map (fun m =>
-            if 1 ≤ m then ((blockTriples m).map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum else 0) := by
-        apply List.map_congr_left
-        intro m _
-        split_ifs <;> simp
-      rw [hrng]
-      have hfin : ∑ m ∈ Finset.range K,
-          (if 1 ≤ m then ((blockTriples m).map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum else 0) =
-          ∑ m ∈ Finset.Ico 1 K, ((blockTriples m).map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum := by
-        rw [← Finset.sum_filter]
-        congr 1
-        ext m; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
-      rw [← hfin]
-      have hrange_sum : ∀ (n : ℕ) (f : ℕ → ℚ),
-          ∑ m ∈ Finset.range n, f m = ((List.range n).map f).sum := by
-        intro n f
+        ∑ m ∈ Finset.Ico (1 : ℕ) K, ((blockTriples m).map (fun t => (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ))).sum =
+          (allTriples.map (fun t => (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ))).sum := by
+      let f : (ℕ × ℕ × ℕ) → ℚ := fun t => (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ)
+      have hgen : ∀ n : ℕ,
+          ∑ m ∈ Finset.Ico (1 : ℕ) n, ((blockTriples m).map f).sum =
+            (((List.range n).flatMap (fun m => if 1 ≤ m then blockTriples m else [])).map f).sum := by
+        intro n
         induction n with
         | zero => simp
         | succ k ihk =>
-          rw [Finset.sum_range_succ, List.range_succ, List.map_append, List.sum_append,
-            List.map_singleton, List.sum_singleton, ihk]
-      exact hrange_sum K _
+          rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, List.map_append, List.sum_append]
+          by_cases hk : 1 ≤ k
+          · have hico : Finset.Ico (1 : ℕ) (k + 1) = insert k (Finset.Ico (1 : ℕ) k) := by
+              ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
+            rw [hico, Finset.sum_insert (by simp), ihk, if_pos hk, add_comm]
+          · have hk0 : k = 0 := by omega
+            subst hk0; simp
+      exact hgen K
     have hle18 :
-        (allTriples.map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum ≤
+        (allTriples.map (fun t => (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ))).sum ≤
           18 * (allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum := by
-      have h1 : 18 * (allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum =
-          (allTriples.map (fun t => 18 * ((1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ)))).sum := by
-        rw [← List.sum_map_mul_left]
-        simp [List.map_map, Function.comp_def]
-      rw [h1]
+      have hmul_list : ∀ (L : List (ℕ × ℕ × ℕ)) (g : (ℕ × ℕ × ℕ) → ℚ),
+          18 * (L.map g).sum = (L.map (fun t => 18 * g t)).sum := by
+        intro L g
+        induction L with
+        | nil => simp
+        | cons t ts ih => simp only [List.map_cons, List.sum_cons, mul_add, ih]
+      rw [hmul_list]
       have hlist_le : ∀ (L : List (ℕ × ℕ × ℕ)) (f g : (ℕ × ℕ × ℕ) → ℚ),
           (∀ t ∈ L, f t ≤ g t) → (L.map f).sum ≤ (L.map g).sum := by
         intro L f g hfg
@@ -3427,20 +3446,20 @@ theorem sunDefect_unbounded (B : ℚ) :
           linarith
       exact hlist_le allTriples _ _ htriple_cmp
     have hcomb_q :
-        ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / p ≤
+        ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / (p : ℚ) ≤
           5 / 2 + 18 * (allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum := by
       have hsum_blocks :
-          ∑ m ∈ Finset.Ico 1 K, ((blockPrimes m).map (fun x => (1 : ℚ) / x)).sum =
-            ∑ m ∈ Finset.Ico 1 K, ((blockTriples m).map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum +
-            ∑ m ∈ Finset.Ico 1 K, ((blockRem m).map (fun x => (1 : ℚ) / x)).sum := by
+          ∑ m ∈ Finset.Ico (1 : ℕ) K, ((blockPrimes m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum =
+            ∑ m ∈ Finset.Ico (1 : ℕ) K, ((blockTriples m).map (fun t => (1 : ℚ) / (t.1 : ℚ) + 1 / (t.2.1 : ℚ) + 1 / (t.2.2 : ℚ))).sum +
+            ∑ m ∈ Finset.Ico (1 : ℕ) K, ((blockRem m).map (fun x : ℕ => (1 : ℚ) / (x : ℚ))).sum := by
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl (fun m _ => groupTriples_sum_inv (blockPrimes m))
       linarith
-    have hcomb_r : (∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℝ) / p) ≤
+    have hcomb_r : (∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℝ) / (p : ℝ)) ≤
         5 / 2 + 18 * ((allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum : ℝ) := by
       have hcast := (Rat.cast_le (K := ℝ)).mpr hcomb_q
-      simpa only [Rat.cast_sum, Rat.cast_div, Rat.cast_one, Rat.cast_natCast, Rat.cast_add,
-        Rat.cast_mul, Rat.cast_ofNat] using hcast
+      push_cast at hcast
+      exact hcast
     have hgt_r : (max B 0 : ℝ) <
         ((allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum : ℝ) := by
       have hmax_cast : (max B 0 : ℚ) = max B 0 := rfl

@@ -76,7 +76,7 @@ lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
       Group.IsSolvable A from h (Fintype.card Q) Q rfl hno
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro A _ _ hcard hnoA
     by_cases h1 : Fintype.card A ≤ 1
     · haveI : Subsingleton A := Fintype.card_le_one_iff_subsingleton.mp h1
@@ -683,7 +683,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
       Fintype.card A = n → IsHS A from h (Fintype.card G) G rfl
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro A _ _ _ hcard
     by_cases hle3 : ∀ q : ℕ, q.Prime → q ∣ Fintype.card A → q ≤ 3
     · exact isHS_of_primes_le_three hle3
@@ -790,7 +790,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
     intro G _ _ hG; exact h (Fintype.card G) G rfl hG
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro G _ _ hcard hG
     rcases uniqueNonabelianCF_props hTnonab hG with ⟨hTdvdG, hCFiso, hQsolv⟩
     have hr_dvd_G : r ∣ Fintype.card G := dvd_trans hr_dvd_T hTdvdG
@@ -996,7 +996,7 @@ theorem theoremA_A5_no_nonuniversal_ge_11 {G : Type*} [Group G] [Fintype G]
     {ι : Type*} [Fintype ι] (P : CosetPartition G ι) (hdist : P.DistinctIndices) :
     ∀ i : ι, opPrimeSubgroup G p ≤ P.sub i := by
   classical
-  haveI : IsSimpleGroup (alternatingGroup (Fin 5)) := alternatingGroup.isSimpleGroup_five
+  haveI : IsSimpleGroup (alternatingGroup (Fin 5)) := alternatingGroup.isSimpleGroup (by rw [Nat.card_fin])
   have hA5_na : ¬ IsMulCommutative (alternatingGroup (Fin 5)) := by
     intro hc
     have h1 : (⟨Equiv.swap 0 1 * Equiv.swap 2 3, by decide⟩ : alternatingGroup (Fin 5)) *
@@ -1064,7 +1064,7 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
       (∀ q : ℕ, q.Prime → q ∣ Fintype.card (G ⧸ N) → q ≤ 7) → IsHS (G ⧸ N)) :
     IsHS G := by
   classical
-  haveI : IsSimpleGroup (alternatingGroup (Fin 5)) := alternatingGroup.isSimpleGroup_five
+  haveI : IsSimpleGroup (alternatingGroup (Fin 5)) := alternatingGroup.isSimpleGroup (by rw [Nat.card_fin])
   have hA5_na : ¬ IsMulCommutative (alternatingGroup (Fin 5)) := by
     intro hc
     have h1 : (⟨Equiv.swap 0 1 * Equiv.swap 2 3, by decide⟩ : alternatingGroup (Fin 5)) *
@@ -1083,7 +1083,7 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
       IsHS A from h (Fintype.card G) G rfl hG hBase
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro A _ _ hcard hA hAbase
     by_cases hle7 : ∀ q : ℕ, q.Prime → q ∣ Fintype.card A → q ≤ 7
     · -- Base case: `P^+(|A|) ≤ 7`, apply `hAbase ⊥` via `A ≃* A ⧸ ⊥`!

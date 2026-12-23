@@ -1332,7 +1332,7 @@ lemma sum_divisors_inv_fourth_le (M : ℕ) (hM : 0 < M) (r4 : ℕ → ℝ)
     ∑ d ∈ M.divisors, ((d : ℝ) ^ (-(1 : ℝ) / 4)) ≤
       ∏ q ∈ M.primeFactors, ∑ j ∈ Finset.range (M.factorization q + 1), (r4 q) ^ j := by
   induction M using Nat.strong_induction_on with
-  | h M ih =>
+  | ind M ih =>
     by_cases hM1 : M = 1
     · subst hM1; simp
     · obtain ⟨q, hqprime, hqdvd⟩ := Nat.exists_prime_and_dvd hM1

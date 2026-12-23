@@ -545,7 +545,7 @@ lemma alternatingGroup_five_proper_index_div (H : Subgroup (alternatingGroup (Fi
     H.index.primeFactors ⊆ ({2, 3, 5} : Finset ℕ) ∧ (5 ∣ H.index ∨ 6 ∣ H.index) := by
   have hcard : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
     have h := card_alternatingGroup_fin 5 (by norm_num)
-    norm_num at h; omega
+    simp [Nat.factorial] at h; omega
   have hlag : H.index * Nat.card H = 60 := by
     rw [← hcard, ← Nat.card_eq_fintype_card]; exact Subgroup.index_mul_card H
   have hord := alternatingGroup_five_proper_orders H hH
@@ -657,7 +657,7 @@ lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
         map_one' := by ext x; simp
         map_mul' := fun g₁ g₂ => by ext x; simp [mul_assoc] }
     have hker : inn.ker = ⊥ := by
-      haveI := alternatingGroup.isSimpleGroup_five
+      haveI := alternatingGroup.isSimpleGroup (α := Fin 5) (by rw [Nat.card_fin])
       rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal inn.ker inferInstance with h | h
       · exact h
       · exfalso
@@ -673,7 +673,7 @@ lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
     have hinj : Function.Injective inn := (MonoidHom.ker_eq_bot_iff inn).mp hker
     have hc60 : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
       have h := card_alternatingGroup_fin 5 (by norm_num)
-      norm_num at h; omega
+      simp [Nat.factorial] at h; omega
     rw [← hc60, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
     have hr : Nat.card inn.range = Nat.card (alternatingGroup (Fin 5)) :=
       Nat.card_congr (Equiv.ofInjective inn hinj).symm
@@ -700,7 +700,7 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
     H.index.primeFactors ⊆ ({2, 3, 5} : Finset ℕ) ∧ (6 ∣ H.index ∨ 10 ∣ H.index ∨ 15 ∣ H.index) := by
   have hcard : Fintype.card (alternatingGroup (Fin 6)) = 360 := by
     have h := card_alternatingGroup_fin 6 (by norm_num)
-    norm_num at h; omega
+    simp [Nat.factorial] at h; omega
   have hlag : H.index * Nat.card H = 360 := by
     rw [← hcard, ← Nat.card_eq_fintype_card]; exact Subgroup.index_mul_card H
   have hpos : 0 < Nat.card H := Nat.card_pos
@@ -714,8 +714,9 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
       have hfix : φ g (QuotientGroup.mk 1 : alternatingGroup (Fin 6) ⧸ H) = QuotientGroup.mk 1 := by
         rw [MonoidHom.mem_ker] at hg; simp [hg]
       have hmem : g • (QuotientGroup.mk 1 : alternatingGroup (Fin 6) ⧸ H) = QuotientGroup.mk 1 := hfix
-      rwa [QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
-    haveI := alternatingGroup.isSimpleGroup_six
+      change QuotientGroup.mk (g * 1) = QuotientGroup.mk 1 at hmem
+      rwa [mul_one, QuotientGroup.eq_one_iff] at hmem
+    haveI := alternatingGroup.isSimpleGroup (α := Fin 6) (by rw [Nat.card_fin]; omega)
     have hker_bot : φ.ker = ⊥ :=
       (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
     have hinj : Function.Injective φ := (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
@@ -1628,7 +1629,8 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
       have hfix : φ g (QuotientGroup.mk 1 : PSL2_7 ⧸ H) = QuotientGroup.mk 1 := by
         rw [MonoidHom.mem_ker] at hg; simp [hg]
       have hmem : g • (QuotientGroup.mk 1 : PSL2_7 ⧸ H) = QuotientGroup.mk 1 := hfix
-      rwa [QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+      change QuotientGroup.mk (g * 1) = QuotientGroup.mk 1 at hmem
+      rwa [mul_one, QuotientGroup.eq_one_iff] at hmem
     haveI := isSimpleGroup_PSL2_7
     have hker_bot : φ.ker = ⊥ :=
       (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
@@ -2558,7 +2560,7 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
     rcases hA with ⟨e⟩ | ⟨e⟩
     · have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 5 (by norm_num); norm_num at h; omega
+        have h := card_alternatingGroup_fin 5 (by norm_num); simp [Nat.factorial] at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -2571,7 +2573,7 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
       · exact ⟨6, by decide, h6⟩
     · have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 6 (by norm_num); norm_num at h; omega
+        have h := card_alternatingGroup_fin 6 (by norm_num); simp [Nat.factorial] at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -2607,7 +2609,7 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
     rcases hA with ⟨e⟩ | ⟨e⟩
     · have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 5 (by norm_num); norm_num at h; omega
+        have h := card_alternatingGroup_fin 5 (by norm_num); simp [Nat.factorial] at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -2618,7 +2620,7 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
       rcases hdiv with h5 | h6 <;> [exact ⟨5, by decide, h5⟩; exact ⟨6, by decide, h6⟩]
     · have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 6 (by norm_num); norm_num at h; omega
+        have h := card_alternatingGroup_fin 6 (by norm_num); simp [Nat.factorial] at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _

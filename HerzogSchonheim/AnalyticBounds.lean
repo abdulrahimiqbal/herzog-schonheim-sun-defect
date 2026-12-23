@@ -584,7 +584,7 @@ lemma choose_two_mul_add_one_le_four_pow (m : ℕ) :
 theorem primorial_le_four_pow : ∀ n : ℕ, primorial n ≤ 4 ^ n := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     rcases n with _ | _ | n'
     · simp [primorial]
     · simp [primorial]
@@ -1703,7 +1703,7 @@ lemma hFunc_eq_prod_primeFactors {M : ℕ} (hM : 0 < M) :
     hFunc M = ∏ q ∈ M.primeFactors,
       (1 + (M.factorization q : ℚ) * ((q : ℚ) - 1) / (q : ℚ)) := by
   induction M using Nat.strong_induction_on with
-  | h M ih =>
+  | ind M ih =>
     by_cases hM1 : M = 1
     · subst hM1; simp [hFunc]
     · obtain ⟨q, hqprime, hqdvd⟩ := Nat.exists_prime_and_dvd hM1
@@ -2664,7 +2664,7 @@ lemma sum_divisors_inv_sqrt_le_euler (M : ℕ) (hM : 0 < M) :
       ∏ q ∈ M.primeFactors, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
   -- Strong induction on `M` peeling off prime powers `q^e ∥ M`!
   induction M using Nat.strong_induction_on with
-  | h M ih =>
+  | ind M ih =>
     by_cases hM1 : M = 1
     · subst hM1; simp
     · obtain ⟨q, hqprime, hqdvd⟩ := Nat.exists_prime_and_dvd hM1

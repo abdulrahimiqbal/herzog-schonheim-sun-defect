@@ -427,7 +427,7 @@ lemma isHS_of_primes_le_three {G : Type*} [Group G] [Fintype G]
     this (Fintype.card G) G rfl h3
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro H _ _ hcard h3H ι _ h2 P hdist
     -- No part has index 2 by induction!
     have hne2 : ∀ i : ι, (P.sub i).index ≠ 2 := by
@@ -2124,7 +2124,7 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
             (Finset.prod_ne_zero_iff.mpr (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero)) hcard0]
           intro q
           rw [Nat.factorization_prod (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero),
-            Finsupp.coe_finset_sum, Finset.sum_apply]
+            finsupp_finset_sum_apply]
           by_cases hq : q ∈ P
           · have hsingle : ∀ a ∈ P.attach, (a.1 ^ (e a.1 - x a.1 a.2)).factorization q =
                 if a = ⟨q, hq⟩ then e q - x q hq else 0 := by
