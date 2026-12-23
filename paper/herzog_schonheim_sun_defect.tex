@@ -265,9 +265,9 @@ groups for the Herzog--Sch\"onheim Conjecture.
 Every structural engine, elementary analytic bound, pure-kernel finite certificate, and main
 theorem in this paper has been formally verified in Lean~4 (\leanid{v4.36.0} with Mathlib
 \leanid{v4.36.0}). The library compiles cleanly with zero \leanid{sorry}, zero
-\leanid{native\_decide} (\leanid{Lean.ofReduceBool}), and zero custom axioms; all $39$
+\leanid{native\_decide} (\leanid{Lean.\allowbreak{}ofReduceBool}), and zero custom axioms; all $39$
 audited headline theorems in \leanid{CheckAxioms.lean} depend solely on Lean's three standard
-axioms (\leanid{propext}, \leanid{Classical.choice}, \leanid{Quot.sound}). In particular,
+axioms (\leanid{propext}, \leanid{Classical.\allowbreak{}choice}, \leanid{Quot.sound}). In particular,
 at $r = 7$, Theorem~\ref{thm:A}(1) is formalized \emph{100\% unconditionally} with
 $\PSL_2(7)$ built from scratch as $\SL_2(\F_7)/\{\pm I\}$ (including formal proofs of
 simplicity, subgroup orders, subgroup indices, and $|\Aut(\PSL_2(7))| \le 336$).
@@ -932,8 +932,11 @@ In particular, for every prime $r \ge 73$,
 
 \begin{proof}
 Let $\mathcal{E} = \{d : d \mid 24 \text{ or } d \mid 60\}$. Direct check gives
-$\sum_{d \in \mathcal{E}} \varphi(d) = 72$ and
-$\max_{X \ge 1} \frac{1}{X}\sum_{d \in \mathcal{E},\, d \le X} \varphi(d) = \frac{32}{15}$
+\[
+  \sum_{d \in \mathcal{E}} \varphi(d) = 72
+  \qquad\text{and}\qquad
+  \max_{X \ge 1} \frac{1}{X}\sum_{\substack{d \in \mathcal{E} \\ d \le X}} \varphi(d) = \frac{32}{15}
+\]
 (attained at $X = 15$). Apply the 1-coset bound to
 \[
   \mathrm{ords} \;=\; \mathrm{div}\!\left(\frac{r(r-1)}{2}\right) \cup \mathrm{div}(r-1) \cup \mathrm{div}(r+1) \cup \mathcal{E}\colon
@@ -1314,11 +1317,11 @@ into six modules:
   plus an exact 14-prime factorization and divisor-totient generator for all $n \le 2208$
   (using $47^2 = 2209$). Every finite bound is checked purely inside Lean's kernel via
   \texttt{decide} with \emph{zero} \texttt{native\_decide}.
-  \item \leanid{HerzogSchonheim/MainTheorems.lean}: Self-contained proof of Menon's solvable
+  \item \leanid{HerzogSchonheim/\allowbreak{}MainTheorems.lean}: Self-contained proof of Menon's solvable
   theorem (\leanid{solvable\_isHS}), unconditional Theorem~A at $r = 7$
   (\leanid{theoremA\_\allowbreak{}PSL2\_7\_\allowbreak{}unconditional}), general Theorem~A for all primes $r \ge 7$
   (\leanid{theoremA\_\allowbreak{}PSL2\_r\_\allowbreak{}all\_primes}), $A_5$ elimination
-  (\leanid{theoremA\_\allowbreak{}A5\_no\_\allowbreak{}nonuniversal\_\allowbreak{}ge\_11} and
+  (\leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}no\_\allowbreak{}nonuniversal\_\allowbreak{}ge\_11} and
   \leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}extensions\_\allowbreak{}isHS}),
   unconditional $\PSL_2(7)$ homogeneous powers
   (\leanid{theoremB\_\allowbreak{}PSL2\_7\_\allowbreak{}homogeneous\_\allowbreak{}powers}),

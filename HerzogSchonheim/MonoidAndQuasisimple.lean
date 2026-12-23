@@ -432,11 +432,20 @@ theorem no_distinct_partition_smooth_235_div_5_or_6 {G : Type*} [Group G] [Finty
       refine ⟨Set.mem_iUnion.mpr ⟨6, Set.mem_iUnion.mpr ⟨by decide, fun ⟨q, hq⟩ => ?_⟩⟩, ?_⟩
       · simp only [P, Finset.mem_insert, Finset.mem_singleton] at hq
         rcases hq with rfl | rfl | rfl
-        · have : (6 : ℕ).factorization 2 = 1 := by decide
+        · have : (6 : ℕ).factorization 2 = 1 := by
+            show (2 * 3 : ℕ).factorization 2 = 1
+            rw [Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+              Nat.prime_two.factorization, Nat.prime_three.factorization]; simp
           simp only [expVec, this, a₀, ↓reduceIte, M_max]; omega
-        · have : (6 : ℕ).factorization 3 = 1 := by decide
+        · have : (6 : ℕ).factorization 3 = 1 := by
+            show (2 * 3 : ℕ).factorization 3 = 1
+            rw [Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+              Nat.prime_two.factorization, Nat.prime_three.factorization]; simp
           simp only [expVec, this, a₀]; norm_num
-        · have : (6 : ℕ).factorization 5 = 0 := by decide
+        · have : (6 : ℕ).factorization 5 = 0 := by
+            show (2 * 3 : ℕ).factorization 5 = 0
+            rw [Nat.factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+              Nat.prime_two.factorization, Nat.prime_three.factorization]; simp
           simp only [expVec, this, a₀]; norm_num
       · rintro ⟨h2z, _, _⟩
         simp only [a₀, ↓reduceIte, M_max] at h2z; omega
@@ -547,9 +556,17 @@ lemma alternatingGroup_five_proper_index_div (H : Subgroup (alternatingGroup (Fi
     rw [← hcard, ← Nat.card_eq_fintype_card]; exact Subgroup.index_mul_card H
   have hord := alternatingGroup_five_proper_orders H hH
   refine ⟨?_, ?_⟩
-  · have hsub60 : (60 : ℕ).primeFactors = {2, 3, 5} := by decide
-    rw [← hsub60]
-    exact Nat.primeFactors_mono ⟨Nat.card H, hlag.symm⟩ (by norm_num)
+  · have hsub60 : (60 : ℕ).primeFactors ⊆ {2, 3, 5} := by
+      intro q hq
+      rcases Nat.mem_primeFactors.mp hq with ⟨hqp, hqdvd, _⟩
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      have hmul : q ∣ 2 ^ 2 * (3 * 5) := hqdvd
+      rcases hqp.dvd_mul.mp hmul with h2 | h35
+      · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).mp (hqp.dvd_of_dvd_pow h2))
+      · rcases hqp.dvd_mul.mp h35 with h3 | h5
+        · exact Or.inr (Or.inl ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_three).mp h3))
+        · exact Or.inr (Or.inr ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_five).mp h5))
+    exact subset_trans (Nat.primeFactors_mono ⟨Nat.card H, hlag.symm⟩ (by norm_num)) hsub60
   · simp only [Finset.mem_insert, Finset.mem_singleton] at hord
     rcases hord with h | h | h | h | h | h | h | h <;> rw [h] at hlag <;> omega
 
@@ -574,8 +591,13 @@ private lemma a5Comm2_sign : Equiv.Perm.sign a5Comm2 = 1 := by decide
 private lemma a5Comm_ne : a5Comm1 * a5Comm2 ≠ a5Comm2 * a5Comm1 := by decide
 
 /-- `|MulAut (alternatingGroup (Fin 5))| ≤ 120`, so no prime `p ≥ 7` divides `|MulAut A₅|`! -/
-theorem card_aut_A5_le_120 : Fintype.card (MulAut (alternatingGroup (Fin 5))) ≤ 120 := by
+theorem card_aut_A5_le_120 : Nat.card (MulAut (alternatingGroup (Fin 5))) ≤ 120 := by
   classical
+  haveI : Finite (MulAut (alternatingGroup (Fin 5))) :=
+    Finite.of_injective (fun f : MulAut (alternatingGroup (Fin 5)) => (f : alternatingGroup (Fin 5) → alternatingGroup (Fin 5)))
+      (fun _ _ h => MulEquiv.ext (congrFun h))
+  letI : Fintype (MulAut (alternatingGroup (Fin 5))) := Fintype.ofFinite _
+  rw [Nat.card_eq_fintype_card]
   have ha₀m : a5GenAP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5GenAP_sign
   have hb₀m : a5GenBP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5GenBP_sign
   let a₀ : alternatingGroup (Fin 5) := ⟨a5GenAP, ha₀m⟩
@@ -645,10 +667,13 @@ theorem card_aut_A5_le_120 : Fintype.card (MulAut (alternatingGroup (Fin 5))) �
     _ = 120 := a5_goodPairs_card
 
 lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
-    ¬ p ∣ Fintype.card (MulAut (alternatingGroup (Fin 5))) := by
+    ¬ p ∣ Nat.card (MulAut (alternatingGroup (Fin 5))) := by
   intro hdvd
+  haveI : Finite (MulAut (alternatingGroup (Fin 5))) :=
+    Finite.of_injective (fun f : MulAut (alternatingGroup (Fin 5)) => (f : alternatingGroup (Fin 5) → alternatingGroup (Fin 5)))
+      (fun _ _ h => MulEquiv.ext (congrFun h))
   -- Since `A₅` embeds into `MulAut A₅` via inner automorphisms (center is trivial), `60 ∣ |MulAut A₅| ≤ 120`!
-  have hcard60 : 60 ∣ Fintype.card (MulAut (alternatingGroup (Fin 5))) := by
+  have hcard60 : 60 ∣ Nat.card (MulAut (alternatingGroup (Fin 5))) := by
     let inn : alternatingGroup (Fin 5) →* MulAut (alternatingGroup (Fin 5)) :=
       { toFun := MulAut.conj
         map_one' := by ext x; simp
@@ -672,25 +697,24 @@ lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
       have h := card_alternatingGroup_fin 5 (by norm_num)
       have h5f : (5 : ℕ).factorial = 120 := by decide
       rw [h5f] at h; omega
-    rw [← hc60, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
+    rw [← hc60, ← Nat.card_eq_fintype_card]
     have hr : Nat.card inn.range = Nat.card (alternatingGroup (Fin 5)) :=
       Nat.card_congr (Equiv.ofInjective inn hinj).symm
     rw [← hr]
     exact Subgroup.card_subgroup_dvd_card inn.range
   have hle120 := card_aut_A5_le_120
-  have hpos : 0 < Fintype.card (MulAut (alternatingGroup (Fin 5))) := Fintype.card_pos
+  have hpos : 0 < Nat.card (MulAut (alternatingGroup (Fin 5))) := Nat.card_pos
   rcases hcard60 with ⟨k, hk⟩
   have hk12 : k = 1 ∨ k = 2 := by omega
-  rcases hk12 with rfl | rfl <;> rw [hk] at hdvd
-  · have := Nat.le_of_dvd (by norm_num) hdvd
-    have hdiv : p ∣ 60 := hdvd
-    have hp_mem : p ∈ (60 : ℕ).primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hdiv, by norm_num⟩
-    have h60 : (60 : ℕ).primeFactors = {2, 3, 5} := by decide
-    rw [h60] at hp_mem; simp at hp_mem; omega
-  · have hdiv : p ∣ 120 := hdvd
-    have hp_mem : p ∈ (120 : ℕ).primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hdiv, by norm_num⟩
-    have h120 : (120 : ℕ).primeFactors = {2, 3, 5} := by decide
-    rw [h120] at hp_mem; simp at hp_mem; omega
+  have hdiv120 : p ∣ 2 ^ 3 * (3 * 5) := by
+    rcases hk12 with rfl | rfl <;> rw [hk] at hdvd
+    · exact dvd_trans hdvd (by decide)
+    · exact hdvd
+  rcases hp.dvd_mul.mp hdiv120 with h2 | h35
+  · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h2); omega
+  · rcases hp.dvd_mul.mp h35 with h3 | h5
+    · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp h3; omega
+    · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_five).mp h5; omega
 
 /-- Every proper subgroup index of `A₆` is `{2, 3, 5}`-smooth and divisible by `6`, `10`, or `15`
 (hence also by `5` or `6`)! -/
@@ -1110,9 +1134,17 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
       rcases hm with rfl | rfl <;> omega
     exact ⟨fun h => hsylow_contra 40 (Or.inl rfl) h, fun h => hsylow_contra 45 (Or.inr rfl) h⟩
   refine ⟨?_, ?_⟩
-  · have hsub360 : (360 : ℕ).primeFactors = {2, 3, 5} := by decide
-    rw [← hsub360]
-    exact Nat.primeFactors_mono ⟨Nat.card H, hlag.symm⟩ (by norm_num)
+  · have hsub360 : (360 : ℕ).primeFactors ⊆ {2, 3, 5} := by
+      intro q hq
+      rcases Nat.mem_primeFactors.mp hq with ⟨hqp, hqdvd, _⟩
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      have hmul : q ∣ 2 ^ 3 * (3 ^ 2 * 5) := hqdvd
+      rcases hqp.dvd_mul.mp hmul with h2 | h35
+      · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).mp (hqp.dvd_of_dvd_pow h2))
+      · rcases hqp.dvd_mul.mp h35 with h3 | h5
+        · exact Or.inr (Or.inl ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_three).mp (hqp.dvd_of_dvd_pow h3)))
+        · exact Or.inr (Or.inr ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_five).mp h5))
+    exact subset_trans (Nat.primeFactors_mono ⟨Nat.card H, hlag.symm⟩ (by norm_num)) hsub360
   · have hdiv : H.index ∈ (360 : ℕ).divisors := Nat.mem_divisors.mpr ⟨⟨Nat.card H, hlag.symm⟩, by norm_num⟩
     have hd360 : (360 : ℕ).divisors =
         {1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30, 36, 40, 45, 60, 72, 90, 120, 180, 360} := by decide
@@ -2003,9 +2035,17 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
     exact hno_eig (X₀.1 0 0) (X₀.1 0 1) (X₀.1 1 0) (X₀.1 1 1) v0 v1 hX₀_tr
       (by simpa [Matrix.det_fin_two] using X₀.2) hv_ne hcollin
   refine ⟨?_, ?_⟩
-  · have hsub168 : (168 : ℕ).primeFactors = {2, 3, 7} := by decide
-    rw [← hsub168]
-    exact Nat.primeFactors_mono ⟨Nat.card H, hlag.symm⟩ (by norm_num)
+  · have hsub168 : (168 : ℕ).primeFactors ⊆ {2, 3, 7} := by
+      intro q hq
+      rcases Nat.mem_primeFactors.mp hq with ⟨hqp, hqdvd, _⟩
+      simp only [Finset.mem_insert, Finset.mem_singleton]
+      have hmul : q ∣ 2 ^ 3 * (3 * 7) := hqdvd
+      rcases hqp.dvd_mul.mp hmul with h2 | h37
+      · exact Or.inl ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).mp (hqp.dvd_of_dvd_pow h2))
+      · rcases hqp.dvd_mul.mp h37 with h3 | h7
+        · exact Or.inr (Or.inl ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_three).mp h3))
+        · exact Or.inr (Or.inr ((Nat.prime_dvd_prime_iff_eq hqp (by norm_num : Nat.Prime 7)).mp h7))
+    exact subset_trans (Nat.primeFactors_mono ⟨Nat.card H, hlag.symm⟩ (by norm_num)) hsub168
   · have hdiv : H.index ∈ (168 : ℕ).divisors := Nat.mem_divisors.mpr ⟨⟨Nat.card H, hlag.symm⟩, by norm_num⟩
     have hd168 : (168 : ℕ).divisors = {1, 2, 3, 4, 6, 7, 8, 12, 14, 21, 24, 28, 42, 56, 84, 168} := by decide
     rw [hd168] at hdiv
@@ -2166,11 +2206,14 @@ theorem sunDefect_PSL2_7_le :
 
 /-- **Unconditional Automorphism Bound for `PSL₂(7)`:**
 `|MulAut PSL2_7| ≤ 336`, and every prime `p > 7` fails to divide `|MulAut PSL2_7|`! -/
-theorem card_aut_PSL2_7_le_336 :
-    letI : Fintype PSL2_7 := Fintype.ofFinite _
-    Fintype.card (MulAut PSL2_7) ≤ 336 := by
+theorem card_aut_PSL2_7_le_336 : Nat.card (MulAut PSL2_7) ≤ 336 := by
   classical
   letI : Fintype PSL2_7 := Fintype.ofFinite _
+  haveI : Finite (MulAut PSL2_7) :=
+    Finite.of_injective (fun f : MulAut PSL2_7 => (f : PSL2_7 → PSL2_7))
+      (fun _ _ h => MulEquiv.ext (congrFun h))
+  letI : Fintype (MulAut PSL2_7) := Fintype.ofFinite _
+  rw [Nat.card_eq_fintype_card]
   let π := QuotientGroup.mk' (Subgroup.center SL2_7)
   -- Generating pair `(a₀, b₀)` of orders `(2, 3)` with `a₀ * b₀` of order `7`:
   let S0 : SL2_7 := mkSL27 0 (-1) 1 0 (by decide)
@@ -2447,14 +2490,18 @@ theorem card_aut_PSL2_7_le_336 :
     _ = 336 := hGP_card
 
 lemma prime_gt_seven_not_dvd_aut_PSL2_7 {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
-    letI : Fintype PSL2_7 := Fintype.ofFinite _
-    ¬ p ∣ Fintype.card (MulAut PSL2_7) := by
+    ¬ p ∣ Nat.card (MulAut PSL2_7) := by
   letI : Fintype PSL2_7 := Fintype.ofFinite _
+  haveI : Finite (MulAut PSL2_7) :=
+    Finite.of_injective (fun f : MulAut PSL2_7 => (f : PSL2_7 → PSL2_7))
+      (fun _ _ h => MulEquiv.ext (congrFun h))
   intro hdvd
   -- `PSL2_7` embeds into `MulAut PSL2_7` (trivial center since nonabelian simple), so `168 ∣ |MulAut PSL2_7| ≤ 336`!
-  have h168 : 168 ∣ Fintype.card (MulAut PSL2_7) := by
+  have h168 : 168 ∣ Nat.card (MulAut PSL2_7) := by
     let inn : PSL2_7 →* MulAut PSL2_7 :=
-      { toFun := MulAut.conj; map_one' := by ext x; simp; map_mul' := fun g₁ g₂ => by ext x; simp [mul_assoc] }
+      { toFun := MulAut.conj
+        map_one' := by ext x; simp
+        map_mul' := fun g₁ g₂ => by ext x; simp [mul_assoc] }
     have hker : inn.ker = ⊥ := by
       haveI := isSimpleGroup_PSL2_7
       rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal inn.ker with h | h
@@ -2469,20 +2516,22 @@ lemma prime_gt_seven_not_dvd_aut_PSL2_7 {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
         calc a * b = (a * b * a⁻¹) * a := by group
           _ = b * a := by rw [hconj]
     have hinj : Function.Injective inn := (MonoidHom.ker_eq_bot_iff inn).mp hker
-    rw [← card_PSL2_7, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
+    rw [← card_PSL2_7, ← Nat.card_eq_fintype_card]
     have hr : Nat.card inn.range = Nat.card PSL2_7 := Nat.card_congr (Equiv.ofInjective inn hinj).symm
     rw [← hr]; exact Subgroup.card_subgroup_dvd_card inn.range
   have hle336 := card_aut_PSL2_7_le_336
-  have hpos : 0 < Fintype.card (MulAut PSL2_7) := Fintype.card_pos
+  have hpos : 0 < Nat.card (MulAut PSL2_7) := Nat.card_pos
   rcases h168 with ⟨k, hk⟩
   have hk12 : k = 1 ∨ k = 2 := by omega
-  rcases hk12 with rfl | rfl <;> rw [hk] at hdvd
-  · have hm : p ∈ (168 : ℕ).primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hdvd, by norm_num⟩
-    have h168p : (168 : ℕ).primeFactors = {2, 3, 7} := by decide
-    rw [h168p] at hm; simp at hm; omega
-  · have hm : p ∈ (336 : ℕ).primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hdvd, by norm_num⟩
-    have h336p : (336 : ℕ).primeFactors = {2, 3, 7} := by decide
-    rw [h336p] at hm; simp at hm; omega
+  have hdiv336 : p ∣ 2 ^ 4 * (3 * 7) := by
+    rcases hk12 with rfl | rfl <;> rw [hk] at hdvd
+    · exact dvd_trans hdvd (by decide)
+    · exact hdvd
+  rcases hp.dvd_mul.mp hdiv336 with h2 | h37
+  · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h2); omega
+  · rcases hp.dvd_mul.mp h37 with h3 | h7
+    · have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_three).mp h3; omega
+    · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 7)).mp h7; omega
 
 end ConcreteSimpleGroups
 

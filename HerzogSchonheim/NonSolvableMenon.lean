@@ -93,7 +93,7 @@ private lemma isHS_of_mulEquiv {A B : Type*} [Group A] [Group B] (φ : A ≃* B)
         dsimp only
         rw [Set.disjoint_left]
         rintro b ⟨a₁, ⟨h₁, hh₁, rfl⟩, hb₁⟩ ⟨a₂, ⟨h₂, hh₂, rfl⟩, hb₂⟩
-        simp only [smul_eq_mul] at hb₁ hb₂
+        simp only [smul_eq_mul, MulEquiv.coe_toMonoidHom] at hb₁ hb₂
         have heq : φ (P.rep i * h₁) = φ (P.rep j * h₂) := by
           rw [map_mul, map_mul, hb₁, hb₂]
         have h12 := φ.injective heq
@@ -417,7 +417,7 @@ lemma partition_index_two_descend {G : Type*} [Group G] [Fintype G] {ι : Type} 
     simp only [smul_eq_mul] at haeq hbeq
     have : h = a⁻¹ * b := by
       calc h = (P.rep j)⁻¹ * (P.rep j * h) := by group
-        _ = (P.rep j₁ * a)⁻¹ * (P.rep j₁ * b) := by rw [← haeq, ← hbeq]
+        _ = (P.rep j₁ * a)⁻¹ * (P.rep j₁ * b) := by rw [← hbeq, ← haeq]
         _ = a⁻¹ * b := by group
     rw [this]; exact H₀.mul_mem (H₀.inv_mem ha) hb
   have hrep_in : ∀ j : ι, j ≠ i₀ → (P.rep j₁)⁻¹ * P.rep j ∈ H₀ := by
@@ -464,15 +464,15 @@ lemma partition_index_two_descend {G : Type*} [Group G] [Fintype G] {ι : Type} 
         simp only [smul_eq_mul] at hx₁ hx₂
         have h1 : P.rep j₁ * (x : G) ∈ P.rep a.1 • (P.sub a.1 : Set G) := by
           refine ⟨(h₁ : G), hh₁, ?_⟩
-          simp only [smul_eq_mul]
           have := congrArg Subtype.val hx₁
-          simp only [Submonoid.coe_mul] at this
+          change (P.rep j₁)⁻¹ * P.rep a.1 * (h₁ : G) = (x : G) at this
+          change P.rep a.1 * (h₁ : G) = P.rep j₁ * (x : G)
           rw [← this]; group
         have h2' : P.rep j₁ * (x : G) ∈ P.rep b.1 • (P.sub b.1 : Set G) := by
           refine ⟨(h₂ : G), hh₂, ?_⟩
-          simp only [smul_eq_mul]
           have := congrArg Subtype.val hx₂
-          simp only [Submonoid.coe_mul] at this
+          change (P.rep j₁)⁻¹ * P.rep b.1 * (h₂ : G) = (x : G) at this
+          change P.rep b.1 * (h₂ : G) = P.rep j₁ * (x : G)
           rw [← this]; group
         exact Set.disjoint_left.mp (P.pairwise_disjoint (fun h => hab (Subtype.ext h))) h1 h2'
       covers := fun x => by
@@ -503,6 +503,7 @@ lemma partition_index_two_descend {G : Type*} [Group G] [Fintype G] {ι : Type} 
     rw [hi₀, mul_comm] at h1
     simpa [Q, Subgroup.relIndex] using h1
   change (P.sub a.1).index = (P.sub b.1).index
+  change (Q.sub a).index = (Q.sub b).index at heq
   rw [← hmul a, ← hmul b, heq]
 
 /-- Every finite group whose order is `{2, 3}`-smooth (i.e. largest prime `≤ 3`) is HS!
@@ -922,8 +923,8 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
   · left
     have hcomm : ∀ x y : N, x * y = y * x := by
       intro x y
-      letI : Bracket N N := ⟨commutatorElement⟩
-      have hmem : commutatorElement x y ∈ (⊥ : Subgroup N) :=
+      letI : Bracket N N := commutatorElement
+      have hmem : ⁅x, y⁆ ∈ (⊥ : Subgroup N) :=
         hab ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top x) (Subgroup.mem_top y)
       rw [Subgroup.mem_bot] at hmem
       change x * y * x⁻¹ * y⁻¹ = 1 at hmem
@@ -1048,8 +1049,10 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
           rcases Subgroup.mem_map.mp hy with ⟨t, ht, rfl⟩
           have htK' : t ∈ K' := htop.symm ▸ ht
           rcases Subgroup.mem_map.mp htK' with ⟨x, hx, hxt⟩
-          have : conjN g t = x := by rw [← hxt, (conjN g).apply_symm_apply]
-          rwa [this]
+          simp only [MulEquiv.coe_toMonoidHom] at hxt
+          have htx : conjN g t = x := by rw [← hxt, (conjN g).apply_symm_apply]
+          change conjN g t ∈ K
+          rwa [htx]
     -- Build a maximal list of `g_0, ..., g_{k-1} : Q` whose conjugates `T_i = T^{g_i}` generate a direct product `P ≤ N`!
     -- Use `Nat.findGreatest` on `k ≤ Fintype.card N`: there exists a maximal `k ≥ 1` with `gs : Fin k → Q`
     -- such that `φ : (Fin k → T) →* N`, `f ↦ ∏ i, conjN (gs i) (f i)` is an injective `MonoidHom`!
@@ -1072,7 +1075,7 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         exact ⟨fun ⟨f, hf⟩ => hf ▸ (f 0).2, fun hx => ⟨fun _ => ⟨x, hx⟩, rfl⟩⟩
       rw [hrange]; exact hTnorm
     have hGood_le : ∀ k, Good k → k ≤ Fintype.card N := by
-      intro k ⟨_, _, φ, hinj, _, _⟩
+      rintro k ⟨_, _, φ, hinj, _, _⟩
       have hT2 : 2 ≤ Fintype.card T := by
         haveI : Nontrivial T := by rw [Subgroup.nontrivial_iff_ne_bot]; exact hTne
         exact Fintype.one_lt_card
@@ -1100,24 +1103,29 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         exfalso
         have hcomm_Tg : ∀ (t : T) (x : N), x ∈ φ.range → conjN g t * x = x * conjN g t := by
           intro t x hx
-          have h1 : ⁅(conjN g t : N), x⁆ ∈ T.map (conjN g).toMonoidHom := by
-            have : ⁅(conjN g t : N), x⁆ = conjN g t * (x * (conjN g t)⁻¹ * x⁻¹) := by group
+          let c : N := conjN g t * x * (conjN g t)⁻¹ * x⁻¹
+          have h1 : c ∈ T.map (conjN g).toMonoidHom := by
+            have : c = conjN g t * (x * (conjN g t)⁻¹ * x⁻¹) := by dsimp only [c]; group
             rw [this]
             exact Subgroup.mul_mem _ (Subgroup.mem_map_of_mem _ t.2)
               (hTg_n.conj_mem _ (Subgroup.inv_mem _ (Subgroup.mem_map_of_mem _ t.2)) x)
-          have h2 : ⁅(conjN g t : N), x⁆ ∈ φ.range := by
-            have : ⁅(conjN g t : N), x⁆ = (conjN g t * x * (conjN g t)⁻¹) * x⁻¹ := by group
+          have h2 : c ∈ φ.range := by
+            have : c = (conjN g t * x * (conjN g t)⁻¹) * x⁻¹ := by dsimp only [c]; group
             rw [this]
             exact Subgroup.mul_mem _ (hφnorm.conj_mem x hx (conjN g t)) (Subgroup.inv_mem _ hx)
-          have hmem : ⁅(conjN g t : N), x⁆ ∈ (⊥ : Subgroup N) := hbot ▸ ⟨h1, h2⟩
-          rw [Subgroup.mem_bot, commutatorElement_eq_one_iff] at hmem
-          exact hmem
+          have hmem : c ∈ (⊥ : Subgroup N) := hbot ▸ ⟨h1, h2⟩
+          rw [Subgroup.mem_bot] at hmem
+          calc conjN g t * x = c * (x * conjN g t) := by dsimp only [c]; group
+            _ = 1 * (x * conjN g t) := by rw [hmem]
+            _ = x * conjN g t := one_mul _
         let gs' : Fin (k + 1) → Q := Fin.cons g gs
         let φ' : (Fin (k + 1) → T) →* N :=
           { toFun := fun f => conjN g (f 0) * φ (fun i => f i.succ)
-            map_one' := by simp
+            map_one' := by
+              change conjN g ((1 : T) : N) * φ 1 = 1
+              simp
             map_mul' := fun f₁ f₂ => by
-              simp only [Pi.mul_apply, map_mul]
+              simp only [Pi.mul_apply, Subgroup.coe_mul, map_mul]
               have hc := hcomm_Tg (f₂ 0) (φ (fun i => f₁ i.succ)) (MonoidHom.mem_range.mpr ⟨_, rfl⟩)
               calc conjN g (f₁ 0) * conjN g (f₂ 0) * (φ (fun i => f₁ i.succ) * φ (fun i => f₂ i.succ))
                   = conjN g (f₁ 0) * (conjN g (f₂ 0) * φ (fun i => f₁ i.succ)) * φ (fun i => f₂ i.succ) := by group
@@ -1131,7 +1139,8 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
           have hmem : conjN g (f 0) ∈ T.map (conjN g).toMonoidHom ⊓ φ.range :=
             ⟨Subgroup.mem_map_of_mem _ (f 0).2, heq1 ▸ Subgroup.inv_mem _ (MonoidHom.mem_range.mpr ⟨_, rfl⟩)⟩
           rw [hbot, Subgroup.mem_bot] at hmem
-          have hf0 : f 0 = 1 := Subtype.ext (congrArg Subtype.val ((conjN g).injective (by simpa using hmem)))
+          have h0 : (f 0 : N) = 1 := (conjN g).injective (by simpa using hmem)
+          have hf0 : f 0 = 1 := Subtype.ext h0
           have hφ0 : φ (fun i => f i.succ) = 1 := by simpa [hmem] using hf
           have hfs : (fun i : Fin k => f i.succ) = 1 := hφinj (by simpa using hφ0)
           ext i
@@ -1139,19 +1148,21 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         have hφ'single : ∀ (i : Fin (k + 1)) (t : T), φ' (Pi.mulSingle i t) = conjN (gs' i) t := by
           intro i t
           refine Fin.cases ?_ (fun j => ?_) i
-          · change conjN g (Pi.mulSingle (0 : Fin (k + 1)) t 0) * φ (fun j => Pi.mulSingle (0 : Fin (k + 1)) t j.succ) = conjN g t
-            have htail : (fun j : Fin k => Pi.mulSingle (0 : Fin (k + 1)) t j.succ) = 1 := by
+          · change conjN g ((Pi.mulSingle (0 : Fin (k + 1)) t : Fin (k + 1) → T) 0) *
+                φ (fun j => (Pi.mulSingle (0 : Fin (k + 1)) t : Fin (k + 1) → T) j.succ) = conjN g t
+            have htail : (fun j : Fin k => (Pi.mulSingle (0 : Fin (k + 1)) t : Fin (k + 1) → T) j.succ) = 1 := by
               ext j; exact Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j) _
             rw [Pi.mulSingle_eq_same, htail, map_one, mul_one]
-          · change conjN g (Pi.mulSingle j.succ t 0) * φ (fun m => Pi.mulSingle j.succ t m.succ) = conjN (gs j) t
-            have h0 : Pi.mulSingle j.succ t (0 : Fin (k + 1)) = 1 :=
+          · change conjN g ((Pi.mulSingle j.succ t : Fin (k + 1) → T) 0) *
+                φ (fun m => (Pi.mulSingle j.succ t : Fin (k + 1) → T) m.succ) = conjN (gs j) t
+            have h0 : (Pi.mulSingle j.succ t : Fin (k + 1) → T) 0 = 1 :=
               Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j).symm _
-            have htail : (fun m : Fin k => Pi.mulSingle j.succ t m.succ) = Pi.mulSingle j t := by
+            have htail : (fun m : Fin k => (Pi.mulSingle j.succ t : Fin (k + 1) → T) m.succ) = Pi.mulSingle j t := by
               ext m
               by_cases hmj : m = j
               · subst hmj; simp
               · rw [Pi.mulSingle_eq_of_ne (fun h => hmj (Fin.succ_injective _ h)), Pi.mulSingle_eq_of_ne hmj]
-            rw [h0, map_one, one_mul, htail, hφsingle j t]
+            rw [h0, Subgroup.coe_one, map_one, one_mul, htail, hφsingle j t]
         have hφ'norm : φ'.range.Normal := ⟨fun y hy n => by
           rcases MonoidHom.mem_range.mp hy with ⟨f, rfl⟩
           have h1 : n * conjN g (f 0) * n⁻¹ ∈ T.map (conjN g).toMonoidHom :=
@@ -1160,13 +1171,13 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
             hφnorm.conj_mem _ (MonoidHom.mem_range.mpr ⟨_, rfl⟩) n
           rcases Subgroup.mem_map.mp h1 with ⟨t₀, ht₀, h1eq⟩
           rcases MonoidHom.mem_range.mp h2 with ⟨f₁, h2eq⟩
-          refine MonoidHom.mem_range.mpr ⟨Fin.cons ⟨t₀, ht₀⟩ f₁, ?_⟩
-          change conjN g ⟨t₀, ht₀⟩ * φ f₁ = n * (conjN g (f 0) * φ (fun i => f i.succ)) * n⁻¹
+          refine MonoidHom.mem_range.mpr ⟨Fin.cons (⟨t₀, ht₀⟩ : T) f₁, ?_⟩
+          change conjN g t₀ * φ f₁ = n * (conjN g (f 0) * φ (fun i => f i.succ)) * n⁻¹
           rw [h1eq, h2eq]; group⟩
         have hGood_succ : Good (k + 1) := ⟨by omega, gs', φ', hφ'inj, hφ'single, hφ'norm⟩
         have hmem_succ : k + 1 ∈ S_k := Finset.mem_filter.mpr
           ⟨Finset.mem_range.mpr (by have := hGood_le (k + 1) hGood_succ; omega), hGood_succ⟩
-        have hle := hkmax (k + 1) hmem_succ
+        have hle : k + 1 ≤ k := hkmax (k + 1) hmem_succ
         omega
       · exact heq ▸ inf_le_right
     -- Hence `φ.range` (lifted to `Q`) is a nontrivial normal subgroup of `Q` inside `N`, so `φ.range = ⊤`!
@@ -1189,10 +1200,50 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
       rcases MonoidHom.mem_range.mp hn with ⟨f, rfl⟩
       -- `conjN g (φ f)` is a product of `conjN (g * gs i) (f i) ∈ T^{g * gs i} ≤ φ.range`!
       have hmem : conjN g (φ f) ∈ φ.range := by
-        have hf_prod : f = ∏ i : Fin k, Pi.mulSingle i (f i) := (Finset.univ_prod_mulSingle f).symm
-        rw [hf_prod, map_prod, map_prod]
-        apply Subgroup.prod_mem
-        intro i _
+        have hprod_fin : ∀ (m : ℕ) (u : Fin m → T),
+            u = (List.ofFn (fun i : Fin m => (Pi.mulSingle i (u i) : Fin m → T))).prod := by
+          intro m
+          induction m with
+          | zero => intro u; ext i; exact Fin.elim0 i
+          | succ m ihm =>
+            intro u
+            rw [List.ofFn_succ, List.prod_cons]
+            ext i
+            refine Fin.cases ?_ (fun j => ?_) i
+            · simp only [Pi.mul_apply, Pi.mulSingle_eq_same]
+              have h0 : (List.ofFn (fun j : Fin m => (Pi.mulSingle j.succ (u j.succ) : Fin (m + 1) → T))).prod 0 = 1 := by
+                rw [← MonoidHom.map_list_prod (Pi.evalMonoidHom (fun _ : Fin (m + 1) => T) 0)]
+                apply List.prod_eq_one
+                intro x hx
+                rcases List.mem_map.mp hx with ⟨v, hv, rfl⟩
+                rcases List.mem_ofFn.mp hv with ⟨j, rfl⟩
+                exact Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j).symm _
+              rw [h0, mul_one]
+            · simp only [Pi.mul_apply, Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j), one_mul]
+              have hsucc := congrFun (ihm (fun r => u r.succ)) j
+              rw [hsucc]
+              let πs : (Fin (m + 1) → T) →* (Fin m → T) :=
+                { toFun := fun v r => v r.succ
+                  map_one' := rfl
+                  map_mul' := fun _ _ => rfl }
+              have hmap := (πs.map_list_prod (List.ofFn (fun r : Fin m =>
+                (Pi.mulSingle r.succ (u r.succ) : Fin (m + 1) → T)))).symm
+              have hlist : (List.ofFn (fun r : Fin m => (Pi.mulSingle r.succ (u r.succ) : Fin (m + 1) → T))).map πs =
+                  List.ofFn (fun r : Fin m => (Pi.mulSingle r (u r.succ) : Fin m → T)) := by
+                rw [List.map_ofFn]
+                congr 1; funext r; ext t
+                by_cases ht : t = r
+                · subst ht; simp [πs]
+                · simp [πs, Pi.mulSingle_eq_of_ne ht,
+                    Pi.mulSingle_eq_of_ne (fun h => ht (Fin.succ_injective _ h))]
+              rw [hlist] at hmap
+              exact congrFun hmap j
+        rw [hprod_fin k f, map_list_prod, map_list_prod]
+        apply Subgroup.list_prod_mem
+        intro y hy
+        rcases List.mem_map.mp hy with ⟨z, hz, rfl⟩
+        rcases List.mem_map.mp hz with ⟨v, hv, rfl⟩
+        rcases List.mem_ofFn.mp hv with ⟨i, rfl⟩
         rw [hφsingle i (f i)]
         have hcomp : conjN g (conjN (gs i) (f i)) = conjN (g * gs i) (f i) :=
           Subtype.ext (by simp [conjN, mul_assoc])
@@ -1222,17 +1273,20 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         -- Since `T = T^1 ≤ φ.range` and `N = φ.range`, wait: `n ∈ N` normalizes `T`?
         -- Even simpler: conjugate `K` inside `Fin k → T`!
         -- Wait: `e` maps `Pi.mulSingle i0` to `T^{gs i0}`; conjugate by `(gs i0)⁻¹` to get `K_N` normal in `N`!
-        let ψ : T ≃* T.map (conjN (gs i0)).toMonoidHom := (conjN (gs i0)).subgroupMap T
-        let K' : Subgroup N := (K.map (Pi.mulSingleHom (fun _ : Fin k => T) i0)).map e.toMonoidHom
-        -- First show `K'` is normal in `N` (since `Pi.mulSingleHom i0` sends `K ◁ T` to a normal subgroup of `Fin k → T`!)
+        let single0 : T →* (Fin k → T) :=
+          { toFun := Pi.mulSingle i0
+            map_one' := Pi.mulSingle_one i0
+            map_mul' := fun a b => Pi.mulSingle_mul i0 a b }
+        let K' : Subgroup N := (K.map single0).map e.toMonoidHom
+        -- First show `K'` is normal in `N` (since `single0` sends `K ◁ T` to a normal subgroup of `Fin k → T`!)
         have hK'norm : K'.Normal := by
-          have hpi_norm : (K.map (Pi.mulSingleHom (fun _ : Fin k => T) i0)).Normal := ⟨fun f hf g => by
+          have hpi_norm : (K.map single0).Normal := ⟨fun f hf g => by
             rcases Subgroup.mem_map.mp hf with ⟨a, ha, rfl⟩
             refine ⟨g i0 * a * (g i0)⁻¹, hKn.conj_mem a ha (g i0), ?_⟩
             ext j
             by_cases hj : j = i0
-            · subst hj; simp
-            · simp [Pi.mulSingle_eq_of_ne hj]⟩
+            · subst hj; simp [single0]
+            · simp [single0, Pi.mulSingle_eq_of_ne hj]⟩
           constructor
           intro y hy m
           rcases Subgroup.mem_map.mp hy with ⟨f, hf, rfl⟩
@@ -1240,7 +1294,7 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         -- Pull back `K'` by `(conjN (gs i0))⁻¹`: that equals `K_N`!
         have hK'eq : K' = K_N.map (conjN (gs i0)).toMonoidHom := by
           ext y
-          simp only [K', K_N, Subgroup.mem_map, MulEquiv.coe_toMonoidHom]
+          simp only [K', K_N, single0, Subgroup.mem_map, MulEquiv.coe_toMonoidHom, MonoidHom.coe_mk, OneHom.coe_mk]
           constructor
           · rintro ⟨f, ⟨a, haK, rfl⟩, rfl⟩
             exact ⟨(a : N), ⟨a, haK, rfl⟩, (hφsingle i0 a).symm⟩
@@ -1255,6 +1309,7 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         rw [hK'eq] at hmem_K'
         rcases Subgroup.mem_map.mp hmem_K' with ⟨z, hz, heqz⟩
         have : n * (t : N) * n⁻¹ = z := (conjN (gs i0)).injective heqz.symm
+        change n * (t : N) * n⁻¹ ∈ K_N
         rwa [this]
       rcases hTminimal K_N hK_norm_N hK_le with hbot | htop
       · left
@@ -1280,11 +1335,12 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
         apply e.symm.injective
         rw [map_mul, map_mul]
         ext i
-        exact hcommT.is_comm.comm (e.symm a i) (e.symm b i)
-      refine Subgroup.commutator_le.mpr ?_ hx
-      intro a _ b _
-      rw [Subgroup.mem_bot, commutatorElement_eq_one_iff]
-      exact hcommN a b
+        change (e.symm a) i * (e.symm b) i = (e.symm b) i * (e.symm a) i
+        exact hcommT.is_comm.comm ((e.symm a) i) ((e.symm b) i)
+      have hle_bot : commutator N ≤ (⊥ : Subgroup N) := Subgroup.commutator_le.mpr (fun a _ b _ => by
+        change a * b * a⁻¹ * b⁻¹ ∈ (⊥ : Subgroup N)
+        rw [Subgroup.mem_bot, hcommN a b]; group)
+      exact hle_bot hx
     exact ⟨T, hTnorm, hTsimple, hTnonab, k, hk1, ⟨e.symm⟩⟩
 
 /-- **Menon's Fixed-Point Cyclotomic Lemma for an Abelian Minimal Normal Subgroup**
@@ -1368,7 +1424,8 @@ lemma cyclotomic_div_of_abelian_min_normal {F : Type*} [Group F] [Fintype F]
     have hbx : b * x * b⁻¹ ∈ N ⊓ Mbar :=
       ⟨(inferInstance : N.Normal).conj_mem x hxN b, Mbar.mul_mem (Mbar.mul_mem hb hxM) (Mbar.inv_mem hb)⟩
     have hacomm : a * (b * x * b⁻¹) * a⁻¹ = b * x * b⁻¹ := by
-      have hc := congrArg Subtype.val (hNcomm.is_comm.comm ⟨a, ha⟩ ⟨b * x * b⁻¹, hbx.1⟩)
+      have hc : a * (b * x * b⁻¹) = (b * x * b⁻¹) * a :=
+        congrArg Subtype.val (hNcomm.is_comm.comm ⟨a, ha⟩ ⟨b * x * b⁻¹, hbx.1⟩)
       calc a * (b * x * b⁻¹) * a⁻¹ = (b * x * b⁻¹) * a * a⁻¹ := by rw [hc]
         _ = b * x * b⁻¹ := by group
     have : (a * b) * x * (a * b)⁻¹ = a * (b * x * b⁻¹) * a⁻¹ := by group
@@ -1468,8 +1525,8 @@ lemma cyclotomic_div_of_abelian_min_normal {F : Type*} [Group F] [Fintype F]
     { carrier := {n : N | ∀ g : Pbar, g • n = n}
       mul_mem' := fun {a b} ha hb g => by
         apply Subtype.ext
-        have ha' := congrArg Subtype.val (ha g)
-        have hb' := congrArg Subtype.val (hb g)
+        have ha' : (g : F ⧸ R) * (a : F ⧸ R) * (g : F ⧸ R)⁻¹ = (a : F ⧸ R) := congrArg Subtype.val (ha g)
+        have hb' : (g : F ⧸ R) * (b : F ⧸ R) * (g : F ⧸ R)⁻¹ = (b : F ⧸ R) := congrArg Subtype.val (hb g)
         change (g : F ⧸ R) * ((a : F ⧸ R) * (b : F ⧸ R)) * (g : F ⧸ R)⁻¹ = (a : F ⧸ R) * (b : F ⧸ R)
         calc (g : F ⧸ R) * ((a : F ⧸ R) * (b : F ⧸ R)) * (g : F ⧸ R)⁻¹
             = ((g : F ⧸ R) * (a : F ⧸ R) * (g : F ⧸ R)⁻¹) * ((g : F ⧸ R) * (b : F ⧸ R) * (g : F ⧸ R)⁻¹) := by group
@@ -1479,7 +1536,7 @@ lemma cyclotomic_div_of_abelian_min_normal {F : Type*} [Group F] [Fintype F]
         group)
       inv_mem' := fun {a} ha g => by
         apply Subtype.ext
-        have ha' := congrArg Subtype.val (ha g)
+        have ha' : (g : F ⧸ R) * (a : F ⧸ R) * (g : F ⧸ R)⁻¹ = (a : F ⧸ R) := congrArg Subtype.val (ha g)
         change (g : F ⧸ R) * (a : F ⧸ R)⁻¹ * (g : F ⧸ R)⁻¹ = (a : F ⧸ R)⁻¹
         calc (g : F ⧸ R) * (a : F ⧸ R)⁻¹ * (g : F ⧸ R)⁻¹
             = ((g : F ⧸ R) * (a : F ⧸ R) * (g : F ⧸ R)⁻¹)⁻¹ := by group
@@ -1496,9 +1553,10 @@ lemma cyclotomic_div_of_abelian_min_normal {F : Type*} [Group F] [Fintype F]
         rcases Subgroup.mem_map.mp hy with ⟨u, hu, rfl⟩
         exact Subgroup.mem_map_of_mem π (hP₁leM hu)
       rcases mem_sup_of_normal (inferInstance : N.Normal) (hsup.symm ▸ Subgroup.mem_top z) with ⟨a', ha', b', hb', hz'⟩
-      have ha'' : b'⁻¹ * a' * b' ∈ N := (inferInstance : N.Normal).conj_mem a' ha' b'⁻¹
+      have ha'' : b'⁻¹ * a' * b' ∈ N := by simpa using (inferInstance : N.Normal).conj_mem a' ha' b'⁻¹
+      have htop_mem : (⟨b'⁻¹ * a' * b', ha''⟩ : N) ∈ C := hCtop.symm ▸ Subgroup.mem_top _
       have hya' : y * (b'⁻¹ * a' * b') * y⁻¹ = b'⁻¹ * a' * b' :=
-        congrArg Subtype.val ((hCtop.symm ▸ Subgroup.mem_top ⟨b'⁻¹ * a' * b', ha''⟩) ⟨y, hy⟩)
+        congrArg Subtype.val (htop_mem ⟨y, hy⟩)
       have hcomm : (b'⁻¹ * a' * b') * y = y * (b'⁻¹ * a' * b') := by
         calc (b'⁻¹ * a' * b') * y = (y * (b'⁻¹ * a' * b') * y⁻¹) * y := by rw [hya']
           _ = y * (b'⁻¹ * a' * b') := by group
@@ -1648,7 +1706,8 @@ theorem nonSolvable_local_index_div {F : Type*} [Group F] [Fintype F]
       intro htop
       apply hNnot
       intro x hx
-      exact htop.symm ▸ Subgroup.mem_top (⟨x, hx⟩ : N)
+      have hmem : (⟨x, hx⟩ : N) ∈ U₀ := htop.symm ▸ Subgroup.mem_top _
+      exact hmem
     have hU₀_dvd : U₀.index ∣ M.index := by
       have h1 : Mbar.index = M.index := by
         have hcomap : Mbar.comap π = M := by
@@ -1700,7 +1759,7 @@ theorem nonSolvable_local_index_div {F : Type*} [Group F] [Fintype F]
             obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective q₁
             obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective q₂
             change (QuotientGroup.mk (a : F ⧸ R) : (F ⧸ R) ⧸ Mbar) = QuotientGroup.mk (b : F ⧸ R) at heq
-            exact QuotientGroup.eq.mpr (QuotientGroup.eq.mp heq)
+            exact QuotientGroup.eq.mpr (show a⁻¹ * b ∈ U₀ from QuotientGroup.eq.mp heq)
           · intro y
             obtain ⟨z, rfl⟩ := QuotientGroup.mk_surjective y
             rcases mem_sup_of_normal hNnorm (hsup.symm ▸ Subgroup.mem_top z) with ⟨a, ha, b, hb, rfl⟩
@@ -1822,12 +1881,13 @@ lemma summable_vecWeight (P : Finset ℕ) (hP : ∀ q ∈ P, 2 ≤ q) :
           ∏ q ∈ (insert p P₀).attach, ((q.1 : ℝ)⁻¹) ^ a q := rfl
       rw [h1, Finset.attach_insert, Finset.prod_insert]
       · congr 1
-        rw [Finset.prod_image (f := fun q : ↑(insert p P₀) => ((q.1 : ℝ)⁻¹) ^ a q)
+        rw [Finset.prod_image (g := fun x : ↑P₀ => (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : ↑(insert p P₀)))
           (fun x _ y _ h => Subtype.ext (congrArg Subtype.val h))]
         rfl
       · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
         rintro ⟨q, hq, heq⟩
-        exact hpP₀ (congrArg Subtype.val heq ▸ hq)
+        have hqp : q = p := congrArg Subtype.val heq
+        exact hpP₀ (hqp ▸ hq)
     have hprod_sum : Summable (fun z : ℕ × (↑P₀ → ℕ) => ((p : ℝ)⁻¹) ^ z.1 * vecWeight P₀ z.2) :=
       Summable.mul_of_nonneg hsp hs₀ (fun _ => pow_nonneg (by positivity) _) (fun _ => vecWeight_nonneg _ _)
     have hsum_eq : ∑' z : ℕ × (↑P₀ → ℕ), ((p : ℝ)⁻¹) ^ z.1 * vecWeight P₀ z.2 =
@@ -1968,6 +2028,87 @@ lemma setWeight_biUnion_le {P : Finset ℕ} (hP : ∀ q ∈ P, 2 ≤ q) {α : Ty
     rw [hunion]
     exact le_trans (setWeight_union_le hP _ _) (add_le_add le_rfl ih)
 
+private lemma setWeight_pi_pred (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pred : ∀ q ∈ s, ℕ → Prop) :
+    (∑' a : s → ℕ, if ∀ q : s, pred q.1 q.2 (a q) then vecWeight s a else 0) =
+      ∏ q ∈ s.attach, (∑' k : ℕ, if pred q.1 q.2 k then ((q.1 : ℝ)⁻¹) ^ k else 0) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    haveI : Unique (({} : Finset ℕ) → ℕ) := inferInstance
+    simp [vecWeight]
+  | @insert p s₀ hps₀ ihs =>
+    have hp2 : 2 ≤ p := hs p (Finset.mem_insert_self p s₀)
+    have hs₀ : ∀ q ∈ s₀, 2 ≤ q := fun q hq => hs q (Finset.mem_insert_of_mem hq)
+    let eqv : (↑(insert p s₀) → ℕ) ≃ ℕ × (↑s₀ → ℕ) :=
+      { toFun := fun a => (a ⟨p, Finset.mem_insert_self p s₀⟩, fun q => a ⟨q.1, Finset.mem_insert_of_mem q.2⟩)
+        invFun := fun ⟨k, a'⟩ q => if h : q.1 = p then k else a' ⟨q.1, Finset.mem_of_mem_insert_of_ne q.2 h⟩
+        left_inv := fun a => by
+          funext ⟨q, hq⟩
+          by_cases h : q = p
+          · subst h; simp
+          · simp [h]
+        right_inv := fun ⟨k, a'⟩ => by
+          ext
+          · simp
+          · rename_i q; simp [show q.1 ≠ p from fun h => hps₀ (h ▸ q.2)] }
+    let f1 : ℕ → ℝ := fun k => if pred p (Finset.mem_insert_self p s₀) k then ((p : ℝ)⁻¹) ^ k else 0
+    let f2 : (↑s₀ → ℕ) → ℝ := fun a' =>
+      if ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) (a' q) then vecWeight s₀ a' else 0
+    have hf1_sum : Summable f1 := Summable.of_nonneg_of_le
+      (fun k => by simp only [f1]; split_ifs <;> positivity)
+      (fun k => by simp only [f1]; split_ifs <;> [exact le_rfl; positivity])
+      (summable_geometric_of_lt_one (by positivity) (by rw [inv_lt_one_iff₀]; right; exact_mod_cast (by omega : 1 < p)))
+    have hf2_sum : Summable f2 := summable_setWeight hs₀ _
+    have hfprod_sum : Summable (fun z : ℕ × (↑s₀ → ℕ) => f1 z.1 * f2 z.2) :=
+      Summable.mul_of_nonneg hf1_sum hf2_sum
+        (fun _ => by simp only [f1]; split_ifs <;> positivity)
+        (fun _ => by simp only [f2]; split_ifs <;> [exact vecWeight_nonneg _ _; exact le_rfl])
+    have hfn : (fun a : ↑(insert p s₀) → ℕ => if ∀ q : ↑(insert p s₀), pred q.1 q.2 (a q) then vecWeight (insert p s₀) a else 0) =
+        (fun z : ℕ × (↑s₀ → ℕ) => f1 z.1 * f2 z.2) ∘ eqv := by
+      funext a
+      have hcond : (∀ q : ↑(insert p s₀), pred q.1 q.2 (a q)) ↔
+          pred p (Finset.mem_insert_self p s₀) (eqv a).1 ∧
+          ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) ((eqv a).2 q) := by
+        constructor
+        · intro h; exact ⟨h ⟨p, Finset.mem_insert_self p s₀⟩, fun q => h ⟨q.1, Finset.mem_insert_of_mem q.2⟩⟩
+        · rintro ⟨hp', hs'⟩ ⟨q, hq⟩
+          by_cases hqp : q = p
+          · subst hqp; exact hp'
+          · exact hs' ⟨q, Finset.mem_of_mem_insert_of_ne hq hqp⟩
+      have hw : vecWeight (insert p s₀) a = ((p : ℝ)⁻¹) ^ (eqv a).1 * vecWeight s₀ (eqv a).2 := by
+        unfold vecWeight
+        have h1 : ∏ q : ↑(insert p s₀), ((q.1 : ℝ)⁻¹) ^ a q =
+            ∏ q ∈ (insert p s₀).attach, ((q.1 : ℝ)⁻¹) ^ a q := rfl
+        rw [h1, Finset.attach_insert, Finset.prod_insert]
+        · congr 1
+          rw [Finset.prod_image (g := fun x : ↑s₀ => (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : ↑(insert p s₀)))
+            (fun x _ y _ h => Subtype.ext (congrArg Subtype.val h))]
+          rfl
+        · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
+          rintro ⟨q, hq, heq⟩
+          have hqp : q = p := congrArg Subtype.val heq
+          exact hps₀ (hqp ▸ hq)
+      simp only [Function.comp_apply, f1, f2]
+      by_cases h1 : pred p (Finset.mem_insert_self p s₀) (eqv a).1 <;>
+      by_cases h2 : ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) ((eqv a).2 q)
+      · rw [if_pos (hcond.mpr ⟨h1, h2⟩), if_pos h1, if_pos h2, hw]
+      · rw [if_neg (fun h => h2 (hcond.mp h).2), if_pos h1, if_neg h2, mul_zero]
+      · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
+      · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
+    rw [hfn]
+    simp only [Function.comp_apply]
+    rw [Equiv.tsum_eq eqv (fun z => f1 z.1 * f2 z.2),
+      ← hf1_sum.tsum_mul_tsum hf2_sum hfprod_sum,
+      ihs hs₀ (fun q hq => pred q (Finset.mem_insert_of_mem hq)),
+      Finset.attach_insert, Finset.prod_insert]
+    · congr 1
+      rw [Finset.prod_image (g := fun x : ↑s₀ => (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : ↑(insert p s₀)))
+        (fun x _ y _ h => Subtype.ext (congrArg Subtype.val h))]
+      rfl
+    · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
+      rintro ⟨q, hq, heq⟩
+      have hqp : q = p := congrArg Subtype.val heq
+      exact hps₀ (hqp ▸ hq)
+
 /-- **Fibre-Clamping Dictionary Lemma:**
 For any finite group `Q` whose order has prime factors in `P`, and any coset family `S` in `Q`,
 `setWeight P (⋃_{(g,H) ∈ S} ↑v([Q : H])) = (eulerProd P / |Q|) * sunLHS Q S`!
@@ -2053,105 +2194,24 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
               simpa [hge] using hk)
             (fun m => by
               have hge : e q ≤ m.1 + e q := Nat.le_add_left _ _
-              rw [ite_eq_left.mpr (fun h => absurd hge h), pow_add, mul_comm])
+              rw [ite_cond_eq_true _ _ (eq_true hge), pow_add, mul_comm])
         rw [hshift, tsum_geometric_of_lt_one (by positivity)
           (by rw [inv_lt_one_iff₀]; right; linarith), inv_pow]
         have h1 : (q : ℝ) ^ (e q) ≠ 0 := pow_ne_zero _ (ne_of_gt hqpos)
         have h2 : (q : ℝ) ≠ 0 := ne_of_gt hqpos
         have h3 : (q : ℝ) - 1 ≠ 0 := ne_of_gt hq1pos
         field_simp
-        ring
-    -- Now assemble the product over `q ∈ P` (induction on `P` via product-tsum identity)
+    -- Now assemble the product over `q ∈ P` via `setWeight_pi_pred`
     have hprod_fiber :
         setWeight P {a : P → ℕ | clamp a = x} =
           ∏ q ∈ P.attach, (∑' k : ℕ, if min k (e q.1) = x q.1 q.2 then ((q.1 : ℝ)⁻¹) ^ k else 0) := by
-      -- Prove the general product-tsum lemma for `s : Finset ℕ` and predicates `pred : ∀ q ∈ s, ℕ → Prop`
-      have hgen : ∀ (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pred : ∀ q ∈ s, ℕ → Prop),
-          (∑' a : s → ℕ, if ∀ q : s, pred q.1 q.2 (a q) then vecWeight s a else 0) =
-            ∏ q ∈ s.attach, (∑' k : ℕ, if pred q.1 q.2 k then ((q.1 : ℝ)⁻¹) ^ k else 0) := by
-        intro s
-        induction s using Finset.induction_on with
-        | empty =>
-          intro _ _
-          haveI : Unique (({} : Finset ℕ) → ℕ) := inferInstance
-          simp [vecWeight]
-        | @insert p s₀ hps₀ ihs =>
-          intro hs pred
-          have hp2 : 2 ≤ p := hs p (Finset.mem_insert_self p s₀)
-          have hs₀ : ∀ q ∈ s₀, 2 ≤ q := fun q hq => hs q (Finset.mem_insert_of_mem hq)
-          let eqv : (↑(insert p s₀) → ℕ) ≃ ℕ × (↑s₀ → ℕ) :=
-            { toFun := fun a => (a ⟨p, Finset.mem_insert_self p s₀⟩, fun q => a ⟨q.1, Finset.mem_insert_of_mem q.2⟩)
-              invFun := fun ⟨k, a'⟩ q => if h : q.1 = p then k else a' ⟨q.1, Finset.mem_of_mem_insert_of_ne q.2 h⟩
-              left_inv := fun a => by
-                funext ⟨q, hq⟩
-                by_cases h : q = p
-                · subst h; simp
-                · simp [h]
-              right_inv := fun ⟨k, a'⟩ => by
-                ext
-                · simp
-                · rename_i q; simp [show q.1 ≠ p from fun h => hps₀ (h ▸ q.2)] }
-          let f1 : ℕ → ℝ := fun k => if pred p (Finset.mem_insert_self p s₀) k then ((p : ℝ)⁻¹) ^ k else 0
-          let f2 : (↑s₀ → ℕ) → ℝ := fun a' =>
-            if ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) (a' q) then vecWeight s₀ a' else 0
-          have hf1_sum : Summable f1 := Summable.of_nonneg_of_le
-            (fun k => by simp only [f1]; split_ifs <;> positivity)
-            (fun k => by simp only [f1]; split_ifs <;> [exact le_rfl; positivity])
-            (summable_geometric_of_lt_one (by positivity) (by rw [inv_lt_one_iff₀]; right; exact_mod_cast (by omega : 1 < p)))
-          have hf2_sum : Summable f2 := summable_setWeight hs₀ _
-          have hfprod_sum : Summable (fun z : ℕ × (↑s₀ → ℕ) => f1 z.1 * f2 z.2) :=
-            Summable.mul_of_nonneg hf1_sum hf2_sum
-              (fun _ => by simp only [f1]; split_ifs <;> positivity)
-              (fun _ => by simp only [f2]; split_ifs <;> [exact vecWeight_nonneg _ _; exact le_rfl])
-          have hfn : (fun a : ↑(insert p s₀) → ℕ => if ∀ q : ↑(insert p s₀), pred q.1 q.2 (a q) then vecWeight (insert p s₀) a else 0) =
-              (fun z : ℕ × (↑s₀ → ℕ) => f1 z.1 * f2 z.2) ∘ eqv := by
-            funext a
-            have hcond : (∀ q : ↑(insert p s₀), pred q.1 q.2 (a q)) ↔
-                pred p (Finset.mem_insert_self p s₀) (eqv a).1 ∧
-                ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) ((eqv a).2 q) := by
-              constructor
-              · intro h; exact ⟨h ⟨p, Finset.mem_insert_self p s₀⟩, fun q => h ⟨q.1, Finset.mem_insert_of_mem q.2⟩⟩
-              · rintro ⟨hp', hs'⟩ ⟨q, hq⟩
-                by_cases hqp : q = p
-                · subst hqp; exact hp'
-                · exact hs' ⟨q, Finset.mem_of_mem_insert_of_ne hq hqp⟩
-            have hw : vecWeight (insert p s₀) a = ((p : ℝ)⁻¹) ^ (eqv a).1 * vecWeight s₀ (eqv a).2 := by
-              unfold vecWeight
-              have h1 : ∏ q : ↑(insert p s₀), ((q.1 : ℝ)⁻¹) ^ a q =
-                  ∏ q ∈ (insert p s₀).attach, ((q.1 : ℝ)⁻¹) ^ a q := rfl
-              rw [h1, Finset.attach_insert, Finset.prod_insert]
-              · congr 1
-                rw [Finset.prod_image (f := fun q : ↑(insert p s₀) => ((q.1 : ℝ)⁻¹) ^ a q)
-                  (fun x _ y _ h => Subtype.ext (congrArg Subtype.val h))]
-                rfl
-              · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-                rintro ⟨q, hq, heq⟩; exact hps₀ (congrArg Subtype.val heq ▸ hq)
-            simp only [Function.comp_apply, f1, f2]
-            by_cases h1 : pred p (Finset.mem_insert_self p s₀) (eqv a).1 <;>
-            by_cases h2 : ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) ((eqv a).2 q)
-            · rw [if_pos (hcond.mpr ⟨h1, h2⟩), if_pos h1, if_pos h2, hw]
-            · rw [if_neg (fun h => h2 (hcond.mp h).2), if_pos h1, if_neg h2, mul_zero]
-            · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
-            · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
-          rw [hfn]
-          simp only [Function.comp_apply]
-          rw [Equiv.tsum_eq eqv (fun z => f1 z.1 * f2 z.2),
-            ← hf1_sum.tsum_mul_tsum hf2_sum hfprod_sum,
-            ihs hs₀ (fun q hq => pred q (Finset.mem_insert_of_mem hq)),
-            Finset.attach_insert, Finset.prod_insert]
-          · congr 1
-            rw [Finset.prod_image (f := fun q : ↑(insert p s₀) => ∑' k : ℕ, if pred q.1 q.2 k then ((q.1 : ℝ)⁻¹) ^ k else 0)
-              (fun x _ y _ h => Subtype.ext (congrArg Subtype.val h))]
-            rfl
-          · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
-            rintro ⟨q, hq, heq⟩; exact hps₀ (congrArg Subtype.val heq ▸ hq)
       have hpred : ∀ a : P → ℕ, (a ∈ {a : P → ℕ | clamp a = x}) ↔ (∀ q : P, min (a q) (e q.1) = x q.1 q.2) := by
         intro a
         simp only [Set.mem_setOf_eq, clamp]
         exact ⟨fun h q => congrFun (congrFun h q.1) q.2, fun h => by funext q hq; exact h ⟨q, hq⟩⟩
       unfold setWeight
       simp_rw [hpred]
-      exact hgen P hP2 (fun q hq k => min k (e q) = x q hq)
+      exact setWeight_pi_pred P hP2 (fun q hq k => min k (e q) = x q hq)
     rw [hprod_fiber]
     have hMprod : (M : ℝ) = ∏ q ∈ P.attach, ((q.1 : ℝ) ^ (e q.1)) := by
       norm_cast
@@ -2277,7 +2337,7 @@ lemma shadow_sunDefect_subset {G : Type*} [Group G] [Fintype G] {ι : Type*} [Fi
   have hQsmooth : (Fintype.card (G ⧸ F)).primeFactors ⊆ Pset := by
     have hdvd : Fintype.card (G ⧸ F) ∣ Fintype.card G := by
       rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-      exact ⟨Nat.card F, (Subgroup.card_eq_card_quotient_mul_card_subgroup F).symm⟩
+      exact ⟨Nat.card F, Subgroup.card_eq_card_quotient_mul_card_subgroup F⟩
     exact subset_trans (Nat.primeFactors_mono hdvd Fintype.card_ne_zero) hGsmooth
   have hunion_eq : (⋃ i ∈ I, upCone (expVec Pset ((P.sub i).map π).index)) =
       (⋃ p ∈ S_I, upCone (expVec Pset p.2.index)) := by
@@ -2286,6 +2346,7 @@ lemma shadow_sunDefect_subset {G : Type*} [Group G] [Fintype G] {ι : Type*} [Fi
     constructor
     · rintro ⟨i, hi, ha⟩; exact ⟨_, ⟨i, hi, rfl⟩, ha⟩
     · rintro ⟨_, ⟨i, hi, rfl⟩, ha⟩; exact ⟨i, hi, ha⟩
+  dsimp only
   rw [hunion_eq, setWeight_upset_eq_pi_mul_sunLHS Pset hPprime hQsmooth S_I]
   have hsun_q := sunLHS_le_sunDefect_mul_unionCard (G ⧸ F) S_I
   have hsun_r : (sunLHS (G ⧸ F) S_I : ℝ) ≤ (sunDefect (G ⧸ F) : ℝ) * (unionCard (G ⧸ F) S_I : ℝ) := by
@@ -2351,7 +2412,7 @@ lemma unionCard_nonuniversal_eq {G : Type*} [Group G] [Fintype G] {ι : Type*} [
         simp only [smul_eq_mul]; rw [← map_mul, hmul]⟩
   have hpre_card1 : preJ.card = unionCard (G ⧸ F) S_J * Nat.card F := by
     unfold unionCard
-    rw [Finset.card_eq_sum_card_fiberwise (f := π) (t := unionSet (G ⧸ F) S_J)
+    rw [Finset.card_eq_sum_card_fiberwise (s := preJ) (f := π) (t := unionSet (G ⧸ F) S_J)
       (fun g hg => (Finset.mem_filter.mp hg).2)]
     have hfib : ∀ y ∈ unionSet (G ⧸ F) S_J, (preJ.filter (fun g => π g = y)).card = Nat.card F := by
       intro y hy
@@ -2414,6 +2475,7 @@ nonempty. Let `D_nonab : Finset ℕ` be ANY finite set of positive `P_p`-smooth 
 containing all `p'`-index maximal subgroup indices of every nonabelian composition factor of `F`
 (for example `⋃_{T ∈ T_p(F)} {m ∈ MaxInd(T) | p ∤ m}`). Then:
   `1 ≤ (sunDefect (G ⧸ F) : ℝ) * Pi_p p * (S_p p + ∑ m ∈ D_nonab, (m : ℝ)⁻¹ + 1 / (p - 1))`! -/
+set_option maxHeartbeats 400000 in
 theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type*} [Fintype ι]
     (P : CosetPartition G ι) (hdist : P.DistinctIndices)
     {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p)
@@ -2450,7 +2512,7 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
       · exact Or.inl hqp'
       · exact Or.inr ⟨by omega, hqp⟩
     · rintro (rfl | ⟨hlt, hqp⟩)
-      · exact ⟨Nat.lt_succ_self p, hp⟩
+      · exact ⟨Nat.lt_succ_self _, hp⟩
       · exact ⟨by omega, hqp⟩
   have hp_not_small : p ∉ Psmall := by simp [Psmall]
   have heuler_split : eulerProd Pset = ((p : ℝ) / ((p : ℝ) - 1)) * Pi_p p := by
@@ -2496,10 +2558,12 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
   have hshadow : setWeight Pset U ≤ (sunDefect (G ⧸ F) : ℝ) * eulerProd Pset * ν := by
     have hs := shadow_sunDefect_subset F P Pset hPprime hGsmooth J
     have hu := unionCard_nonuniversal_eq F P
+    dsimp only at hs hu
+    rw [hu] at hs
     have hQpos : (Fintype.card (G ⧸ F) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
     calc setWeight Pset U
         ≤ (sunDefect (G ⧸ F) : ℝ) * (eulerProd Pset / (Fintype.card (G ⧸ F) : ℝ)) *
-            ((Fintype.card (G ⧸ F) : ℝ) * ν) := by simpa only [U, hIdx, ν, hu] using hs
+            ((Fintype.card (G ⧸ F) : ℝ) * ν) := hs
       _ = (sunDefect (G ⧸ F) : ℝ) * eulerProd Pset * ν := by field_simp
   -- Every `expVec Pset (dIdx i)` for `i ∈ J` lies in `(U + e_p) ∪ ⋃_{q < p} (U + f_q e_q) ∪ ⋃_{m ∈ D_nonab} (U + v(m))`!
   let ep : Pset → ℕ := expVec Pset p
@@ -2533,7 +2597,8 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
     have hl_lt : (P.sub i).subgroupOf F < ⊤ := by
       rw [lt_top_iff_ne_top]
       intro htop
-      exact (Finset.mem_filter.mp hiJ).2 (fun x hx => htop.symm ▸ Subgroup.mem_top ⟨x, hx⟩)
+      exact (Finset.mem_filter.mp hiJ).2 (fun x hx => show (⟨x, hx⟩ : F) ∈ (P.sub i).subgroupOf F from
+        htop.symm ▸ Subgroup.mem_top _)
     have hvec_add : expVec Pset (dIdx i) = expVec Pset (hIdx i) + expVec Pset (lIdx i) := by
       ext ⟨q, _⟩
       simp only [expVec, Pi.add_apply, hd_eq i,
@@ -2545,9 +2610,10 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
         (Nat.factorization_le_iff_dvd hm0 Subgroup.index_ne_zero_of_finite).mpr hmdvd q
       refine ⟨expVec Pset (hIdx i) + (expVec Pset (lIdx i) - expVec Pset m), ?_, ?_⟩
       · refine hU_up (expVec Pset (hIdx i)) ?_ _ (fun q => Nat.le_add_right _ _)
-        exact Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hiJ, le_rfl⟩⟩
+        exact Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hiJ, show expVec Pset (hIdx i) ≤ expVec Pset (hIdx i) from le_rfl⟩⟩
       · rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]
-        have := hle q; omega
+        have hqle : expVec Pset m q ≤ expVec Pset (lIdx i) q := hle q
+        omega
     by_cases hpdvd : p ∣ lIdx i
     · exact Or.inl (Or.inl (hshift_of_dvd hp.ne_zero hpdvd))
     · rcases hD_cov ((P.sub i).subgroupOf F) hl_lt hpdvd with ⟨q, hqp, hqlt, hqdvd⟩ | ⟨m, hmD, hmdvd⟩
@@ -2562,8 +2628,8 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
     intro v
     have hsub_inter : shift (v + ep) ⊆ shift v ∩ shift ep := by
       rintro _ ⟨a, haU, rfl⟩
-      refine ⟨⟨a + ep, hU_up a haU (a + ep) (fun q => Nat.le_add_right _ _), by ext q; simp [add_assoc, add_comm]⟩,
-              ⟨a + v, hU_up a haU (a + v) (fun q => Nat.le_add_right _ _), by ext q; simp [add_assoc]⟩⟩
+      refine ⟨⟨a + ep, hU_up a haU (a + ep) (fun q => Nat.le_add_right _ _), by ext q; simp only [Pi.add_apply]; omega⟩,
+              ⟨a + v, hU_up a haU (a + v) (fun q => Nat.le_add_right _ _), by ext q; simp only [Pi.add_apply]; omega⟩⟩
     have hsub_sdiff : shift v \ shift ep ⊆ shift v \ shift (v + ep) := fun a ⟨h1, h2⟩ =>
       ⟨h1, fun h3 => h2 (hsub_inter h3).2⟩
     have hsub_v : shift (v + ep) ⊆ shift v := fun a ha => (hsub_inter ha).1
@@ -2600,7 +2666,7 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
             setWeight Pset (⋃ q ∈ Psmall, (shift (expVec Pset (q ^ (orderOf (q : ZMod p)))) \ shift ep)) +
             setWeight Pset (⋃ m ∈ D_nonab, (shift (expVec Pset m) \ shift ep)) := by
           refine le_trans (setWeight_mono hP2 hV_split) ?_
-          exact le_trans (setWeight_union_le hP2 _ _) (add_le_add_right (setWeight_union_le hP2 _ _) _)
+          exact le_trans (setWeight_union_le hP2 _ _) (add_le_add (setWeight_union_le hP2 _ _) le_rfl)
       _ ≤ (p : ℝ)⁻¹ * setWeight Pset U +
             (∑ q ∈ Psmall, setWeight Pset (shift (expVec Pset (q ^ (orderOf (q : ZMod p)))) \ shift ep)) +
             (∑ m ∈ D_nonab, setWeight Pset (shift (expVec Pset m) \ shift ep)) := by
@@ -2680,7 +2746,7 @@ and let `p` be a prime such that `p ∤ |MulAut T|`. Let `F = O^{p'}(G)`. Then:
 theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Group T] [Fintype T]
     [IsSimpleGroup T] (hTnonab : ¬ IsMulCommutative T)
     (hG : HasUniqueNonabelianCF G T)
-    {p : ℕ} (hp : p.Prime) (hpaut : ¬ p ∣ Fintype.card (MulAut T)) :
+    {p : ℕ} (hp : p.Prime) (hpaut : ¬ p ∣ Nat.card (MulAut T)) :
     let F := opPrimeSubgroup G p
     letI : Fintype (G ⧸ F) := Fintype.ofFinite _
     Group.IsSolvable F ∧ sunDefect (G ⧸ F) ≤ sunDefect T ∧ HasUniqueNonabelianCF (G ⧸ F) T := by
@@ -2706,22 +2772,24 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
           rw [this]; exact hRn.conj_mem a haR g
         · intro hmR
           refine ⟨g⁻¹ * m * g, by simpa using hMn.conj_mem m hm g⁻¹,
-            by simpa using hRn.conj_mem m hmR g⁻¹, Subtype.ext (by group)⟩)
+            by simpa using hRn.conj_mem m hmR g⁻¹, Subtype.ext (by
+              change g * (g⁻¹ * m * g) * g⁻¹ = m
+              group)⟩)
   let α : G →* MulAut T :=
     { toFun := fun g => eT.symm.trans ((conjM g).trans eT)
       map_one' := by
         ext t
         have : conjM 1 = MulEquiv.refl _ := by
           ext q; obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective q
-          change QuotientGroup.mk ⟨1 * (m : G) * 1⁻¹, _⟩ = QuotientGroup.mk m
+          change QuotientGroup.mk (⟨1 * (m : G) * 1⁻¹, hMn.conj_mem m.1 m.2 1⟩ : M) = QuotientGroup.mk m
           simp
         simp [this]
       map_mul' := fun g₁ g₂ => by
         ext t
         have : conjM (g₁ * g₂) = (conjM g₂).trans (conjM g₁) := by
           ext q; obtain ⟨m, rfl⟩ := QuotientGroup.mk_surjective q
-          change QuotientGroup.mk ⟨(g₁ * g₂) * (m : G) * (g₁ * g₂)⁻¹, _⟩ =
-            QuotientGroup.mk ⟨g₁ * (g₂ * (m : G) * g₂⁻¹) * g₁⁻¹, _⟩
+          change QuotientGroup.mk (⟨(g₁ * g₂) * (m : G) * (g₁ * g₂)⁻¹, hMn.conj_mem m.1 m.2 (g₁ * g₂)⟩ : M) =
+            QuotientGroup.mk (⟨g₁ * (g₂ * (m : G) * g₂⁻¹) * g₁⁻¹, hMn.conj_mem _ (hMn.conj_mem m.1 m.2 g₂) g₁⟩ : M)
           congr 1; apply Subtype.ext; group
         simp [this] }
   let C : Subgroup G := α.ker
@@ -2730,7 +2798,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
     rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal (Subgroup.center T) with hbot | htop
     · exact hbot
     · exfalso; apply hTnonab
-      exact ⟨⟨fun a b => (Subgroup.mem_center_iff.mp (htop.symm ▸ Subgroup.mem_top b) a).symm⟩⟩
+      exact ⟨⟨fun a b => Subgroup.mem_center_iff.mp (htop.symm ▸ Subgroup.mem_top b) a⟩⟩
   have hCM : C ⊓ M = R := by
     apply le_antisymm
     · intro g ⟨hgC, hgM⟩
@@ -2739,6 +2807,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
         rw [Subgroup.mem_center_iff]
         intro t
         have hfix : α g t = t := by
+          change g ∈ α.ker at hgC
           rw [MonoidHom.mem_ker] at hgC
           simp [hgC]
         obtain ⟨q, rfl⟩ := eT.surjective t
@@ -2760,9 +2829,10 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
         exact h2.symm
       rw [hTcenter, Subgroup.mem_bot] at hz
       have hq1 : (QuotientGroup.mk ⟨g, hgM⟩ : M ⧸ R.subgroupOf M) = 1 := eT.injective (by simpa using hz)
-      exact (QuotientGroup.eq_one_iff _).mp hq1
+      exact (QuotientGroup.eq_one_iff (⟨g, hgM⟩ : M)).mp hq1
     · intro r hr
       refine ⟨?_, hRM hr⟩
+      change r ∈ α.ker
       rw [MonoidHom.mem_ker]
       ext t
       obtain ⟨q, rfl⟩ := eT.surjective t
@@ -2795,7 +2865,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
       haveI : Group.IsSolvable ψ.range := inferInstance
       let eψ : (C ⧸ R.subgroupOf C) ≃* ψ.range := MulEquiv.ofBijective ψ.rangeRestrict
         ⟨fun a b h => hψinj (congrArg Subtype.val h), ψ.rangeRestrict_surjective⟩
-      exact solvable_of_surjective eψ.symm.surjective
+      exact solvable_of_surjective (f := eψ.symm.toMonoidHom) eψ.symm.surjective
     -- `R.subgroupOf C ≃* R` is solvable!
     haveI : Group.IsSolvable (R.subgroupOf C) := by
       haveI : Group.IsSolvable R := hRsolv
@@ -2805,15 +2875,17 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
           left_inv := fun _ => rfl
           right_inv := fun _ => rfl
           map_mul' := fun _ _ => rfl }
-      exact solvable_of_surjective eR.symm.surjective
+      exact solvable_of_surjective (f := eR.symm.toMonoidHom) eR.symm.surjective
     exact solvable_of_ker_le_range (R.subgroupOf C).subtype (QuotientGroup.mk' (R.subgroupOf C)) (by
       rw [QuotientGroup.ker_mk', Subgroup.range_subtype])
   -- Step 3: `|G / C| ∣ |MulAut T|`, so `p ∤ |G / C|`, hence `F = O^{p'}(G) ≤ C`, so `F` is SOLVABLE!
-  have hGC_dvd : Fintype.card (G ⧸ C) ∣ Fintype.card (MulAut T) := by
+  have hGC_dvd : Fintype.card (G ⧸ C) ∣ Nat.card (MulAut T) := by
     letI : Fintype (G ⧸ C) := Fintype.ofFinite _
+    haveI : Finite (MulAut T) := Finite.of_injective (fun f : MulAut T => (f : T → T))
+      (fun _ _ h => MulEquiv.ext (congrFun h))
     have h1 := Nat.card_congr (QuotientGroup.quotientKerEquivRange α).toEquiv
     rw [Nat.card_eq_fintype_card (α := G ⧸ C)] at h1
-    rw [h1, ← Nat.card_eq_fintype_card]
+    rw [h1]
     exact Subgroup.card_subgroup_dvd_card α.range
   have hF_le_C : opPrimeSubgroup G p ≤ C := by
     rw [opPrimeSubgroup, Subgroup.closure_le]
@@ -2836,28 +2908,25 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
         left_inv := fun _ => rfl
         right_inv := fun _ => rfl
         map_mul' := fun _ _ => rfl }
-    exact solvable_of_surjective eF.symm.surjective
+    exact solvable_of_surjective (f := eF.symm.toMonoidHom) eF.symm.surjective
   -- Step 4: Quotient series `1 ◁ C/F ◁ (C ⊔ M)/F ◁ G/F` gives BOTH `δ(G/F) ≤ δ(T)` AND `HasUniqueNonabelianCF (G/F) T`!
   set F := opPrimeSubgroup G p
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
   let πF := QuotientGroup.mk' F
   let Cbar : Subgroup (G ⧸ F) := C.map πF
   let CMbar : Subgroup (G ⧸ F) := (C ⊔ M).map πF
-  have hmap_norm : ∀ (K : Subgroup G), K.Normal → (K.map πF).Normal := fun K hK =>
-    ⟨fun y hy z => by
-      rcases Subgroup.mem_map.mp hy with ⟨k, hk, rfl⟩
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective F z
-      exact ⟨g * k * g⁻¹, hK.conj_mem k hk g, by simp [map_mul, map_inv]⟩⟩
   have hCnorm : C.Normal := MonoidHom.normal_ker α
+  have hCleCM : C ≤ C ⊔ M := le_sup_left
+  have hMleCM : M ≤ C ⊔ M := le_sup_right
   have hCM_norm : (C ⊔ M).Normal := ⟨fun x hx g => by
     rcases mem_sup_of_normal hCnorm hx with ⟨c, hc, m, hm, rfl⟩
     have : g * (c * m) * g⁻¹ = (g * c * g⁻¹) * (g * m * g⁻¹) := by group
     rw [this]
-    exact Subgroup.mul_mem _ (le_sup_left (hCnorm.conj_mem c hc g))
-      (le_sup_right (hMn.conj_mem m hm g))⟩
-  haveI hCbar_norm : Cbar.Normal := hmap_norm C hCnorm
-  haveI hCMbar_norm : CMbar.Normal := hmap_norm (C ⊔ M) hCM_norm
-  have hCbar_le : Cbar ≤ CMbar := Subgroup.map_mono le_sup_left
+    exact Subgroup.mul_mem _ (hCleCM (hCnorm.conj_mem c hc g))
+      (hMleCM (hMn.conj_mem m hm g))⟩
+  haveI hCbar_norm : Cbar.Normal := map_normal_of_surj πF (QuotientGroup.mk'_surjective F) C hCnorm
+  haveI hCMbar_norm : CMbar.Normal := map_normal_of_surj πF (QuotientGroup.mk'_surjective F) (C ⊔ M) hCM_norm
+  have hCbar_le : Cbar ≤ CMbar := Subgroup.map_mono hCleCM
   haveI hCbar_solv : Group.IsSolvable Cbar := solvable_of_surjective (f := (πF.subgroupMap C)) (by
     rintro ⟨y, c, hc, rfl⟩; exact ⟨⟨c, hc⟩, rfl⟩)
   -- `G/F ⧸ CMbar` is a quotient of `G ⧸ M`, hence solvable!
@@ -2865,7 +2934,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
     haveI : Group.IsSolvable (G ⧸ M) := hGMsolv
     let ψ : G ⧸ M →* (G ⧸ F) ⧸ CMbar :=
       QuotientGroup.lift M ((QuotientGroup.mk' CMbar).comp πF) (fun m hm =>
-        (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_map_of_mem πF (le_sup_right hm)))
+        (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_map_of_mem πF (hMleCM hm)))
     have hsurj : Function.Surjective ψ := fun q => by
       obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
       obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective F y
@@ -2875,7 +2944,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
   have hmid_iso : Nonempty (CMbar ⧸ Cbar.subgroupOf CMbar ≃* T) := by
     -- Build surjective `φ : M →* CMbar ⧸ Cbar.subgroupOf CMbar` with kernel `R.subgroupOf M`!
     let φ : M →* CMbar ⧸ Cbar.subgroupOf CMbar :=
-      { toFun := fun m => QuotientGroup.mk ⟨πF m.1, Subgroup.mem_map_of_mem πF (le_sup_right m.2)⟩
+      { toFun := fun m => QuotientGroup.mk ⟨πF m.1, Subgroup.mem_map_of_mem πF (hMleCM m.2)⟩
         map_one' := by simp; rfl
         map_mul' := fun a b => by simp [map_mul]; rfl }
     have hφsurj : Function.Surjective φ := by
@@ -2919,8 +2988,10 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
         let eC : Cbar.subgroupOf CMbar ≃* Cbar :=
           { toFun := fun x => ⟨x.1.1, x.2⟩
             invFun := fun c => ⟨⟨c.1, hCbar_le c.2⟩, c.2⟩
-            left_inv := fun _ => rfl; right_inv := fun _ => rfl; map_mul' := fun _ _ => rfl }
-        exact solvable_of_surjective eC.symm.surjective
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl
+            map_mul' := fun _ _ => rfl }
+        exact solvable_of_surjective (f := eC.symm.toMonoidHom) eC.symm.surjective
       exact sunDefect_solvable
     rcases hmid_iso with ⟨eMid⟩
     have hMid : sunDefect (CMbar ⧸ Cbar.subgroupOf CMbar) = sunDefect T := sunDefect_congr eMid
@@ -2949,6 +3020,7 @@ lemma nonSolvable_chambers_seven {G : Type*} [Group G] [Fintype G] {ι : Type*}
     let li := ((P.sub i).subgroupOf F).index
     let lj := ((P.sub j).subgroupOf F).index
     (¬ Nat.Coprime li lj) ∧ (li = 7 → 7 ∣ lj) ∧ (li = 8 → 7 ∣ lj ∨ 8 ∣ lj) := by
+  classical
   set F := opPrimeSubgroup G 7
   letI : Fintype F := Fintype.ofFinite F
   let Y₀ : Subgroup F := (P.sub i).subgroupOf F
@@ -3180,6 +3252,7 @@ prime dividing `|G|`, let `F = O^{7'}(G)`, and assume:
    (which holds automatically whenever every `7'`-index maximal subgroup of every nonabelian CF
    of `F` has index divisible by `8` — e.g. `F` solvable OR `PSL₂(7)`!).
 Then EVERY part of `P` is universal modulo `F` (`∀ i, F ≤ P.sub i`)! -/
+set_option maxHeartbeats 800000 in
 theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type*} [Fintype ι]
     (P : CosetPartition G ι) (hdist : P.DistinctIndices)
     (hpmax : ∀ q : ℕ, q.Prime → q ∣ Fintype.card G → q ≤ 7)
@@ -3204,7 +3277,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
     have hle := hpmax q hqp hqdvd
     have hge := hqp.two_le
     simp only [Pset, Finset.mem_insert, Finset.mem_singleton]
-    interval_cases q <;> norm_num at hqp ⊢
+    interval_cases q <;> first | decide | (exfalso; revert hqp; decide)
   have heuler35 : eulerProd Pset = 35 / 8 := by
     unfold eulerProd Pset
     norm_num
@@ -3242,36 +3315,45 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
   let e₂ : Pset → ℕ := expVec Pset 2
   let s₃ : Pset → ℕ := expVec Pset (3 ^ 6)
   let s₅ : Pset → ℕ := expVec Pset (5 ^ 6)
+  have hp7 : Nat.Prime 7 := by norm_num
+  have h8pf : (8 : ℕ).primeFactors = {2} := by
+    show (2 ^ 3 : ℕ).primeFactors = {2}
+    rw [Nat.primeFactors_pow 2 (by norm_num), Nat.prime_two.primeFactors]
   have hwα : vecWeight Pset α = 1 / 7 := by
-    rw [vecWeight_expVec (by norm_num) (by decide)]; norm_num
+    rw [vecWeight_expVec (by norm_num) (by rw [hp7.primeFactors]; exact Finset.singleton_subset_iff.mpr (by decide))]; norm_num
   have hwβ : vecWeight Pset β = 1 / 8 := by
-    rw [vecWeight_expVec (by norm_num) (by decide)]; norm_num
+    rw [vecWeight_expVec (by norm_num) (by rw [h8pf]; exact Finset.singleton_subset_iff.mpr (by decide))]; norm_num
   have hwe₂ : vecWeight Pset e₂ = 1 / 2 := by
-    rw [vecWeight_expVec (by norm_num) (by decide)]; norm_num
+    rw [vecWeight_expVec (by norm_num) (by rw [Nat.prime_two.primeFactors]; exact Finset.singleton_subset_iff.mpr (by decide))]; norm_num
   have hws₃ : vecWeight Pset s₃ = 1 / 729 := by
-    rw [vecWeight_expVec (by norm_num) (by decide)]; norm_num
+    rw [vecWeight_expVec (by norm_num) (by
+      rw [Nat.primeFactors_pow 3 (by norm_num), Nat.prime_three.primeFactors]
+      exact Finset.singleton_subset_iff.mpr (by decide))]; norm_num
   have hws₅ : vecWeight Pset s₅ = 1 / 15625 := by
-    rw [vecWeight_expVec (by norm_num) (by decide)]; norm_num
-  have hβ_eq : β = e₂ + e₂ + e₂ := by
-    ext ⟨q, hq⟩
-    simp only [β, e₂, expVec, Pi.add_apply]
-    simp only [Pset, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl | rfl | rfl <;> decide
+    rw [vecWeight_expVec (by norm_num) (by
+      rw [Nat.primeFactors_pow 5 (by norm_num), Nat.prime_five.primeFactors]
+      exact Finset.singleton_subset_iff.mpr (by decide))]; norm_num
   have hα_val : ∀ q : Pset, α q = if q.1 = 7 then 1 else 0 := by
-    intro ⟨q, hq⟩
-    simp only [α, expVec]
-    simp only [Pset, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl | rfl | rfl <;> decide
+    intro ⟨q, _⟩
+    simp only [α, expVec, hp7.factorization, Finsupp.single_apply]
+    by_cases h : q = 7
+    · subst h; simp
+    · simp [h, Ne.symm h]
   have he₂_val : ∀ q : Pset, e₂ q = if q.1 = 2 then 1 else 0 := by
-    intro ⟨q, hq⟩
-    simp only [e₂, expVec]
-    simp only [Pset, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl | rfl | rfl <;> decide
+    intro ⟨q, _⟩
+    simp only [e₂, expVec, Nat.prime_two.factorization, Finsupp.single_apply]
+    by_cases h : q = 2
+    · subst h; simp
+    · simp [h, Ne.symm h]
   have hβ_val : ∀ q : Pset, β q = if q.1 = 2 then 3 else 0 := by
-    intro ⟨q, hq⟩
-    simp only [β, expVec]
-    simp only [Pset, Finset.mem_insert, Finset.mem_singleton] at hq
-    rcases hq with rfl | rfl | rfl | rfl <;> decide
+    intro ⟨q, _⟩
+    change (2 ^ 3 : ℕ).factorization q = if q = 2 then 3 else 0
+    rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, Nat.prime_two.factorization, Finsupp.single_apply]
+    by_cases h : q = 2
+    · subst h; simp
+    · simp [h, Ne.symm h]
+  have hβ_eq : β = e₂ + e₂ + e₂ := by
+    ext q; simp only [Pi.add_apply, hβ_val q, he₂_val q]; split_ifs <;> omega
   -- Minimal heads `H_min` of `{expVec Pset (hIdx i) | i ∈ J}`!
   let heads : Finset (Pset → ℕ) := J.image (fun i => expVec Pset (hIdx i))
   let H_min : Finset (Pset → ℕ) := heads.filter (fun η => ∀ x ∈ heads, x ≤ η → x = η)
@@ -3329,12 +3411,13 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
   have hlam_le_nu : lam ≤ ν := by
     have hs := shadow_sunDefect_subset F P Pset hPprime hGsmooth J
     have hu := unionCard_nonuniversal_eq F P
+    dsimp only at hs hu
+    rw [hu] at hs
     have hQpos : (Fintype.card (G ⧸ F) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero
     rw [hdelta1, Rat.cast_one, one_mul, heuler35] at hs
     have hWle : setWeight Pset U ≤ (35 / 8 : ℝ) * ν := by
       calc setWeight Pset U
-          ≤ ((35 / 8 : ℝ) / (Fintype.card (G ⧸ F) : ℝ)) * ((Fintype.card (G ⧸ F) : ℝ) * ν) := by
-            simpa only [U, hIdx, ν, hu] using hs
+          ≤ ((35 / 8 : ℝ) / (Fintype.card (G ⧸ F) : ℝ)) * ((Fintype.card (G ⧸ F) : ℝ) * ν) := hs
         _ = (35 / 8 : ℝ) * ν := by field_simp
     linarith [hW_eq]
   -- Shifted sets `Uα, Uβ, Uαβ, T, D`
@@ -3346,8 +3429,8 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
   let Dset := (Uα ∩ Uβ) \ Uαβ
   have hUαβ_sub : Uαβ ⊆ Uα ∩ Uβ := by
     rintro _ ⟨a, haU, rfl⟩
-    refine ⟨⟨a + β, hU_up a haU (a + β) (fun q => Nat.le_add_right _ _), by ext q; simp [add_assoc, add_comm]⟩,
-            ⟨a + α, hU_up a haU (a + α) (fun q => Nat.le_add_right _ _), by ext q; simp [add_assoc]⟩⟩
+    refine ⟨⟨a + β, hU_up a haU (a + β) (fun q => Nat.le_add_right _ _), by ext q; simp only [Pi.add_apply]; omega⟩,
+            ⟨a + α, hU_up a haU (a + α) (fun q => Nat.le_add_right _ _), by ext q; simp only [Pi.add_apply]; omega⟩⟩
   -- Identity `W(T) + W(D) = (1/4) W(U) = (35/32) * lam`!
   have hTD : setWeight Pset Tset + setWeight Pset Dset = (35 / 32 : ℝ) * lam := by
     have h1 := setWeight_union_disjoint hP2 (E := Uα) (F := Uβ \ Uα) disjoint_sdiff_self_right
@@ -3406,11 +3489,11 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
   have hZ7_sub_Uα : Z7 ⊆ Uα := by
     intro x hx
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨η, hη, rfl⟩
-    exact ⟨η, hU_eq_H.symm ▸ Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr ⟨(Finset.mem_sdiff.mp hη).1, le_rfl⟩⟩, rfl⟩
+    exact ⟨η, hU_eq_H.symm ▸ Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr ⟨(Finset.mem_sdiff.mp hη).1, show η ≤ η from le_rfl⟩⟩, rfl⟩
   have hZ8_sub_Uβ : Z8 ⊆ Uβ := by
     intro x hx
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨η, hη, rfl⟩
-    exact ⟨η, hU_eq_H.symm ▸ Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr ⟨(Finset.mem_sdiff.mp hη).1, le_rfl⟩⟩, rfl⟩
+    exact ⟨η, hU_eq_H.symm ▸ Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr ⟨(Finset.mem_sdiff.mp hη).1, show η ≤ η from le_rfl⟩⟩, rfl⟩
   -- **Lemma 6.2(2): `Z7 ∩ Z8 ⊆ Dset`**
   have hZ78_sub_D : Z7 ∩ Z8 ⊆ Dset := fun x ⟨hx7, hx8⟩ =>
     ⟨⟨hZ7_sub_Uα hx7, hZ8_sub_Uβ hx8⟩, hZ7_not_Uαβ x hx7⟩
@@ -3431,7 +3514,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
       refine ⟨⟨?_, ?_⟩, ?_⟩
       · -- `η + α + m • e₂ = (η + m • e₂) + α ∈ Uα`
         refine ⟨η + m.1 • e₂, hU_up η (hU_eq_H.symm ▸ Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr
-          ⟨(Finset.mem_sdiff.mp hη).1, le_rfl⟩⟩) _ (fun q => Nat.le_add_right _ _), ?_⟩
+          ⟨(Finset.mem_sdiff.mp hη).1, show η ≤ η from le_rfl⟩⟩) _ (fun q => Nat.le_add_right _ _), ?_⟩
         ext q; simp only [cFun, Pi.add_apply]; omega
       · -- `η + α ∈ Uβ` and `Uβ` is upward closed!
         rcases hxD.1.2 with ⟨b, hbU, hbeq⟩
@@ -3550,7 +3633,8 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
     have hvec_add : expVec Pset (dIdx i) = expVec Pset (hIdx i) + expVec Pset (lIdx i) := by
       ext ⟨q, _⟩; simp only [expVec, Pi.add_apply, hd_eq i,
         Nat.factorization_mul Subgroup.index_ne_zero_of_finite Subgroup.index_ne_zero_of_finite, Finsupp.add_apply]
-    have hxU : expVec Pset (hIdx i) ∈ U := Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hiJ, le_rfl⟩⟩
+    have hxU : expVec Pset (hIdx i) ∈ U :=
+      Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hiJ, show expVec Pset (hIdx i) ≤ expVec Pset (hIdx i) from le_rfl⟩⟩
     have hdiv_le : ∀ {m : ℕ}, m ≠ 0 → m ∣ lIdx i → expVec Pset m ≤ expVec Pset (lIdx i) := fun hm0 hmd ⟨q, _⟩ =>
       (Nat.factorization_le_iff_dvd hm0 Subgroup.index_ne_zero_of_finite).mpr hmd q
     have hlsmooth : (lIdx i).primeFactors ⊆ Pset := by
@@ -3596,7 +3680,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
         have hmemUβ : expVec Pset (dIdx i) ∈ Uβ := by
           refine ⟨expVec Pset (hIdx i) + (expVec Pset (lIdx i) - β),
             hU_up _ hxU _ (fun q => Nat.le_add_right _ _), ?_⟩
-          rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have := hlge q; omega
+          rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have hqle : β q ≤ expVec Pset (lIdx i) q := hlge q; omega
         exact hxNotD ⟨⟨hZ7_sub_Uα hxZ7, hmemUβ⟩, hZ7_not_Uαβ _ hxZ7⟩
     · rintro ⟨hxZ8, hxNotD⟩
       rcases Finset.mem_image.mp (Finset.mem_coe.mp hxZ8) with ⟨η, hηs, hηeq⟩
@@ -3606,7 +3690,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
         have hmemUα : expVec Pset (dIdx i) ∈ Uα := by
           refine ⟨expVec Pset (hIdx i) + (expVec Pset (lIdx i) - α),
             hU_up _ hxU _ (fun q => Nat.le_add_right _ _), ?_⟩
-          rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have := hlge q; omega
+          rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have hqle : α q ≤ expVec Pset (lIdx i) q := hlge q; omega
         exact hxNotD ⟨⟨hmemUα, hZ8_sub_Uβ hxZ8⟩, hZ8_not_Uαβ _ hxZ8⟩
       · have hlge : β ≤ expVec Pset (lIdx i) := hdiv_le (by norm_num) h8
         have hxle : expVec Pset (hIdx i) ≤ η := by
@@ -3630,8 +3714,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
               rwa [← Nat.support_factorization, Finsupp.notMem_support_iff] at this
             have h0' : (8 : ℕ).factorization q = 0 := by
               have : q ∉ (8 : ℕ).primeFactors := fun h => hq (by
-                have : (8 : ℕ).primeFactors = {2} := by decide
-                rw [this, Finset.mem_singleton.mp h]; simp [Pset])
+                rw [h8pf, Finset.mem_singleton.mp h]; simp [Pset])
               rwa [← Nat.support_factorization, Finsupp.notMem_support_iff] at this
             rw [h0, h0']
         exact hηNotB (Finset.mem_filter.mpr ⟨hηH, i, hiJ, hxeq, hl8⟩)
@@ -3658,6 +3741,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
       · right
         exact Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr ⟨Finset.mem_sdiff.mpr ⟨hηH, hηA⟩, hηle⟩⟩
     have hshad7 := shadow_sunDefect_subset F P Pset hPprime hGsmooth I7
+    dsimp only at hshad7
     rw [hdelta1, Rat.cast_one, one_mul, heuler35] at hshad7
     have hmiss7 : setWeight Pset (⋃ η ∈ H_min \ A_set, upCone η) ≤ (35 / 8 : ℝ) * (7 * z7) := by
       calc setWeight Pset (⋃ η ∈ H_min \ A_set, upCone η)
@@ -3692,6 +3776,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
       · right
         exact Set.mem_iUnion.mpr ⟨η, Set.mem_iUnion.mpr ⟨Finset.mem_sdiff.mpr ⟨hηH, hηB⟩, hηle⟩⟩
     have hshad8 := shadow_sunDefect_subset F P Pset hPprime hGsmooth I8
+    dsimp only at hshad8
     rw [hdelta1, Rat.cast_one, one_mul, heuler35] at hshad8
     have hmiss8 : setWeight Pset (⋃ η ∈ H_min \ B_set, upCone η) ≤ (35 / 8 : ℝ) * (8 * z8) := by
       calc setWeight Pset (⋃ η ∈ H_min \ B_set, upCone η)
@@ -3848,18 +3933,19 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
     have hvec_add : expVec Pset (dIdx k) = expVec Pset (hIdx k) + expVec Pset (lIdx k) := by
       ext ⟨q, _⟩; simp only [expVec, Pi.add_apply, hd_eq k,
         Nat.factorization_mul Subgroup.index_ne_zero_of_finite Subgroup.index_ne_zero_of_finite, Finsupp.add_apply]
-    have hxU : expVec Pset (hIdx k) ∈ U := Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion.mpr ⟨hkJ, le_rfl⟩⟩
+    have hxU : expVec Pset (hIdx k) ∈ U :=
+      Set.mem_iUnion.mpr ⟨k, Set.mem_iUnion.mpr ⟨hkJ, show expVec Pset (hIdx k) ≤ expVec Pset (hIdx k) from le_rfl⟩⟩
     rcases h78 with h7 | h8
     · left
       have hle : α ≤ expVec Pset (lIdx k) := fun ⟨q, _⟩ =>
         (Nat.factorization_le_iff_dvd (by norm_num) Subgroup.index_ne_zero_of_finite).mpr h7 q
       refine ⟨expVec Pset (hIdx k) + (expVec Pset (lIdx k) - α), hU_up _ hxU _ (fun q => Nat.le_add_right _ _), ?_⟩
-      rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have := hle q; omega
+      rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have hqle : α q ≤ expVec Pset (lIdx k) q := hle q; omega
     · right
       have hle : β ≤ expVec Pset (lIdx k) := fun ⟨q, _⟩ =>
         (Nat.factorization_le_iff_dvd (by norm_num) Subgroup.index_ne_zero_of_finite).mpr h8 q
       refine ⟨expVec Pset (hIdx k) + (expVec Pset (lIdx k) - β), hU_up _ hxU _ (fun q => Nat.le_add_right _ _), ?_⟩
-      rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have := hle q; omega
+      rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have hqle : β q ≤ expVec Pset (lIdx k) q := hle q; omega
   -- `ρ7 + ρ8 + z7_out ≤ W(Tset) = (35/32) * lam - W(Dset)`
   have hK3 : ρ7 + ρ8 + z7_out ≤ (35 / 32 : ℝ) * lam - setWeight Pset Dset := by
     let VΩ_set : Set (Pset → ℕ) := (IΩ.image (fun k => expVec Pset (dIdx k)) : Finset _)
@@ -3932,7 +4018,8 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
       have hnot78 : ¬ (7 ∣ lIdx i ∨ 8 ∣ lIdx i) := fun h => hiNot78 (Finset.mem_filter.mpr ⟨hiJ, h⟩)
       have hl_lt : (P.sub i).subgroupOf F < ⊤ := by
         rw [lt_top_iff_ne_top]; intro htop
-        exact (Finset.mem_filter.mp hiJ).2 (fun x hx => htop.symm ▸ Subgroup.mem_top ⟨x, hx⟩)
+        exact (Finset.mem_filter.mp hiJ).2 (fun x hx => show (⟨x, hx⟩ : F) ∈ (P.sub i).subgroupOf F from
+          htop.symm ▸ Subgroup.mem_top _)
       have h35 : 3 ^ 6 ∣ lIdx i ∨ 5 ^ 6 ∣ lIdx i := by
         rcases hlocal ((P.sub i).subgroupOf F) hl_lt (fun h7 => hnot78 (Or.inl h7)) with h8 | h3 | h5
         · exact absurd (Or.inr h8) hnot78
@@ -3941,18 +4028,19 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
       have hvec_add : expVec Pset (dIdx i) = expVec Pset (hIdx i) + expVec Pset (lIdx i) := by
         ext ⟨q, _⟩; simp only [expVec, Pi.add_apply, hd_eq i,
           Nat.factorization_mul Subgroup.index_ne_zero_of_finite Subgroup.index_ne_zero_of_finite, Finsupp.add_apply]
-      have hxU : expVec Pset (hIdx i) ∈ U := Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hiJ, le_rfl⟩⟩
+      have hxU : expVec Pset (hIdx i) ∈ U :=
+        Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨hiJ, show expVec Pset (hIdx i) ≤ expVec Pset (hIdx i) from le_rfl⟩⟩
       rcases h35 with h3 | h5
       · left
         have hle : s₃ ≤ expVec Pset (lIdx i) := fun ⟨q, _⟩ =>
           (Nat.factorization_le_iff_dvd (by norm_num) Subgroup.index_ne_zero_of_finite).mpr h3 q
         refine ⟨expVec Pset (hIdx i) + (expVec Pset (lIdx i) - s₃), hU_up _ hxU _ (fun q => Nat.le_add_right _ _), ?_⟩
-        rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have := hle q; omega
+        rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have hqle : s₃ q ≤ expVec Pset (lIdx i) q := hle q; omega
       · right
         have hle : s₅ ≤ expVec Pset (lIdx i) := fun ⟨q, _⟩ =>
           (Nat.factorization_le_iff_dvd (by norm_num) Subgroup.index_ne_zero_of_finite).mpr h5 q
         refine ⟨expVec Pset (hIdx i) + (expVec Pset (lIdx i) - s₅), hU_up _ hxU _ (fun q => Nat.le_add_right _ _), ?_⟩
-        rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have := hle q; omega
+        rw [hvec_add]; ext q; simp only [Pi.add_apply, Pi.sub_apply]; have hqle : s₅ q ≤ expVec Pset (lIdx i) q := hle q; omega
     calc setWeight Pset V35
         ≤ setWeight Pset (shift s₃) + setWeight Pset (shift s₅) :=
           le_trans (setWeight_mono hP2 hsub) (setWeight_union_le hP2 _ _)
@@ -3977,7 +4065,7 @@ theorem nonSolvable_seven_universal {G : Type*} [Group G] [Fintype G] {ι : Type
           · exact Or.inl (Or.inr ⟨⟨hx8, hx7⟩, hxD⟩)
         · exact Or.inl (Or.inl ⟨hx8, hxD⟩)
       exact le_trans (setWeight_mono hP2 hsub)
-        (le_trans (setWeight_union_le hP2 _ _) (add_le_add_right (setWeight_union_le hP2 _ _) _))
+        (le_trans (setWeight_union_le hP2 _ _) (add_le_add (setWeight_union_le hP2 _ _) le_rfl))
     have hz7_out_nn : 0 ≤ z7_out := setWeight_nonneg _
     linarith [hcharging]
   -- Final numerical contradiction: `29/256 > 3/32 + (35/8)*(1/729 + 1/15625)`!

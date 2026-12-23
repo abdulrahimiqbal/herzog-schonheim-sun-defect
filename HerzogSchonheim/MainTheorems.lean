@@ -772,7 +772,7 @@ radical `R(G)` and arbitrary solvable quotient!) satisfies the Herzog–Schönhe
 theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGroup T]
     (hTnonab : ¬ IsMulCommutative T) {r : ℕ} (hr : r.Prime) (hr7 : 7 ≤ r)
     (hD : HasDicksonOrders T r)
-    (hAut : ∀ p : ℕ, p.Prime → r < p → ¬ p ∣ Fintype.card (MulAut T))
+    (hAut : ∀ p : ℕ, p.Prime → r < p → ¬ p ∣ Nat.card (MulAut T))
     (hLoc7 : r = 7 → ∀ M : Subgroup T, IsCoatom M → ¬ 7 ∣ M.index → 8 ∣ M.index)
     (hLoc11 : 11 ≤ r → ∀ M : Subgroup T, IsCoatom M → ¬ r ∣ M.index → (r + 1) ∣ M.index) :
     ∀ (G : Type*) [Group G] [Fintype G], HasUniqueNonabelianCF G T → IsHS G := by
@@ -909,7 +909,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
       exact solvable_isHS (G ⧸ F) ι P' hP'dist
     · -- **Case 2: `p > r`!** Apply our 5-line Automorphism Lemma + `theoremA_case2_all_primes`!
       have hrp : r < p := lt_of_le_of_ne hr_le_p (Ne.symm hpr)
-      have hpaut : ¬ p ∣ Fintype.card (MulAut T) := hAut p hp hrp
+      have hpaut : ¬ p ∣ Nat.card (MulAut T) := hAut p hp hrp
       rcases automorphism_solvable_O_p_prime hTnonab hG hp hpaut with ⟨hFsolv, hdelta_le, hQF_uniq⟩
       haveI : Group.IsSolvable F := hFsolv
       -- Prove every part of `P` is universal mod `F`!
