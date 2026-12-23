@@ -2086,9 +2086,10 @@ private lemma setWeight_pi_pred (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pr
       Summable.mul_of_nonneg hf1_sum hf2_sum
         (fun _ => by simp only [f1]; split_ifs <;> positivity)
         (fun _ => by simp only [f2]; split_ifs <;> [exact vecWeight_nonneg _ _; exact le_rfl])
-    have hfn : (fun a : ↑(insert p s₀) → ℕ => if ∀ q : ↑(insert p s₀), pred q.1 q.2 (a q) then vecWeight (insert p s₀) a else 0) =
-        (fun z : ℕ × (↑s₀ → ℕ) => f1 z.1 * f2 z.2) ∘ eqv := by
-      funext a
+    have hfn : ∀ a : ↑(insert p s₀) → ℕ,
+        (if ∀ q : ↑(insert p s₀), pred q.1 q.2 (a q) then vecWeight (insert p s₀) a else 0) =
+        f1 (eqv a).1 * f2 (eqv a).2 := by
+      intro a
       have hcond : (∀ q : ↑(insert p s₀), pred q.1 q.2 (a q)) ↔
           pred p (Finset.mem_insert_self p s₀) (eqv a).1 ∧
           ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) ((eqv a).2 q) := by
@@ -2101,7 +2102,7 @@ private lemma setWeight_pi_pred (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pr
       have hw : vecWeight (insert p s₀) a = ((p : ℝ)⁻¹) ^ (eqv a).1 * vecWeight s₀ (eqv a).2 := by
         unfold vecWeight
         exact prod_insert_attach hps₀ (fun q => ((q.1 : ℝ)⁻¹) ^ a q)
-      simp only [Function.comp_apply, f1, f2]
+      simp only [f1, f2]
       by_cases h1 : pred p (Finset.mem_insert_self p s₀) (eqv a).1 <;>
       by_cases h2 : ∀ q : ↑s₀, pred q.1 (Finset.mem_insert_of_mem q.2) ((eqv a).2 q)
       · rw [if_pos (hcond.mpr ⟨h1, h2⟩), if_pos h1, if_pos h2, hw]
@@ -2109,8 +2110,7 @@ private lemma setWeight_pi_pred (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pr
       · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
       · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
     let g : ↑(insert p s₀) → ℝ := fun q => ∑' k : ℕ, if pred q.1 q.2 k then ((q.1 : ℝ)⁻¹) ^ k else 0
-    rw [hfn]
-    simp only [Function.comp_apply]
+    simp_rw [hfn]
     rw [Equiv.tsum_eq eqv (fun z => f1 z.1 * f2 z.2),
       ← hf1_sum.tsum_mul_tsum hf2_sum hfprod_sum,
       ihs hs₀ (fun q hq => pred q (Finset.mem_insert_of_mem hq))]
