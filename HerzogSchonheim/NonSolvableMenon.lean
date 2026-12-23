@@ -1224,7 +1224,7 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
                 intro x hx
                 rcases List.mem_map.mp hx with ⟨v, hv, rfl⟩
                 rcases List.mem_ofFn.mp hv with ⟨j, rfl⟩
-                exact Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j).symm _
+                exact Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j).symm (u j.succ)
               rw [h0, mul_one]
             · simp only [Pi.mul_apply, Pi.mulSingle_eq_of_ne (Fin.succ_ne_zero j), one_mul]
               have hsucc := congrFun (ihm (fun r => u r.succ)) j
@@ -1862,7 +1862,7 @@ private lemma prod_insert_attach {α : Type*} [DecidableEq α] {M : Type*} [Comm
     symm
     refine Finset.prod_bij (fun (q : ↑s₀) _ => (⟨q.1, Finset.mem_insert_of_mem q.2⟩ : ↑(insert p s₀)))
       (fun q hq => Finset.mem_image.mpr ⟨q, hq, rfl⟩)
-      (fun a _ b _ h => Subtype.ext (congrArg Subtype.val h))
+      (fun a _ b _ h => Subtype.ext (congrArg (Subtype.val : ↑(insert p s₀) → α) h))
       (fun b hb => by rcases Finset.mem_image.mp hb with ⟨q, hq, rfl⟩; exact ⟨q, hq, rfl⟩)
       (fun _ _ => rfl)
   · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
@@ -2105,12 +2105,13 @@ private lemma setWeight_pi_pred (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pr
       · rw [if_neg (fun h => h2 (hcond.mp h).2), if_pos h1, if_neg h2, mul_zero]
       · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
       · rw [if_neg (fun h => h1 (hcond.mp h).1), if_neg h1, zero_mul]
+    let g : ↑(insert p s₀) → ℝ := fun q => ∑' k : ℕ, if pred q.1 q.2 k then ((q.1 : ℝ)⁻¹) ^ k else 0
     rw [hfn]
     simp only [Function.comp_apply]
     rw [Equiv.tsum_eq eqv (fun z => f1 z.1 * f2 z.2),
       ← hf1_sum.tsum_mul_tsum hf2_sum hfprod_sum,
       ihs hs₀ (fun q hq => pred q (Finset.mem_insert_of_mem hq))]
-    exact (prod_insert_attach hps₀ (fun q => ∑' k : ℕ, if pred q.1 q.2 k then ((q.1 : ℝ)⁻¹) ^ k else 0)).symm
+    exact (prod_insert_attach hps₀ g).symm
 
 /-- **Fibre-Clamping Dictionary Lemma:**
 For any finite group `Q` whose order has prime factors in `P`, and any coset family `S` in `Q`,
@@ -2213,14 +2214,12 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
         simp only [Set.mem_setOf_eq, clamp]
         exact ⟨fun h q => congrFun (congrFun h q.1) q.2, fun h => by funext q hq; exact h ⟨q, hq⟩⟩
       unfold setWeight
-      calc (∑' a : P → ℕ, if a ∈ {a : P → ℕ | clamp a = x} then vecWeight P a else 0)
-          = ∑' a : P → ℕ, if ∀ q : P, min (a q) (e q.1) = x q.1 q.2 then vecWeight P a else 0 := by
-              congr 1; funext a
-              by_cases h : ∀ q : P, min (a q) (e q.1) = x q.1 q.2
-              · rw [if_pos ((hpred a).mpr h), if_pos h]
-              · rw [if_neg (fun ha => h ((hpred a).mp ha)), if_neg h]
-        _ = ∏ q ∈ P.attach, (∑' k : ℕ, if min k (e q.1) = x q.1 q.2 then ((q.1 : ℝ)⁻¹) ^ k else 0) := by
-              convert setWeight_pi_pred P hP2 (fun q hq k => min k (e q) = x q hq)
+      trans (∑' a : P → ℕ, if ∀ q : P, min (a q) (e q.1) = x q.1 q.2 then vecWeight P a else 0)
+      · congr 1; funext a
+        by_cases h : ∀ q : P, min (a q) (e q.1) = x q.1 q.2
+        · rw [if_pos ((hpred a).mpr h), if_pos h]
+        · rw [if_neg (fun ha => h ((hpred a).mp ha)), if_neg h]
+      · convert setWeight_pi_pred P hP2 (fun q hq k => min k (e q) = x q hq)
     rw [hprod_fiber]
     have hMprod : (M : ℝ) = ∏ q ∈ P.attach, ((q.1 : ℝ) ^ (e q.1)) := by
       norm_cast
@@ -2834,7 +2833,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
               = QuotientGroup.mk (⟨g, hgM⟩ * m * ⟨g, hgM⟩⁻¹ : M) * QuotientGroup.mk ⟨g, hgM⟩ := by
                 rw [← QuotientGroup.mk_mul]; congr 1; group
             _ = QuotientGroup.mk m * QuotientGroup.mk ⟨g, hgM⟩ := by rw [h1]
-            _ = QuotientGroup.mk (m * ⟨g, hgM⟩ : M) := (QuotientGroup.mk_mul (s := R.subgroupOf M) m ⟨g, hgM⟩).symm
+            _ = QuotientGroup.mk (m * ⟨g, hgM⟩ : M) := by rw [QuotientGroup.mk_mul]
         exact h2.symm
       rw [hTcenter, Subgroup.mem_bot] at hz
       have hq1 : (QuotientGroup.mk ⟨g, hgM⟩ : M ⧸ R.subgroupOf M) = 1 := eT.injective (by simpa using hz)
@@ -2961,7 +2960,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
             QuotientGroup.mk (⟨πF a.1, Subgroup.mem_map_of_mem πF (hMleCM a.2)⟩ : CMbar) *
             QuotientGroup.mk (⟨πF b.1, Subgroup.mem_map_of_mem πF (hMleCM b.2)⟩ : CMbar)
           rw [← QuotientGroup.mk_mul]
-          congr 1; apply Subtype.ext; exact map_mul πF a.1 b.1 }
+          exact congrArg QuotientGroup.mk (Subtype.ext (map_mul πF a.1 b.1)) }
     have hφsurj : Function.Surjective φ := by
       intro q
       obtain ⟨⟨y, hy⟩, rfl⟩ := QuotientGroup.mk_surjective q
@@ -3137,12 +3136,12 @@ lemma nonSolvable_chambers_seven {G : Type*} [Group G] [Fintype G] {ι : Type*}
           opPrimeSubgroup_no_pPrime_normal (by norm_num) Y₀.normalCore hndvd_core
         have hY₀top : Y₀ = ⊤ := eq_top_iff.mpr (hcore_top ▸ Y₀.normalCore_le)
         have hidx1 : Y₀.index = 1 := Subgroup.index_eq_one.mpr hY₀top
+        have hY₀8 : Y₀.index = 8 := h8
         omega
       -- Since `|fixedPoints| ≡ 8 ≡ 1 (mod 7)` and `< 8`, there is a UNIQUE fixed point `x₀ : F ⧸ Y₀`!
       have hfp_eq1 : Fintype.card (MulAction.fixedPoints P' (F ⧸ Y₀)) = 1 := by
         have hle : Fintype.card (MulAction.fixedPoints P' (F ⧸ Y₀)) ≤ 7 := by omega
-        have hmod1 : 8 % 7 = Fintype.card (MulAction.fixedPoints P' (F ⧸ Y₀)) % 7 := by
-          convert hmod8 using 2
+        have hmod1 : 8 % 7 = Fintype.card (MulAction.fixedPoints P' (F ⧸ Y₀)) % 7 := hmod8
         omega
       obtain ⟨⟨x₀, hx₀fix⟩⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card (MulAction.fixedPoints P' (F ⧸ Y₀)))
       -- Every other point in `F ⧸ Y₀` lies in the single size-7 `P'`-orbit!
