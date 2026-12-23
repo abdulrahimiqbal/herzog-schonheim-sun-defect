@@ -701,11 +701,15 @@ lemma sum_floor_mul_log_le_log_factorial (n : ℕ) :
         · have hdiv : (k + 1) / q = k / q + 1 := by
             rcases hq with ⟨t, ht⟩
             have htpos : 0 < t := by
-              by_contra h0; have : t = 0 := by omega; rw [this, mul_zero] at ht; omega
+              by_contra h0
+              have ht0 : t = 0 := by omega
+              rw [ht0, mul_zero] at ht
+              omega
             have h1 : (k + 1) / q = t := by rw [ht, Nat.mul_div_cancel_left t hqp.pos]
             have h2 : k = q * (t - 1) + (q - 1) := by
-              have : q * t = q * (t - 1) + q := by
-                rw [← Nat.mul_succ, Nat.sub_add_cancel htpos]
+              have hts : t - 1 + 1 = t := Nat.sub_add_cancel htpos
+              have hmul : q * t = q * (t - 1) + q := by rw [← hts, mul_add, mul_one]
+              have hq1 : 1 ≤ q := hqp.one_lt.le
               omega
             have h3 : k / q = t - 1 := by
               rw [h2, Nat.mul_add_div hqp.pos, Nat.div_eq_of_lt (by have := hqp.two_le; omega), add_zero]

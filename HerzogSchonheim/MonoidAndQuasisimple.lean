@@ -1407,7 +1407,8 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
           | zero => simpa using hd_i₁
           | succ t iht =>
             calc d ((g.1 ^ (t + 1)) i₁)
-                = (d * g.1) ((g.1 ^ t) i₁) := by rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
+                = d (g.1 ((g.1 ^ t) i₁)) := by rw [pow_succ', Equiv.Perm.mul_apply]
+              _ = (d * g.1) ((g.1 ^ t) i₁) := rfl
               _ = (g.1 * d) ((g.1 ^ t) i₁) := by rw [hd_comm]
               _ = g.1 (d ((g.1 ^ t) i₁)) := rfl
               _ = g.1 ((g.1 ^ t) i₁) := by rw [iht]
@@ -1614,7 +1615,6 @@ lemma card_SL2_7 : Fintype.card SL2_7 = 336 := by
       have hdetB := sl27_det B
       by_cases ha0 : A.1 0 0 ≠ 0
       · have hb0 : B.1 0 0 ≠ 0 := ha ▸ ha0
-        dsimp only [f] at ht
         rw [if_pos ha0, if_pos hb0] at ht
         have hd : A.1 1 1 = B.1 1 1 := by
           apply mul_left_cancel₀ ha0
@@ -1624,7 +1624,6 @@ lemma card_SL2_7 : Fintype.card SL2_7 = 336 := by
         exact sl27_ext ha ht hc hd
       · push_neg at ha0
         have hb0 : B.1 0 0 = 0 := ha.symm.trans ha0
-        dsimp only [f] at ht
         rw [if_neg (not_not.mpr ha0), if_neg (not_not.mpr hb0)] at ht
         have hc0 : A.1 1 0 ≠ 0 := fun h => by
           rw [ha0, h, zero_mul, mul_zero, sub_self] at hdetA; exact absurd hdetA (by decide)
@@ -1855,21 +1854,13 @@ private lemma sl27_pow7_center_trace (M : SL2_7)
     have h2 : (M ^ 2).1 = t • M.1 + (-1 : ZMod 7) • 1 := by
       rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h1, hstep]; simp
     have h3 : (M ^ 3).1 = (t ^ 2 - 1) • M.1 + (-t) • 1 := by
-      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h2, hstep]; congr 1
-      · congr 1; ring
-      · congr 1
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h2, hstep]; congr 1; congr 1; ring
     have h4 : (M ^ 4).1 = (t ^ 3 - 2 * t) • M.1 + (-(t ^ 2 - 1)) • 1 := by
-      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h3, hstep]; congr 1
-      · congr 1; ring
-      · congr 1
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h3, hstep]; congr 1; congr 1; ring
     have h5 : (M ^ 5).1 = (t ^ 4 - 3 * t ^ 2 + 1) • M.1 + (-(t ^ 3 - 2 * t)) • 1 := by
-      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h4, hstep]; congr 1
-      · congr 1; ring
-      · congr 1
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h4, hstep]; congr 1; congr 1; ring
     have h6 : (M ^ 6).1 = (t ^ 5 - 4 * t ^ 3 + 3 * t) • M.1 + (-(t ^ 4 - 3 * t ^ 2 + 1)) • 1 := by
-      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h5, hstep]; congr 1
-      · congr 1; ring
-      · congr 1
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h5, hstep]; congr 1; congr 1; ring
     rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h6, hstep]; congr 1
     · congr 1; ring
     · congr 1; ring
@@ -2270,7 +2261,8 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
     have hX₀_sq : X₀ * X₀ ∈ Subgroup.center SL2_7 ∧ X₀ ∉ Subgroup.center SL2_7 := by
       refine ⟨(hπ_one (X₀ * X₀)).mp (by
         rw [map_mul, hX₀, ← pow_two]
-        have h1 : x₀ ^ 2 = 1 := by rw [← hx₀ord]; exact pow_orderOf_eq_one x₀
+        have h1 := pow_orderOf_eq_one x₀
+        rw [hx₀ord] at h1
         exact congrArg Subtype.val h1), ?_⟩
       intro hmem
       have h1 : x₀.1 = 1 := hX₀ ▸ (hπ_one X₀).mpr hmem
@@ -2282,7 +2274,8 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
     have hA₀_7 : A₀ ^ 7 ∈ Subgroup.center SL2_7 ∧ A₀ ∉ Subgroup.center SL2_7 := by
       refine ⟨(hπ_one (A₀ ^ 7)).mp (by
         rw [map_pow, hA₀]
-        have h1 : y₀ ^ 7 = 1 := by rw [← hy₀ord]; exact pow_orderOf_eq_one y₀
+        have h1 := pow_orderOf_eq_one y₀
+        rw [hy₀ord] at h1
         exact congrArg (fun z : P₇.toSubgroup => z.1.1) h1), ?_⟩
       intro hmem
       have h1 : y₀.1.1 = 1 := hA₀ ▸ (hπ_one A₀).mpr hmem
@@ -3023,7 +3016,7 @@ lemma builtFrom_proper_index_div.{u}
       (∀ H : Subgroup G, H ≠ ⊤ → ∃ m ∈ D, m ∣ H.index) := by
   intro G _ _ hB
   induction hB with
-  | trivial h1 =>
+  | @trivial G _ _ h1 =>
     refine ⟨by rw [h1]; simp, fun H hH => ?_⟩
     exfalso; apply hH; rw [eq_top_iff]; intro g _
     haveI : Subsingleton G := Fintype.card_le_one_iff_subsingleton.mp (by omega)
@@ -3058,7 +3051,9 @@ lemma builtFrom_proper_index_div.{u}
           have hg : π g ∈ H.map π := hQtop.symm ▸ Subgroup.mem_top (π g)
           rcases Subgroup.mem_map.mp hg with ⟨h, hh, hπ⟩
           have hn : h⁻¹ * g ∈ N := QuotientGroup.eq.mp hπ
-          have hnH : h⁻¹ * g ∈ H := hNtop.symm ▸ Subgroup.mem_top ⟨h⁻¹ * g, hn⟩
+          have hnH : h⁻¹ * g ∈ H := by
+            have : (⟨h⁻¹ * g, hn⟩ : N) ∈ H.subgroupOf N := hNtop.symm ▸ Subgroup.mem_top _
+            exact this
           have : g = h * (h⁻¹ * g) := by group
           rw [this]; exact H.mul_mem hh hnH
         obtain ⟨m, hmD, hmdvd⟩ := hNdiv (H.subgroupOf N) hNne
@@ -3119,8 +3114,9 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
     (hG : BuiltFrom (fun A _ _ => Nonempty (A ≃* alternatingGroup (Fin 5)) ∨
       Nonempty (A ≃* alternatingGroup (Fin 6))) G) : IsHS G := by
   have hprop := builtFrom_proper_index_div {2, 3, 5} {5, 6} (fun A _ _ hA => by
-    rcases hA with ⟨e⟩ | ⟨e⟩
-    · have hcard : Fintype.card A = 60 := by
+    rcases hA with h5 | h6
+    · rcases h5 with ⟨e⟩
+      have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
         have h := card_alternatingGroup_fin 5 (by norm_num); have h5f : (5 : ℕ).factorial = 120 := by decide; rw [h5f] at h; omega
       refine ⟨hcard ▸ primeFactors_60_sub, fun K hK => ?_⟩
@@ -3133,7 +3129,8 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
       rcases hdiv with h5 | h6
       · exact ⟨5, by decide, h5⟩
       · exact ⟨6, by decide, h6⟩
-    · have hcard : Fintype.card A = 360 := by
+    · rcases h6 with ⟨e⟩
+      have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
         have h := card_alternatingGroup_fin 6 (by norm_num); have h6f : (6 : ℕ).factorial = 720 := by decide; rw [h6f] at h; omega
       refine ⟨hcard ▸ primeFactors_360_sub, fun K hK => ?_⟩
@@ -3168,8 +3165,9 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
       Nonempty (A ≃* alternatingGroup (Fin 6))) N) : IsHS G := by
   have hNhs : IsHS N := isHS_of_series_A5_A6 hN
   have hNprop := builtFrom_proper_index_div {2, 3, 5} {5, 6} (fun A _ _ hA => by
-    rcases hA with ⟨e⟩ | ⟨e⟩
-    · have hcard : Fintype.card A = 60 := by
+    rcases hA with h5 | h6
+    · rcases h5 with ⟨e⟩
+      have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
         have h := card_alternatingGroup_fin 5 (by norm_num); have h5f : (5 : ℕ).factorial = 120 := by decide; rw [h5f] at h; omega
       refine ⟨hcard ▸ primeFactors_60_sub, fun K hK => ?_⟩
@@ -3180,7 +3178,8 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
       have hdiv := (alternatingGroup_five_proper_index_div (K.map e.toMonoidHom) hne).2
       rw [index_map_mulEquiv] at hdiv
       rcases hdiv with h5 | h6 <;> [exact ⟨5, by decide, h5⟩; exact ⟨6, by decide, h6⟩]
-    · have hcard : Fintype.card A = 360 := by
+    · rcases h6 with ⟨e⟩
+      have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
         have h := card_alternatingGroup_fin 6 (by norm_num); have h6f : (6 : ℕ).factorial = 720 := by decide; rw [h6f] at h; omega
       refine ⟨hcard ▸ primeFactors_360_sub, fun K hK => ?_⟩
@@ -3201,7 +3200,10 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
     -- Then `H.subgroupOf N ≠ ⊤` has index dividing `2` in `N`, hence index `2`, contradicting `5 ∣ idx ∨ 6 ∣ idx`!
     have hNne : H.subgroupOf N ≠ ⊤ := by
       intro htop; apply hne
-      have hNleH : N ≤ H := fun x hx => htop.symm ▸ Subgroup.mem_top ⟨x, hx⟩
+      have hNleH : N ≤ H := fun x hx => by
+        have : (⟨x, hx⟩ : N) ∈ H.subgroupOf N := htop.symm ▸ Subgroup.mem_top _
+        exact this
+      symm
       apply Subgroup.eq_of_le_of_card_ge hNleH
       have hlagH := Subgroup.index_mul_card H
       have hlagN := Subgroup.card_eq_card_quotient_mul_card_subgroup N
@@ -3305,7 +3307,8 @@ theorem isHS_of_series_PSL2_7 {G : Type*} [Group G] [Fintype G]
 of `A₅` and `A₆`** (covering `SL₂(5)^r`, `(2.A₆)^r`, `(3.A₆)^r`, `(6.A₆)^r` — ZERO CFSG)! -/
 theorem isHS_of_series_quasisimple_A5_A6 {G : Type*} [Group G] [Fintype G]
     (hG : BuiltFrom (fun A _ _ =>
-      commutator A = ⊤ ∧ ∃ Z : Subgroup A, Z ≤ Subgroup.center A ∧
+      commutator A = ⊤ ∧ ∃ (Z : Subgroup A) (hZ : Z ≤ Subgroup.center A),
+        haveI : Z.Normal := Subgroup.normal_of_le_center hZ
         (Fintype.card A).primeFactors ⊆ ({2, 3, 5} : Finset ℕ) ∧
         (Nonempty (A ⧸ Z ≃* alternatingGroup (Fin 5)) ∨ Nonempty (A ⧸ Z ≃* alternatingGroup (Fin 6)))) G) :
     IsHS G := by
@@ -3313,8 +3316,9 @@ theorem isHS_of_series_quasisimple_A5_A6 {G : Type*} [Group G] [Fintype G]
     haveI : Z.Normal := Subgroup.normal_of_le_center hZ
     refine ⟨hAsm, fun K hK => ?_⟩
     obtain ⟨hQne, hidx⟩ := quasisimple_proper_index_factor hperf hZ hK
-    rcases hQiso with ⟨e⟩ | ⟨e⟩
-    · have hne : (K.map (QuotientGroup.mk' Z)).map e.toMonoidHom ≠ ⊤ := fun htop => hQne (by
+    rcases hQiso with h5 | h6
+    · rcases h5 with ⟨e⟩
+      have hne : (K.map (QuotientGroup.mk' Z)).map e.toMonoidHom ≠ ⊤ := fun htop => hQne (by
         rw [eq_top_iff]; intro a _
         rcases Subgroup.mem_map.mp (htop.symm ▸ Subgroup.mem_top (e a)) with ⟨x, hx, hx'⟩
         exact e.injective hx' ▸ hx)
@@ -3323,7 +3327,8 @@ theorem isHS_of_series_quasisimple_A5_A6 {G : Type*} [Group G] [Fintype G]
       rcases hdiv with h5 | h6
       · exact ⟨5, by decide, hidx ▸ dvd_mul_of_dvd_left h5 _⟩
       · exact ⟨6, by decide, hidx ▸ dvd_mul_of_dvd_left h6 _⟩
-    · have hne : (K.map (QuotientGroup.mk' Z)).map e.toMonoidHom ≠ ⊤ := fun htop => hQne (by
+    · rcases h6 with ⟨e⟩
+      have hne : (K.map (QuotientGroup.mk' Z)).map e.toMonoidHom ≠ ⊤ := fun htop => hQne (by
         rw [eq_top_iff]; intro a _
         rcases Subgroup.mem_map.mp (htop.symm ▸ Subgroup.mem_top (e a)) with ⟨x, hx, hx'⟩
         exact e.injective hx' ▸ hx)
@@ -3349,7 +3354,8 @@ theorem isHS_of_series_quasisimple_A5_A6 {G : Type*} [Group G] [Fintype G]
 of `PSL₂(7)`** (covering `SL₂(7)^r` — ZERO CFSG)! -/
 theorem isHS_of_series_quasisimple_PSL2_7 {G : Type*} [Group G] [Fintype G]
     (hG : BuiltFrom (fun A _ _ =>
-      commutator A = ⊤ ∧ ∃ Z : Subgroup A, Z ≤ Subgroup.center A ∧
+      commutator A = ⊤ ∧ ∃ (Z : Subgroup A) (hZ : Z ≤ Subgroup.center A),
+        haveI : Z.Normal := Subgroup.normal_of_le_center hZ
         (Fintype.card A).primeFactors ⊆ ({2, 3, 7} : Finset ℕ) ∧
         Nonempty (A ⧸ Z ≃* PSL2_7)) G) :
     IsHS G := by
