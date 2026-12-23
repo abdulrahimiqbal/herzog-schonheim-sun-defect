@@ -1221,8 +1221,8 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
     (h13 : n = 13 → ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤ 1 / 554400 + 1 / 39916800)
     (h14 : n = 14 → ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤ 1 / 39916800)
     (h15 : n = 15 → D_prim = ∅)
-    (hBochert_dvd : 17 ≤ n → ∀ m ∈ D_prim, m ∣ n ! / 2)
-    (hBochert_ge : 17 ≤ n → ∀ m ∈ D_prim, ((n + 1) / 2)! / 2 ≤ m) :
+    (hBochert_dvd : 17 ≤ n → ∀ m ∈ D_prim, m ∣ n.factorial / 2)
+    (hBochert_ge : 17 ≤ n → ∀ m ∈ D_prim, ((n + 1) / 2).factorial / 2 ≤ m) :
     ∀ (G : Type*) [Group G] [Fintype G],
       AllNonabelianCFsIso G S → (∀ q : ℕ, q.Prime → q ∣ Fintype.card G → q ≤ n) → IsHS G := by
   classical
@@ -1252,9 +1252,9 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
       intro q hq
       rcases Nat.mem_primeFactors.mp hq with ⟨hqp, hqdvd, _⟩
       have hkn : k ≤ n := by have := (Finset.mem_Icc.mp hk).2; omega
-      have hqfac : q ∣ n ! := dvd_trans hqdvd (by
+      have hqfac : q ∣ n.factorial := dvd_trans hqdvd (by
         have h := Nat.choose_mul_factorial_mul_factorial hkn
-        exact ⟨k ! * (n - k)!, by linarith⟩)
+        exact ⟨k.factorial * (n - k).factorial, by linarith⟩)
       have hqn : q ≤ n := hqp.dvd_factorial.mp hqfac
       exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (hpmax_n q hqp hqn)), hqp⟩
     · exact hDp_smooth m hpr

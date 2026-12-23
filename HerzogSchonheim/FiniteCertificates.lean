@@ -1405,50 +1405,50 @@ lemma sum_divisors_inv_fourth_le (M : ℕ) (hM : 0 < M) (r4 : ℕ → ℝ)
 /-- For ALL `n ≥ 29` (`k = (n + 1) / 2 ≥ 15`) and ANY set `D_prim` of divisors of `n! / 2` all
 `≥ k! / 2`, we have `∑_{m ∈ D_prim} 1 / m ≤ 5 / 1000`! (3-line induction on `k ≥ 15`!) -/
 lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset ℕ}
-    (hD_dvd : ∀ m ∈ D_prim, m ∣ n ! / 2)
-    (hD_ge : ∀ m ∈ D_prim, ((n + 1) / 2)! / 2 ≤ m) :
+    (hD_dvd : ∀ m ∈ D_prim, m ∣ n.factorial / 2)
+    (hD_ge : ∀ m ∈ D_prim, ((n + 1) / 2).factorial / 2 ≤ m) :
     ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤ 5 / 1000 := by
-  have hfac_pos : 0 < n ! / 2 := by
-    have h2 : 2 ∣ n ! := Nat.prime_two.dvd_factorial.mpr (by omega)
+  have hfac_pos : 0 < n.factorial / 2 := by
+    have h2 : 2 ∣ n.factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
     exact Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos n) h2) (by norm_num)
   set k := (n + 1) / 2
   have hk15 : 15 ≤ k := by omega
-  have hBpos : 0 < k ! / 2 := by
-    have h2 : 2 ∣ k ! := Nat.prime_two.dvd_factorial.mpr (by omega)
+  have hBpos : 0 < k.factorial / 2 := by
+    have h2 : 2 ∣ k.factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
     exact Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos k) h2) (by norm_num)
   have h1 : ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤
-      (Real.sqrt ((k ! / 2 : ℕ) : ℝ))⁻¹ * ∑ d ∈ (n ! / 2).divisors, (Real.sqrt (d : ℝ))⁻¹ := by
+      (Real.sqrt ((k.factorial / 2 : ℕ) : ℝ))⁻¹ * ∑ d ∈ (n.factorial / 2).divisors, (Real.sqrt (d : ℝ))⁻¹ := by
     rw [Finset.mul_sum]
-    have hsub : D_prim ⊆ (n ! / 2).divisors := fun m hm =>
+    have hsub : D_prim ⊆ (n.factorial / 2).divisors := fun m hm =>
       Nat.mem_divisors.mpr ⟨hD_dvd m hm, hfac_pos.ne'⟩
     calc ∑ m ∈ D_prim, ((m : ℝ)⁻¹)
-        ≤ ∑ m ∈ D_prim, (Real.sqrt ((k ! / 2 : ℕ) : ℝ))⁻¹ * (Real.sqrt (m : ℝ))⁻¹ := by
+        ≤ ∑ m ∈ D_prim, (Real.sqrt ((k.factorial / 2 : ℕ) : ℝ))⁻¹ * (Real.sqrt (m : ℝ))⁻¹ := by
           apply Finset.sum_le_sum; intro m hm
-          have hmge : ((k ! / 2 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (hD_ge m hm)
-          have hBposR : (0 : ℝ) < ((k ! / 2 : ℕ) : ℝ) := by exact_mod_cast hBpos
+          have hmge : ((k.factorial / 2 : ℕ) : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr (hD_ge m hm)
+          have hBposR : (0 : ℝ) < ((k.factorial / 2 : ℕ) : ℝ) := by exact_mod_cast hBpos
           have hmposR : (0 : ℝ) < (m : ℝ) := lt_of_lt_of_le hBposR hmge
-          have hsq : Real.sqrt ((k ! / 2 : ℕ) : ℝ) ≤ Real.sqrt (m : ℝ) := Real.sqrt_le_sqrt hmge
-          have hmul_sq : Real.sqrt ((k ! / 2 : ℕ) : ℝ) * Real.sqrt (m : ℝ) ≤ (m : ℝ) := by
-            calc Real.sqrt ((k ! / 2 : ℕ) : ℝ) * Real.sqrt (m : ℝ)
+          have hsq : Real.sqrt ((k.factorial / 2 : ℕ) : ℝ) ≤ Real.sqrt (m : ℝ) := Real.sqrt_le_sqrt hmge
+          have hmul_sq : Real.sqrt ((k.factorial / 2 : ℕ) : ℝ) * Real.sqrt (m : ℝ) ≤ (m : ℝ) := by
+            calc Real.sqrt ((k.factorial / 2 : ℕ) : ℝ) * Real.sqrt (m : ℝ)
                 ≤ Real.sqrt (m : ℝ) * Real.sqrt (m : ℝ) :=
                   mul_le_mul_of_nonneg_right hsq (Real.sqrt_nonneg _)
               _ = (m : ℝ) := Real.mul_self_sqrt hmposR.le
           rw [← mul_inv]
           exact inv_anti₀ (mul_pos (Real.sqrt_pos.mpr hBposR) (Real.sqrt_pos.mpr hmposR)) hmul_sq
-      _ ≤ ∑ d ∈ (n ! / 2).divisors, (Real.sqrt ((k ! / 2 : ℕ) : ℝ))⁻¹ * (Real.sqrt (d : ℝ))⁻¹ :=
+      _ ≤ ∑ d ∈ (n.factorial / 2).divisors, (Real.sqrt ((k.factorial / 2 : ℕ) : ℝ))⁻¹ * (Real.sqrt (d : ℝ))⁻¹ :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-  have h2 := sum_divisors_inv_sqrt_le_euler (n ! / 2) hfac_pos
+  have h2 := sum_divisors_inv_sqrt_le_euler (n.factorial / 2) hfac_pos
   -- Bound `∏_{q ≤ n prime} (1 - 1/√q)⁻¹ ≤ 50 * (4 / 3) ^ k`:
   -- Split into `S6 = {2, 3, 5, 7, 11, 13}` (product `< 50`) and `q ≥ 17` (each `≤ 4 / 3`, at most `k` primes!)
   let S6 : Finset ℕ := {2, 3, 5, 7, 11, 13}
-  have hprod_le : ∏ q ∈ (n ! / 2).primeFactors, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
+  have hprod_le : ∏ q ∈ (n.factorial / 2).primeFactors, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
       50 * ((4 / 3 : ℝ) ^ k) := by
-    have hsplit : ∏ q ∈ (n ! / 2).primeFactors, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ =
-        (∏ q ∈ (n ! / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹) *
-        (∏ q ∈ (n ! / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹) :=
+    have hsplit : ∏ q ∈ (n.factorial / 2).primeFactors, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ =
+        (∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹) *
+        (∏ q ∈ (n.factorial / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹) :=
       (Finset.prod_inter_mul_prod_sdiff _ _ _).symm
     rw [hsplit]
-    have hfac_ge1 : ∀ q ∈ (n ! / 2).primeFactors, 1 ≤ (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
+    have hfac_ge1 : ∀ q ∈ (n.factorial / 2).primeFactors, 1 ≤ (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
       intro q hq
       have hq2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (Nat.mem_primeFactors.mp hq).1.two_le
       have hsq : (1 : ℝ) < Real.sqrt (q : ℝ) := (Real.lt_sqrt (by norm_num)).mpr (by linarith)
@@ -1456,8 +1456,8 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
       have hinv_lt1 : (Real.sqrt (q : ℝ))⁻¹ < 1 := inv_lt_one_of_one_lt₀ hsq
       exact one_le_inv₀ (by linarith) |>.mpr (by linarith)
     -- Bound on `S6`: each `q ∈ S6` satisfies `(1 - 1/√q)⁻¹ ≤ ub6 q`, product `≤ 50`!
-    have hS6_le : ∏ q ∈ (n ! / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ 50 := by
-      have hsub1 : ∏ q ∈ (n ! / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
+    have hS6_le : ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ 50 := by
+      have hsub1 : ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
           ∏ q ∈ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
         Finset.prod_le_prod_of_subset_of_one_le' Finset.inter_subset_right
           (fun q hq _ => by
@@ -1513,25 +1513,25 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
         linarith
       exact le_trans hsub1 hS6_num
     -- Bound on `(n!/2).primeFactors \ S6`: every prime is `≥ 17`, so factor `≤ 4/3`, count `≤ k`!
-    have htail_le : ∏ q ∈ (n ! / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
+    have htail_le : ∏ q ∈ (n.factorial / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
         (4 / 3 : ℝ) ^ k := by
-      have hcard : ((n ! / 2).primeFactors \ S6).card ≤ k := by
-        have hsub : (n ! / 2).primeFactors \ S6 ⊆
+      have hcard : ((n.factorial / 2).primeFactors \ S6).card ≤ k := by
+        have hsub : (n.factorial / 2).primeFactors \ S6 ⊆
             (Finset.range k).image (fun j => 2 * j + 3) := by
           intro q hq
           rcases Finset.mem_sdiff.mp hq with ⟨hqpf, hqnotS6⟩
           rcases Nat.mem_primeFactors.mp hqpf with ⟨hqp, hqdvd, _⟩
-          have hqfac : q ∣ n ! := dvd_trans hqdvd (Nat.div_dvd_of_dvd (Nat.prime_two.dvd_factorial.mpr (by omega)))
+          have hqfac : q ∣ n.factorial := dvd_trans hqdvd (Nat.div_dvd_of_dvd (Nat.prime_two.dvd_factorial.mpr (by omega)))
           have hqle : q ≤ n := hqp.dvd_factorial.mp hqfac
           have hqne2 : q ≠ 2 := fun h => hqnotS6 (by subst h; simp [S6])
           rcases hqp.odd_of_ne_two hqne2 with ⟨j, rfl⟩
           have hj1 : 1 ≤ j := by have := hqp.two_le; omega
           exact Finset.mem_image.mpr ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
-        calc ((n ! / 2).primeFactors \ S6).card
+        calc ((n.factorial / 2).primeFactors \ S6).card
             ≤ ((Finset.range k).image (fun j => 2 * j + 3)).card := Finset.card_le_card hsub
           _ ≤ (Finset.range k).card := Finset.card_image_le
           _ = k := Finset.card_range k
-      have hfac43 : ∀ q ∈ (n ! / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ 4 / 3 := by
+      have hfac43 : ∀ q ∈ (n.factorial / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ 4 / 3 := by
         intro q hq
         rcases Finset.mem_sdiff.mp hq with ⟨hqpf, hqnotS6⟩
         have hqp := (Nat.mem_primeFactors.mp hqpf).1
@@ -1546,35 +1546,38 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
           have := inv_anti₀ (by norm_num : (0 : ℝ) < 4) hsq; norm_num at this; exact this
         have := inv_anti₀ (by norm_num : (0 : ℝ) < 3 / 4) (show (3 / 4 : ℝ) ≤ 1 - (Real.sqrt (q : ℝ))⁻¹ by linarith)
         norm_num at this; exact this
-      calc ∏ q ∈ (n ! / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹
-          ≤ ∏ _q ∈ (n ! / 2).primeFactors \ S6, (4 / 3 : ℝ) :=
+      calc ∏ q ∈ (n.factorial / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹
+          ≤ ∏ _q ∈ (n.factorial / 2).primeFactors \ S6, (4 / 3 : ℝ) :=
             finset_prod_le_prod_nonneg (fun q hq => by
               exact le_trans zero_le_one (hfac_ge1 q (Finset.mem_sdiff.mp hq).1)) hfac43
-        _ = (4 / 3 : ℝ) ^ ((n ! / 2).primeFactors \ S6).card := by simp
+        _ = (4 / 3 : ℝ) ^ ((n.factorial / 2).primeFactors \ S6).card := by simp
         _ ≤ (4 / 3 : ℝ) ^ k := pow_le_pow_right₀ (by norm_num) hcard
     exact mul_le_mul hS6_le htail_le
       (Finset.prod_nonneg (fun q hq => le_trans zero_le_one (hfac_ge1 q (Finset.mem_sdiff.mp hq).1)))
       (by norm_num)
   -- Pure `ℕ` induction for `k ≥ 15`: `2 * 10000^2 * 16^k ≤ 9^k * (k! / 2)` (wait: `(50 * (4/3)^k)^2 / (k!/2) ≤ (5/1000)^2`
   -- i.e. `2500 * 16^k / 9^k ≤ (25 / 10^6) * (k! / 2)` ↔ `100000000 * 16^k ≤ 9^k * (k! / 2)` ↔ `200000000 * 16^k ≤ 9^k * k!`!)
-  have hfac_nat : 200000000 * 16 ^ k ≤ 9 ^ k * k ! := by
-    induction k, hk15 using Nat.le_induction with
-    | base => decide
-    | succ j hj ih =>
-      have hstep : 16 * (9 ^ j * j !) ≤ 9 ^ (j + 1) * (j + 1)! := by
-        rw [pow_succ, Nat.factorial_succ]
-        have h16 : 16 ≤ 9 * (j + 1) := by omega
-        calc 16 * (9 ^ j * j !) ≤ (9 * (j + 1)) * (9 ^ j * j !) := Nat.mul_le_mul_right _ h16
-          _ = (9 ^ j * 9) * ((j + 1) * j !) := by ring
-      calc 200000000 * 16 ^ (j + 1) = 16 * (200000000 * 16 ^ j) := by rw [pow_succ]; ring
-        _ ≤ 16 * (9 ^ j * j !) := Nat.mul_le_mul_left 16 ih
-        _ ≤ 9 ^ (j + 1) * (j + 1)! := hstep
-  have hB_nat : 100000000 * 16 ^ k ≤ 9 ^ k * (k ! / 2) := by
-    have h2dvd : 2 ∣ k ! := Nat.prime_two.dvd_factorial.mpr (by omega)
+  have hfac_nat : 200000000 * 16 ^ k ≤ 9 ^ k * k.factorial := by
+    have h15 : ∀ m : ℕ, 15 ≤ m → 200000000 * 16 ^ m ≤ 9 ^ m * m.factorial := by
+      intro m hm
+      induction m, hm using Nat.le_induction with
+      | base => decide
+      | succ j hj ih =>
+        have hstep : 16 * (9 ^ j * j.factorial) ≤ 9 ^ (j + 1) * (j + 1).factorial := by
+          rw [pow_succ, Nat.factorial_succ]
+          have h16 : 16 ≤ 9 * (j + 1) := by omega
+          calc 16 * (9 ^ j * j.factorial) ≤ (9 * (j + 1)) * (9 ^ j * j.factorial) := Nat.mul_le_mul_right _ h16
+            _ = (9 ^ j * 9) * ((j + 1) * j.factorial) := by ring
+        calc 200000000 * 16 ^ (j + 1) = 16 * (200000000 * 16 ^ j) := by rw [pow_succ]; ring
+          _ ≤ 16 * (9 ^ j * j.factorial) := Nat.mul_le_mul_left 16 ih
+          _ ≤ 9 ^ (j + 1) * (j + 1).factorial := hstep
+    exact h15 k hk15
+  have hB_nat : 100000000 * 16 ^ k ≤ 9 ^ k * (k.factorial / 2) := by
+    have h2dvd : 2 ∣ k.factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
     have hmul := Nat.mul_div_cancel' h2dvd
     nlinarith
-  have hfinal : 50 * ((4 / 3 : ℝ) ^ k) / Real.sqrt ((k ! / 2 : ℕ) : ℝ) ≤ 5 / 1000 := by
-    have hBposR : (0 : ℝ) < ((k ! / 2 : ℕ) : ℝ) := by exact_mod_cast hBpos
+  have hfinal : 50 * ((4 / 3 : ℝ) ^ k) / Real.sqrt ((k.factorial / 2 : ℕ) : ℝ) ≤ 5 / 1000 := by
+    have hBposR : (0 : ℝ) < ((k.factorial / 2 : ℕ) : ℝ) := by exact_mod_cast hBpos
     rw [div_le_iff₀ (Real.sqrt_pos.mpr hBposR)]
     rw [← Real.sqrt_sq (by positivity : (0 : ℝ) ≤ 50 * ((4 / 3 : ℝ) ^ k)),
         ← Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 5 / 1000),
@@ -1585,14 +1588,14 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
       rw [mul_pow, div_pow, ← pow_mul, ← pow_mul, mul_comm k 2, pow_mul, pow_mul]
       norm_num
     rw [hlhs]
-    have hR : (100000000 : ℝ) * (16 : ℝ) ^ k ≤ (9 : ℝ) ^ k * ((k ! / 2 : ℕ) : ℝ) := by exact_mod_cast hB_nat
+    have hR : (100000000 : ℝ) * (16 : ℝ) ^ k ≤ (9 : ℝ) ^ k * ((k.factorial / 2 : ℕ) : ℝ) := by exact_mod_cast hB_nat
     have hdiv := (div_le_iff₀ h9pos).mpr hR
     linarith
   calc ∑ m ∈ D_prim, ((m : ℝ)⁻¹)
-      ≤ (Real.sqrt ((k ! / 2 : ℕ) : ℝ))⁻¹ * ∑ d ∈ (n ! / 2).divisors, (Real.sqrt (d : ℝ))⁻¹ := h1
-    _ ≤ (Real.sqrt ((k ! / 2 : ℕ) : ℝ))⁻¹ * (50 * ((4 / 3 : ℝ) ^ k)) :=
+      ≤ (Real.sqrt ((k.factorial / 2 : ℕ) : ℝ))⁻¹ * ∑ d ∈ (n.factorial / 2).divisors, (Real.sqrt (d : ℝ))⁻¹ := h1
+    _ ≤ (Real.sqrt ((k.factorial / 2 : ℕ) : ℝ))⁻¹ * (50 * ((4 / 3 : ℝ) ^ k)) :=
         mul_le_mul_of_nonneg_left (le_trans h2 hprod_le) (by positivity)
-    _ = 50 * ((4 / 3 : ℝ) ^ k) / Real.sqrt ((k ! / 2 : ℕ) : ℝ) := by rw [div_eq_mul_inv, mul_comm]
+    _ = 50 * ((4 / 3 : ℝ) ^ k) / Real.sqrt ((k.factorial / 2 : ℕ) : ℝ) := by rw [div_eq_mul_inv, mul_comm]
     _ ≤ 5 / 1000 := hfinal
 
 /-- Helper for `17 ≤ n ≤ 28`: rational `r4` upper bounds for `q^(-1/4)` (`q ≤ 23`). -/
@@ -1691,7 +1694,7 @@ lemma check_B2_c_11_to_251 :
 
 /-- Soundness of `legendreValAux`: equals `(n !).factorization q` for prime `q`. -/
 lemma legendreValAux_eq_factorization {q : ℕ} (hq : q.Prime) :
-    ∀ fuel n : ℕ, n ≤ fuel → legendreValAux q fuel n = (n !).factorization q := by
+    ∀ fuel n : ℕ, n ≤ fuel → legendreValAux q fuel n = n.factorial.factorization q := by
   intro fuel
   induction fuel with
   | zero =>
@@ -1736,14 +1739,14 @@ lemma legendreValAux_eq_factorization {q : ℕ} (hq : q.Prime) :
 /-- Soundness of `rPrim17_28_scaled n`: for `17 ≤ n ≤ 28`, any `D_prim` of divisors of `n! / 2`
 all `≥ ⌊(n + 1)/2⌋! / 2` satisfies `∑_{m ∈ D_prim} 1/m ≤ rPrim17_28_scaled n / fpScale`! -/
 lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_prim : Finset ℕ}
-    (hD_dvd : ∀ m ∈ D_prim, m ∣ n ! / 2)
-    (hD_ge : ∀ m ∈ D_prim, ((n + 1) / 2)! / 2 ≤ m) :
+    (hD_dvd : ∀ m ∈ D_prim, m ∣ n.factorial / 2)
+    (hD_ge : ∀ m ∈ D_prim, ((n + 1) / 2).factorial / 2 ≤ m) :
     ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤ (rPrim17_28_scaled n : ℝ) / (fpScale : ℝ) := by
-  have h2dvd : 2 ∣ n ! := Nat.prime_two.dvd_factorial.mpr (by omega)
-  have hfac_pos : 0 < n ! / 2 := Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos n) h2dvd) (by norm_num)
-  set B := ((n + 1) / 2)! / 2
+  have h2dvd : 2 ∣ n.factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
+  have hfac_pos : 0 < n.factorial / 2 := Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos n) h2dvd) (by norm_num)
+  set B := ((n + 1) / 2).factorial / 2
   have hB_pos : 0 < B := by
-    have h2 : 2 ∣ ((n + 1) / 2)! := Nat.prime_two.dvd_factorial.mpr (by omega)
+    have h2 : 2 ∣ ((n + 1) / 2).factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
     exact Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos _) h2) (by norm_num)
   set B34 := Nat.sqrt (Nat.sqrt (B ^ 3))
   have hB34_pos : 0 < B34 := by
@@ -1766,9 +1769,9 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
     norm_num at h5; exact h5
   -- Step 1: `∑_{m ∈ D_prim} m⁻¹ ≤ B34⁻¹ * ∑_{d ∣ n!/2} d^(-1/4)`
   have hstep1 : ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤
-      (B34 : ℝ)⁻¹ * ∑ d ∈ (n ! / 2).divisors, ((d : ℝ) ^ (-(1 : ℝ) / 4)) := by
+      (B34 : ℝ)⁻¹ * ∑ d ∈ (n.factorial / 2).divisors, ((d : ℝ) ^ (-(1 : ℝ) / 4)) := by
     rw [Finset.mul_sum]
-    have hsub : D_prim ⊆ (n ! / 2).divisors := fun m hm =>
+    have hsub : D_prim ⊆ (n.factorial / 2).divisors := fun m hm =>
       Nat.mem_divisors.mpr ⟨hD_dvd m hm, hfac_pos.ne'⟩
     calc ∑ m ∈ D_prim, ((m : ℝ)⁻¹)
         ≤ ∑ m ∈ D_prim, (B34 : ℝ)⁻¹ * ((m : ℝ) ^ (-(1 : ℝ) / 4)) := by
@@ -1786,34 +1789,34 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
             exact (Real.rpow_neg_one (m : ℝ)).symm
           rw [hsplit_m]
           exact mul_le_mul_of_nonneg_right hinv (Real.rpow_nonneg hmposR.le _)
-      _ ≤ ∑ d ∈ (n ! / 2).divisors, (B34 : ℝ)⁻¹ * ((d : ℝ) ^ (-(1 : ℝ) / 4)) :=
+      _ ≤ ∑ d ∈ (n.factorial / 2).divisors, (B34 : ℝ)⁻¹ * ((d : ℝ) ^ (-(1 : ℝ) / 4)) :=
           Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
   -- Step 2: Apply `sum_divisors_inv_fourth_le` with `r4 q = (r4Num q : ℝ) / 100`
-  have hpf_eq : (n ! / 2).primeFactors = (primesUpTo (n + 1)).toFinset := by
+  have hpf_eq : (n.factorial / 2).primeFactors = (primesUpTo (n + 1)).toFinset := by
     ext q
     simp only [Nat.mem_primeFactors, List.mem_toFinset, mem_primesUpTo_iff (by omega : n + 1 ≤ 2209)]
     constructor
     · rintro ⟨hqp, hqdvd, _⟩
-      have hqfac : q ∣ n ! := dvd_trans hqdvd (Nat.div_dvd_of_dvd h2dvd)
+      have hqfac : q ∣ n.factorial := dvd_trans hqdvd (Nat.div_dvd_of_dvd h2dvd)
       exact ⟨Nat.lt_succ_of_le (hqp.dvd_factorial.mp hqfac), hqp⟩
     · rintro ⟨hlt, hqp⟩
       refine ⟨hqp, ?_, hfac_pos.ne'⟩
       have hqle : q ≤ n := Nat.lt_succ_iff.mp hlt
       by_cases hq2 : q = 2
       · subst hq2
-        have h4 : 4 ∣ n ! := by
+        have h4 : 4 ∣ n.factorial := by
           have h4_le : 4 ≤ n := by omega
           exact dvd_trans (by norm_num : 4 ∣ 4!) (Nat.factorial_dvd_factorial h4_le)
         rcases h4 with ⟨t, ht⟩
         exact ⟨t, by omega⟩
       · have hcop : Nat.Coprime q 2 := (Nat.coprime_primes hqp Nat.prime_two).mpr hq2
-        have hqfac : q ∣ 2 * (n ! / 2) := (Nat.mul_div_cancel' h2dvd).symm ▸ (hqp.dvd_factorial.mpr hqle)
+        have hqfac : q ∣ 2 * (n.factorial / 2) := (Nat.mul_div_cancel' h2dvd).symm ▸ (hqp.dvd_factorial.mpr hqle)
         exact hcop.dvd_of_dvd_mul_left hqfac
-  have hfac_val : ∀ q ∈ (n ! / 2).primeFactors, (n ! / 2).factorization q = valAltFact n q := by
+  have hfac_val : ∀ q ∈ (n.factorial / 2).primeFactors, (n.factorial / 2).factorization q = valAltFact n q := by
     intro q hq
     have hqp := (Nat.mem_primeFactors.mp hq).1
-    have hmul : 2 * (n ! / 2) = n ! := Nat.mul_div_cancel' h2dvd
-    have hadd : (2 : ℕ).factorization q + (n ! / 2).factorization q = (n !).factorization q := by
+    have hmul : 2 * (n.factorial / 2) = n.factorial := Nat.mul_div_cancel' h2dvd
+    have hadd : (2 : ℕ).factorization q + (n.factorial / 2).factorization q = n.factorial.factorization q := by
       rw [← hmul, Nat.factorization_mul (by norm_num) hfac_pos.ne']
       simp
     unfold valAltFact
@@ -1823,7 +1826,7 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
     · have h0 : (2 : ℕ).factorization q = 0 :=
         Nat.factorization_eq_zero_of_not_dvd (fun hd => hq2 ((Nat.prime_dvd_prime_iff_eq hqp Nat.prime_two).mp hd))
       omega
-  have hstep2 := sum_divisors_inv_fourth_le (n ! / 2) hfac_pos (fun q => (r4Num q : ℝ) / 100)
+  have hstep2 := sum_divisors_inv_fourth_le (n.factorial / 2) hfac_pos (fun q => (r4Num q : ℝ) / 100)
     (fun q hq => by
       have hqp := (Nat.mem_primeFactors.mp hq).1
       have hqle : q ≤ n := hqp.dvd_factorial.mp (dvd_trans (Nat.mem_primeFactors.mp hq).2.1 (Nat.div_dvd_of_dvd h2dvd))
@@ -1883,12 +1886,12 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
       exact ih (ceilDiv (init * f) 1000) (x * ((f : ℝ) / 1000)) (mul_nonneg hxnn (by positivity)) hstep
   set prod1000 := (primesUpTo (n + 1)).foldl
     (fun acc q => ceilDiv (acc * truncGeom1000 (r4Num q) (valAltFact n q)) 1000) 1000
-  have hstep3 : ∏ q ∈ (n ! / 2).primeFactors,
-      ∑ j ∈ Finset.range ((n ! / 2).factorization q + 1), ((r4Num q : ℝ) / 100) ^ j ≤
+  have hstep3 : ∏ q ∈ (n.factorial / 2).primeFactors,
+      ∑ j ∈ Finset.range ((n.factorial / 2).factorization q + 1), ((r4Num q : ℝ) / 100) ^ j ≤
       (prod1000 : ℝ) / 1000 := by
-    calc ∏ q ∈ (n ! / 2).primeFactors,
-          ∑ j ∈ Finset.range ((n ! / 2).factorization q + 1), ((r4Num q : ℝ) / 100) ^ j
-        ≤ ∏ q ∈ (n ! / 2).primeFactors, (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000 := by
+    calc ∏ q ∈ (n.factorial / 2).primeFactors,
+          ∑ j ∈ Finset.range ((n.factorial / 2).factorization q + 1), ((r4Num q : ℝ) / 100) ^ j
+        ≤ ∏ q ∈ (n.factorial / 2).primeFactors, (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000 := by
           apply finset_prod_le_prod_nonneg
           · intro _ _; exact Finset.sum_nonneg (fun _ _ => by positivity)
           · intro q hq; rw [hfac_val q hq]; exact hgeom_le (r4Num q) (valAltFact n q)
@@ -1957,8 +1960,8 @@ theorem theoremB1_all_n {n p : ℕ} (hn11 : 11 ≤ n) (hp : p.Prime) (hpn : p �
     (h13 : n = 13 → ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤ 1 / 554400 + 1 / 39916800)
     (h14 : n = 14 → ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤ 1 / 39916800)
     (h15 : n = 15 → D_prim = ∅)
-    (hBochert_dvd : 17 ≤ n → ∀ m ∈ D_prim, m ∣ n ! / 2)
-    (hBochert_ge : 17 ≤ n → ∀ m ∈ D_prim, ((n + 1) / 2)! / 2 ≤ m) :
+    (hBochert_dvd : 17 ≤ n → ∀ m ∈ D_prim, m ∣ n.factorial / 2)
+    (hBochert_ge : 17 ≤ n → ∀ m ∈ D_prim, ((n + 1) / 2).factorial / 2 ≤ m) :
     Pi_p p * (S_p p + (∑ k ∈ Finset.Icc 1 (n - p), ((Nat.choose n k : ℝ)⁻¹)) +
       (∑ m ∈ D_prim, ((m : ℝ)⁻¹)) + 1 / ((p : ℝ) - 1)) < 1 := by
   -- By Bertrand's postulate, `n < 2 * p` (since there exists a prime in `(n / 2, n]`!)
