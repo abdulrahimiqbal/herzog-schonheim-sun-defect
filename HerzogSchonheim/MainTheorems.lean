@@ -815,7 +815,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
           intro Y hYlt hndvd
           rcases hloc_solv Y hYlt hndvd with ⟨q, hqp, hq7, hpow⟩
           have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := by
-            interval_cases q <;> first | simp | (exfalso; revert hqp; decide)
+            interval_cases q <;> first | (simp; done) | (exfalso; revert hqp; decide)
           rcases hq235 with rfl | rfl | rfl
           · left; rw [orderOf_two_zmod7] at hpow; exact hpow
           · right; left; rw [orderOf_three_zmod7] at hpow; exact hpow
@@ -911,7 +911,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
                                    exact Subgroup.card_subgroup_dvd_card F)
             have hqlt : q < 7 := lt_of_le_of_ne (hpmax q hqp hqdvdG) hqne
             have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := by
-              interval_cases q <;> first | simp | (exfalso; revert hqp; decide)
+              interval_cases q <;> first | (simp; done) | (exfalso; revert hqp; decide)
             rcases hq235 with rfl | rfl | rfl
             · left; rw [orderOf_two_zmod7] at hpow; exact hpow
             · right; left; rw [orderOf_three_zmod7] at hpow; exact hpow
@@ -1252,7 +1252,7 @@ theorem theoremB_PSL2_7_homogeneous_powers (G : Type*) [Group G] [Fintype G]
                              exact Subgroup.card_subgroup_dvd_card F)
       have hqlt : q < 7 := lt_of_le_of_ne (hpmax q hqp hqdvdG) hqne
       have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := by
-        interval_cases q <;> first | simp | (exfalso; revert hqp; decide)
+        interval_cases q <;> first | (simp; done) | (exfalso; revert hqp; decide)
       rcases hq235 with rfl | rfl | rfl
       · left; rw [orderOf_two_zmod7] at hpow; exact hpow
       · right; left; rw [orderOf_three_zmod7] at hpow; exact hpow

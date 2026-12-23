@@ -1415,7 +1415,7 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
   · exact theoremA_case2_analytic_tail hr hr7 hp hrp hp2100 hD
   · by_cases hr31 : r < 31
     · have hsmall : r = 7 ∨ r = 11 ∨ r = 13 ∨ r = 17 ∨ r = 19 ∨ r = 23 ∨ r = 29 := by
-        interval_cases r <;> first | simp | (exfalso; revert hr; decide)
+        interval_cases r <;> first | (simp; done) | (exfalso; revert hr; decide)
       rcases hsmall with rfl | rfl | rfl | rfl | rfl | rfl | rfl
       · have hp11 : 11 ≤ p := by
           by_contra hlt
@@ -1724,8 +1724,10 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
       have hsub1 : ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
           ∏ q ∈ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
         rw [← Finset.prod_sdiff Finset.inter_subset_right]
-        have h1 : 1 ≤ ∏ q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
-          Finset.one_le_prod (fun q hq => hS6_ge1 q (Finset.mem_sdiff.mp hq).1)
+        have h1 : 1 ≤ ∏ q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ := by
+          calc (1 : ℝ) = ∏ _q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 : ℝ) := by rw [Finset.prod_const_one]
+            _ ≤ ∏ q ∈ S6 \ ((n.factorial / 2).primeFactors ∩ S6), (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
+              finset_prod_le_prod_nonneg (fun _ _ => zero_le_one) (fun q hq => hS6_ge1 q (Finset.mem_sdiff.mp hq).1)
         have h2 : 0 ≤ ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ :=
           Finset.prod_nonneg (fun q hq => le_trans zero_le_one (hS6_ge1 q (Finset.mem_inter.mp hq).2))
         nlinarith
@@ -1799,7 +1801,7 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
         have hq17 : 17 ≤ q := by
           by_contra hlt
           have hmem : q ∈ S6 := by
-            interval_cases q <;> first | simp [S6] | (exfalso; revert hqp; decide)
+            interval_cases q <;> first | (simp [S6]; done) | (exfalso; revert hqp; decide)
           exact hqnotS6 hmem
         have hsq : (4 : ℝ) ≤ Real.sqrt (q : ℝ) :=
           (Real.le_sqrt (by norm_num) (by positivity)).mpr (by exact_mod_cast (show 16 ≤ q by omega))
@@ -1874,7 +1876,7 @@ def r4Num (q : ℕ) : ℕ :=
 lemma r4_bound {q : ℕ} (hq : q.Prime) (hq28 : q ≤ 28) :
     ((q : ℝ) ^ (-(1 : ℝ) / 4)) ≤ (r4Num q : ℝ) / 100 := by
   have hsmall : q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 11 ∨ q = 13 ∨ q = 17 ∨ q = 19 ∨ q = 23 := by
-    interval_cases q <;> first | simp | (exfalso; revert hq; decide)
+    interval_cases q <;> first | (simp; done) | (exfalso; revert hq; decide)
   have hgen : ∀ (a b : ℕ), 0 < a → 0 < b → (100 : ℝ) ^ (4 : ℕ) ≤ (a : ℝ) * (b : ℝ) ^ (4 : ℕ) →
       ((a : ℝ) ^ (-(1 : ℝ) / 4)) ≤ (b : ℝ) / 100 := by
     intro a b ha hb hineq
@@ -2104,7 +2106,7 @@ private lemma factorization_factorial_rec {q : ℕ} (hq : q.Prime) (n : ℕ) :
         have hmod := Nat.div_add_mod m q
         have hlt := Nat.mod_lt m hqpos
         have hne : m % q + 1 ≠ q := by
-          intro heq; apply hqdiv; exact ⟨m / q + 1, by omega⟩
+          intro heq; apply hqdiv; exact ⟨m / q + 1, by rw [mul_add, mul_one]; omega⟩
         have hlt' : m % q + 1 < q := by omega
         have hm1 : m + 1 = q * (m / q) + (m % q + 1) := by omega
         rw [hm1, Nat.mul_add_div hqpos, Nat.div_eq_of_lt hlt', add_zero]
