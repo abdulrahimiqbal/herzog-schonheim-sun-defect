@@ -263,11 +263,11 @@ groups for the Herzog--Sch\"onheim Conjecture.
 \subsection{Machine verification}
 
 Every structural engine, elementary analytic bound, pure-kernel finite certificate, and main
-theorem in this paper has been formally verified in Lean~4 (\texttt{v4.36.0} with Mathlib
-\texttt{v4.36.0}). The library compiles cleanly with zero \texttt{sorry}, zero
-\texttt{native\_decide} (\texttt{Lean.ofReduceBool}), and zero custom axioms; all $39$
-audited headline theorems in \texttt{CheckAxioms.lean} depend solely on Lean's three standard
-axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). In particular,
+theorem in this paper has been formally verified in Lean~4 (\leanid{v4.36.0} with Mathlib
+\leanid{v4.36.0}). The library compiles cleanly with zero \leanid{sorry}, zero
+\leanid{native\_decide} (\leanid{Lean.ofReduceBool}), and zero custom axioms; all $39$
+audited headline theorems in \leanid{CheckAxioms.lean} depend solely on Lean's three standard
+axioms (\leanid{propext}, \leanid{Classical.choice}, \leanid{Quot.sound}). In particular,
 at $r = 7$, Theorem~\ref{thm:A}(1) is formalized \emph{100\% unconditionally} with
 $\PSL_2(7)$ built from scratch as $\SL_2(\F_7)/\{\pm I\}$ (including formal proofs of
 simplicity, subgroup orders, subgroup indices, and $|\Aut(\PSL_2(7))| \le 336$).
@@ -935,7 +935,9 @@ Let $\mathcal{E} = \{d : d \mid 24 \text{ or } d \mid 60\}$. Direct check gives
 $\sum_{d \in \mathcal{E}} \varphi(d) = 72$ and
 $\max_{X \ge 1} \frac{1}{X}\sum_{d \in \mathcal{E},\, d \le X} \varphi(d) = \frac{32}{15}$
 (attained at $X = 15$). Apply the 1-coset bound to
-$\mathrm{ords} = \mathrm{div}(r(r-1)/2) \cup \mathrm{div}(r-1) \cup \allowbreak \mathrm{div}(r+1) \cup \mathcal{E}$:
+\[
+  \mathrm{ords} \;=\; \mathrm{div}\!\left(\frac{r(r-1)}{2}\right) \cup \mathrm{div}(r-1) \cup \mathrm{div}(r+1) \cup \mathcal{E}\colon
+\]
 \begin{itemize}
   \item If $X < r$, no multiple of $r$ is $\le X$, so every $d \in \mathrm{ords}$ with $d \le X$
   divides $r-1$, $r+1$, or lies in $\mathcal{E}$, yielding ratio
@@ -1314,14 +1316,14 @@ into six modules:
   \texttt{decide} with \emph{zero} \texttt{native\_decide}.
   \item \leanid{HerzogSchonheim/MainTheorems.lean}: Self-contained proof of Menon's solvable
   theorem (\leanid{solvable\_isHS}), unconditional Theorem~A at $r = 7$
-  (\leanid{theoremA\_PSL2\_7\_\allowbreak{}unconditional}), general Theorem~A for all primes $r \ge 7$
-  (\leanid{theoremA\_PSL2\_r\_\allowbreak{}all\_primes}), $A_5$ elimination
-  (\leanid{theoremA\_A5\_no\_\allowbreak{}nonuniversal\_ge\_11} and
-  \leanid{theoremA\_A5\_\allowbreak{}extensions\_isHS}),
+  (\leanid{theoremA\_\allowbreak{}PSL2\_7\_\allowbreak{}unconditional}), general Theorem~A for all primes $r \ge 7$
+  (\leanid{theoremA\_\allowbreak{}PSL2\_r\_\allowbreak{}all\_primes}), $A_5$ elimination
+  (\leanid{theoremA\_\allowbreak{}A5\_no\_\allowbreak{}nonuniversal\_\allowbreak{}ge\_11} and
+  \leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}extensions\_\allowbreak{}isHS}),
   unconditional $\PSL_2(7)$ homogeneous powers
-  (\leanid{theoremB\_PSL2\_7\_\allowbreak{}homogeneous\_powers}),
-  Theorem~B1 (\leanid{theoremB1\_An\_\allowbreak{}homogeneous\_powers}), and Theorem~B2
-  (\leanid{theoremB2\_PSL2q\_\allowbreak{}homogeneous\_powers}).
+  (\leanid{theoremB\_\allowbreak{}PSL2\_7\_\allowbreak{}homogeneous\_\allowbreak{}powers}),
+  Theorem~B1 (\leanid{theoremB1\_\allowbreak{}An\_\allowbreak{}homogeneous\_\allowbreak{}powers}), and Theorem~B2
+  (\leanid{theoremB2\_\allowbreak{}PSL2q\_\allowbreak{}homogeneous\_\allowbreak{}powers}).
 \end{enumerate}
 
 The audit script \leanid{CheckAxioms.lean} runs \texttt{\#print axioms} on $39$ headline

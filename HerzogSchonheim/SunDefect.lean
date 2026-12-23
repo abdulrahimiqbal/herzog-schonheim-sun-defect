@@ -1259,7 +1259,9 @@ theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] [Fintype N] [Fintype (G ⧸
         have hex_n : ∃ m : N, g₀ * (m : G) ∈ p.1 • (p.2 : Set G) := by
           rcases hex_x with ⟨x, hxp, hπx⟩
           have hmemN : g₀⁻¹ * x ∈ N := by
-            rw [← QuotientGroup.eq_one_iff, map_mul, map_inv, hπx, inv_mul_cancel]
+            rw [← QuotientGroup.eq_one_iff]
+            change π (g₀⁻¹ * x) = 1
+            rw [map_mul, map_inv, hπx, inv_mul_cancel]
           exact ⟨⟨g₀⁻¹ * x, hmemN⟩, by simpa [mul_assoc] using hxp⟩
         have hpick : g₀ * (pickN p : G) ∈ p.1 • (p.2 : Set G) := by
           simp only [pickN, hex_n, ↓reduceDIte]
@@ -1269,7 +1271,9 @@ theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] [Fintype N] [Fintype (G ⧸
         refine ⟨⟨p, hpS, h₁ * (k : G), p.2.mul_mem hh₁ hk, ?_⟩, ?_⟩
         · simp only [smul_eq_mul]
           rw [← mul_assoc, hmul₁, ← hkn, Submonoid.coe_mul, mul_assoc]
-        · rw [map_mul, (QuotientGroup.eq_one_iff (n : G)).mpr n.2, mul_one]
+        · rw [map_mul]
+          have hn1 : π (n : G) = 1 := (QuotientGroup.eq_one_iff (n : G)).mpr n.2
+          rw [hn1, mul_one]
       · intro n₁ _ n₂ _ heq
         exact Subtype.ext (mul_left_cancel heq)
     have hsun_le : (sunLHS N Sy : ℚ) ≤ sunDefect N * (unionCard N Sy : ℚ) :=
@@ -1517,9 +1521,11 @@ theorem sunDefect_solvable [Group.IsSolvable G] : sunDefect G = 1 := by
       by_cases hab : commutator H = ⊥
       · have hcomm : ∀ x y : H, x * y = y * x := by
           intro x y
-          have hmem : commutatorElement x y ∈ (⊥ : Subgroup H) :=
+          letI : Bracket H H := commutatorElement
+          have hmem : ⁅x, y⁆ ∈ (⊥ : Subgroup H) :=
             hab ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top x) (Subgroup.mem_top y)
-          rw [Subgroup.mem_bot, commutatorElement_def] at hmem
+          rw [Subgroup.mem_bot] at hmem
+          change x * y * x⁻¹ * y⁻¹ = 1 at hmem
           calc x * y = (x * y * x⁻¹ * y⁻¹) * (y * x) := by group
             _ = 1 * (y * x) := by rw [hmem]
             _ = y * x := one_mul _
@@ -2590,9 +2596,11 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
       rw [embedCycle_apply_mem]
       apply Fin.ext
       haveI : NeZero p := ⟨Nat.ne_of_gt hp_pos⟩
-      have h1p : ((1 : Fin p) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
+      have h1p : ((1 : Fin p) : ℕ) = 1 := by
+        change 1 % p = 1; exact Nat.mod_eq_of_lt (by omega)
       change (i + 1).1 = (x.1 + 1) % p
       rw [Fin.val_add, h1p]
+      rfl
     · rw [dif_neg h]
       apply embedCycle_apply_not_mem
       intro i hi
@@ -2605,184 +2613,184 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
       else x := by
     intro x
     haveI : NeZero q := ⟨Nat.ne_of_gt hq_pos⟩
+    have h1q : ((1 : Fin q) : ℕ) = 1 := by
+      change 1 % q = 1; exact Nat.mod_eq_of_lt (by omega)
     by_cases h1 : x.1 < 2 * d
     · rw [dif_pos h1]
       let i : Fin q := ⟨x.1, by omega⟩
+      have hi_val : i.1 = x.1 := rfl
       have hx : fβ i = x := Fin.ext (by
         change (fβ_fun i).1 = x.1
-        dsimp only [fβ_fun, i]
-        rw [dif_pos (by omega)])
+        dsimp only [fβ_fun]
+        rw [dif_pos (by omega)]; exact hi_val)
       conv_lhs => rw [← hx]
       rw [embedCycle_apply_mem]
       apply Fin.ext
-      have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
       have hsucc : (i + 1).1 = x.1 + 1 := by
-        rw [Fin.val_add, h1q]; exact Nat.mod_eq_of_lt (by omega)
+        rw [Fin.val_add, h1q, hi_val]; exact Nat.mod_eq_of_lt (by omega)
       change (fβ_fun (i + 1)).1 = x.1 + 1
       dsimp only [fβ_fun]
-      rw [hsucc, dif_pos (by omega)]
+      rw [dif_pos (by omega)]
+      exact hsucc
     · rw [dif_neg h1]
       by_cases h2 : x.1 = 2 * d
       · rw [dif_pos h2]
         let i : Fin q := ⟨2 * d, by omega⟩
+        have hi_val : i.1 = 2 * d := rfl
         have hx : fβ i = x := Fin.ext (by
           change (fβ_fun i).1 = x.1
-          dsimp only [fβ_fun, i]
-          rw [dif_pos (by omega)]; omega)
+          dsimp only [fβ_fun]
+          rw [dif_pos (by omega)]; change i.1 = x.1; omega)
         conv_lhs => rw [← hx]
         rw [embedCycle_apply_mem]
         apply Fin.ext
-        have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
         have hsucc : (i + 1).1 = 2 * d + 1 := by
-          rw [Fin.val_add, h1q]; exact Nat.mod_eq_of_lt (by omega)
+          rw [Fin.val_add, h1q, hi_val]; exact Nat.mod_eq_of_lt (by omega)
         change (fβ_fun (i + 1)).1 = p
         dsimp only [fβ_fun]
-        rw [hsucc, dif_neg (by omega)]; omega
+        rw [dif_neg (by omega)]
+        change p + ((i + 1).1 - (2 * d + 1)) = p
+        omega
       · rw [dif_neg h2]
         by_cases h3 : p ≤ x.1 ∧ x.1 + 1 < r
         · rw [dif_pos h3]
           let i : Fin q := ⟨2 * d + 1 + (x.1 - p), by omega⟩
+          have hi_val : i.1 = 2 * d + 1 + (x.1 - p) := rfl
           have hx : fβ i = x := Fin.ext (by
             change (fβ_fun i).1 = x.1
-            dsimp only [fβ_fun, i]
-            rw [dif_neg (by omega)]; omega)
+            dsimp only [fβ_fun]
+            rw [dif_neg (by omega)]
+            change p + (i.1 - (2 * d + 1)) = x.1; omega)
           conv_lhs => rw [← hx]
           rw [embedCycle_apply_mem]
           apply Fin.ext
-          have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
           have hsucc : (i + 1).1 = 2 * d + 1 + (x.1 - p) + 1 := by
-            rw [Fin.val_add, h1q]; exact Nat.mod_eq_of_lt (by omega)
+            rw [Fin.val_add, h1q, hi_val]; exact Nat.mod_eq_of_lt (by omega)
           change (fβ_fun (i + 1)).1 = x.1 + 1
           dsimp only [fβ_fun]
-          rw [hsucc, dif_neg (by omega)]; omega
+          rw [dif_neg (by omega)]
+          change p + ((i + 1).1 - (2 * d + 1)) = x.1 + 1
+          omega
         · rw [dif_neg h3]
           by_cases h4 : x.1 + 1 = r
           · rw [dif_pos h4]
             let i : Fin q := ⟨q - 1, by omega⟩
+            have hi_val : i.1 = q - 1 := rfl
             have hx : fβ i = x := Fin.ext (by
               change (fβ_fun i).1 = x.1
-              dsimp only [fβ_fun, i]
-              rw [dif_neg (by omega)]; omega)
+              dsimp only [fβ_fun]
+              rw [dif_neg (by omega)]
+              change p + (i.1 - (2 * d + 1)) = x.1; omega)
             conv_lhs => rw [← hx]
             rw [embedCycle_apply_mem]
             apply Fin.ext
-            have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
             have hsucc : (i + 1).1 = 0 := by
-              rw [Fin.val_add, h1q]; change (q - 1 + 1) % q = 0
-              rw [show q - 1 + 1 = q by omega, Nat.mod_self]
+              rw [Fin.val_add, h1q, hi_val, show q - 1 + 1 = q by omega, Nat.mod_self]
             change (fβ_fun (i + 1)).1 = 0
             dsimp only [fβ_fun]
-            rw [hsucc, dif_pos (by omega)]
+            rw [dif_pos (by omega)]
+            exact hsucc
           · rw [dif_neg h4]
             apply embedCycle_apply_not_mem
             intro i hi
             have hv := congrArg Fin.val hi
             dsimp only [fβ, Function.Embedding.coeFn_mk, fβ_fun] at hv
             split_ifs at hv <;> (dsimp only at hv; omega)
+  have hα_val : ∀ x : Fin r, (αp x).1 = if x.1 < p then (x.1 + 1) % p else x.1 := by
+    intro x; rw [hα_eval]; split_ifs <;> rfl
+  have hβ_val : ∀ x : Fin r, (βp x).1 =
+      if x.1 < 2 * d then x.1 + 1
+      else if x.1 = 2 * d then p
+      else if p ≤ x.1 ∧ x.1 + 1 < r then x.1 + 1
+      else if x.1 + 1 = r then 0
+      else x.1 := by
+    intro x; rw [hβ_eval]; split_ifs <;> rfl
+  have hfγ_val : ∀ i : Fin r, (fγ i).1 =
+      if i.1 < m1 then 2 * i.1
+      else if i.1 < m2 then p + (i.1 - m1)
+      else if i.1 < m3 then 2 * (i.1 - m2) + 1
+      else 2 * d + 1 + (i.1 - m3) := by
+    intro i; change (fγ_fun i).1 = _; dsimp only [fγ_fun]; split_ifs <;> rfl
   have hprod : αp * βp = γp := by
     haveI : NeZero r := ⟨Nat.ne_of_gt hr_pos⟩
-    -- Since `fγ` is a bijection `Fin r → Fin r`, it suffices to check `(αp * βp) (fγ i) = γp (fγ i) = fγ (i + 1)`!
     have hfγ_surj : Function.Surjective fγ := Finite.injective_iff_surjective.mp fγ.injective
     ext x
     obtain ⟨i, rfl⟩ := hfγ_surj x
-    rw [embedCycle_apply_mem, Equiv.Perm.mul_apply, hβ_eval, hα_eval]
+    rw [embedCycle_apply_mem, Equiv.Perm.mul_apply, hα_val, hβ_val, hfγ_val, hfγ_val]
     have hi_succ : (i + 1).1 = if i.1 + 1 < r then i.1 + 1 else 0 := by
-      have h1r : ((1 : Fin r) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
+      have h1r : ((1 : Fin r) : ℕ) = 1 := by
+        change 1 % r = 1; exact Nat.mod_eq_of_lt (by omega)
       rw [Fin.val_add, h1r]
       split_ifs with hlt
       · exact Nat.mod_eq_of_lt hlt
       · have heq : i.1 + 1 = r := by omega
         rw [heq, Nat.mod_self]
-    simp only [fγ, Function.Embedding.coeFn_mk, fγ_fun, hi_succ]
+    rw [hi_succ]
+    have hi := i.2
     -- Case split on the 4 segments of `i.1`
     by_cases c1 : i.1 < d
-    · have hlt1 : i.1 < m1 := by omega
-      have hlt1' : i.1 + 1 < m1 := by omega
-      have hlt_r : i.1 + 1 < r := by omega
-      simp only [hlt1, hlt1', hlt_r, ↓reduceDIte, show 2 * i.1 < 2 * d by omega,
-        show 2 * i.1 + 1 < p by omega]
-      rw [Nat.mod_eq_of_lt (by omega)]
+    · rw [if_pos (by omega : i.1 < m1), if_pos (by omega : 2 * i.1 < 2 * d),
+        if_pos (by omega : 2 * i.1 + 1 < p), if_pos (by omega : i.1 + 1 < r),
+        if_pos (by omega : i.1 + 1 < m1), Nat.mod_eq_of_lt (by omega)]
       omega
     · by_cases c2 : i.1 = d
-      · have hlt1 : i.1 < m1 := by omega
-        have hlt_r : i.1 + 1 < r := by omega
-        have hn1' : ¬ (i.1 + 1 < m1) := by omega
-        have hlt2' : i.1 + 1 < m2 := by omega
-        simp only [hlt1, hlt_r, hn1', hlt2', ↓reduceDIte, c2,
-          show ¬ (2 * d < 2 * d) by omega, show ¬ (p < p) by omega]
+      · rw [if_pos (by omega : i.1 < m1), if_neg (by omega : ¬ 2 * i.1 < 2 * d),
+          if_pos (by omega : 2 * i.1 = 2 * d), if_neg (by omega : ¬ p < p),
+          if_pos (by omega : i.1 + 1 < r), if_neg (by omega : ¬ i.1 + 1 < m1),
+          if_pos (by omega : i.1 + 1 < m2)]
         omega
       · by_cases c3 : i.1 + 1 < m2
-        · have hn1 : ¬ (i.1 < m1) := by omega
-          have hlt2 : i.1 < m2 := by omega
-          have hlt_r : i.1 + 1 < r := by omega
-          have hn1' : ¬ (i.1 + 1 < m1) := by omega
-          have hgep : p ≤ p + (i.1 - m1) ∧ p + (i.1 - m1) + 1 < r := by omega
-          simp only [hn1, hlt2, hlt_r, hn1', c3, ↓reduceDIte,
-            show ¬ (p + (i.1 - m1) < 2 * d) by omega,
-            show ¬ (p + (i.1 - m1) = 2 * d) by omega, hgep, and_self,
-            show ¬ (p + (i.1 - m1) + 1 < p) by omega]
+        · rw [if_neg (by omega : ¬ i.1 < m1), if_pos (by omega : i.1 < m2),
+            if_neg (by omega : ¬ p + (i.1 - m1) < 2 * d),
+            if_neg (by omega : ¬ p + (i.1 - m1) = 2 * d),
+            if_pos (by omega : p ≤ p + (i.1 - m1) ∧ p + (i.1 - m1) + 1 < r),
+            if_neg (by omega : ¬ p + (i.1 - m1) + 1 < p),
+            if_pos (by omega : i.1 + 1 < r), if_neg (by omega : ¬ i.1 + 1 < m1),
+            if_pos (by omega : i.1 + 1 < m2)]
           omega
         · by_cases c4 : i.1 + 1 = m2
-          · have hn1 : ¬ (i.1 < m1) := by omega
-            have hlt2 : i.1 < m2 := by omega
-            have hlt_r : i.1 + 1 < r := by omega
-            have hn1' : ¬ (i.1 + 1 < m1) := by omega
-            have hn2' : ¬ (i.1 + 1 < m2) := by omega
-            have hlt3' : i.1 + 1 < m3 ∨ d = 0 := by omega
-            have hlast : p + (i.1 - m1) + 1 = r := by omega
-            simp only [hn1, hlt2, hlt_r, hn1', hn2', ↓reduceDIte,
-              show ¬ (p + (i.1 - m1) < 2 * d) by omega,
-              show ¬ (p + (i.1 - m1) = 2 * d) by omega,
-              show ¬ (p ≤ p + (i.1 - m1) ∧ p + (i.1 - m1) + 1 < r) by omega,
-              hlast, show (0 : ℕ) < p by omega]
-            rw [Nat.mod_eq_of_lt (by omega)]
-            rcases hlt3' with h3' | hd0
-            · simp only [h3', ↓reduceDIte]; omega
-            · have hn3' : ¬ (i.1 + 1 < m3) := by omega
-              simp only [hn3', ↓reduceDIte]; omega
+          · rw [if_neg (by omega : ¬ i.1 < m1), if_pos (by omega : i.1 < m2),
+              if_neg (by omega : ¬ p + (i.1 - m1) < 2 * d),
+              if_neg (by omega : ¬ p + (i.1 - m1) = 2 * d),
+              if_neg (by omega : ¬ (p ≤ p + (i.1 - m1) ∧ p + (i.1 - m1) + 1 < r)),
+              if_pos (by omega : p + (i.1 - m1) + 1 = r),
+              if_pos (by omega : (0 : ℕ) < p), Nat.mod_eq_of_lt (by omega),
+              if_pos (by omega : i.1 + 1 < r), if_neg (by omega : ¬ i.1 + 1 < m1),
+              if_neg (by omega : ¬ i.1 + 1 < m2)]
+            by_cases hd0 : d = 0
+            · rw [if_neg (by omega : ¬ i.1 + 1 < m3)]; omega
+            · rw [if_pos (by omega : i.1 + 1 < m3)]; omega
           · by_cases c5 : i.1 < m3
-            · have hn1 : ¬ (i.1 < m1) := by omega
-              have hn2 : ¬ (i.1 < m2) := by omega
-              have hlt_r : i.1 + 1 < r := by omega
-              have hn1' : ¬ (i.1 + 1 < m1) := by omega
-              have hn2' : ¬ (i.1 + 1 < m2) := by omega
-              have hlt2d : 2 * (i.1 - m2) + 1 < 2 * d := by omega
-              simp only [hn1, hn2, c5, hlt_r, hn1', hn2', ↓reduceDIte, hlt2d,
-                show 2 * (i.1 - m2) + 1 + 1 < p by omega]
-              rw [Nat.mod_eq_of_lt (by omega)]
+            · rw [if_neg (by omega : ¬ i.1 < m1), if_neg (by omega : ¬ i.1 < m2),
+                if_pos c5, if_pos (by omega : 2 * (i.1 - m2) + 1 < 2 * d),
+                if_pos (by omega : 2 * (i.1 - m2) + 1 + 1 < p),
+                Nat.mod_eq_of_lt (by omega),
+                if_pos (by omega : i.1 + 1 < r), if_neg (by omega : ¬ i.1 + 1 < m1),
+                if_neg (by omega : ¬ i.1 + 1 < m2)]
               by_cases c5' : i.1 + 1 < m3
-              · simp only [c5', ↓reduceDIte]; omega
-              · simp only [c5', ↓reduceDIte]; omega
+              · rw [if_pos c5']; omega
+              · rw [if_neg c5']; omega
             · by_cases c6 : i.1 + 1 < r
-              · have hn1 : ¬ (i.1 < m1) := by omega
-                have hn2 : ¬ (i.1 < m2) := by omega
-                have hn3 : ¬ (i.1 < m3) := by omega
-                have hn1' : ¬ (i.1 + 1 < m1) := by omega
-                have hn2' : ¬ (i.1 + 1 < m2) := by omega
-                have hn3' : ¬ (i.1 + 1 < m3) := by omega
-                have hval_lt : 2 * d + 1 + (i.1 - m3) < p := by omega
-                have hval_ge : ¬ (2 * d + 1 + (i.1 - m3) < 2 * d) := by omega
-                have hval_ne : ¬ (2 * d + 1 + (i.1 - m3) = 2 * d) := by omega
-                have hval_np : ¬ (p ≤ 2 * d + 1 + (i.1 - m3) ∧ 2 * d + 1 + (i.1 - m3) + 1 < r) := by omega
-                have hval_nr : ¬ (2 * d + 1 + (i.1 - m3) + 1 = r) := by omega
-                simp only [hn1, hn2, hn3, c6, hn1', hn2', hn3', ↓reduceDIte,
-                  hval_ge, hval_ne, hval_np, hval_nr, hval_lt]
-                rw [Nat.mod_eq_of_lt (by omega)]
+              · rw [if_neg (by omega : ¬ i.1 < m1), if_neg (by omega : ¬ i.1 < m2),
+                  if_neg c5,
+                  if_neg (by omega : ¬ 2 * d + 1 + (i.1 - m3) < 2 * d),
+                  if_neg (by omega : ¬ 2 * d + 1 + (i.1 - m3) = 2 * d),
+                  if_neg (by omega : ¬ (p ≤ 2 * d + 1 + (i.1 - m3) ∧ 2 * d + 1 + (i.1 - m3) + 1 < r)),
+                  if_neg (by omega : ¬ 2 * d + 1 + (i.1 - m3) + 1 = r),
+                  if_pos (by omega : 2 * d + 1 + (i.1 - m3) < p),
+                  Nat.mod_eq_of_lt (by omega),
+                  if_pos c6, if_neg (by omega : ¬ i.1 + 1 < m1),
+                  if_neg (by omega : ¬ i.1 + 1 < m2), if_neg (by omega : ¬ i.1 + 1 < m3)]
                 omega
-              · have hi_last : i.1 + 1 = r := by omega
-                have hn1 : ¬ (i.1 < m1) := by omega
-                have hn2 : ¬ (i.1 < m2) := by omega
-                have hn3 : ¬ (i.1 < m3) := by omega
-                have h0_lt1 : (0 : ℕ) < m1 := by omega
-                have hval_eq : 2 * d + 1 + (i.1 - m3) = p - 1 := by omega
-                have hval_lt : 2 * d + 1 + (i.1 - m3) < p := by omega
-                have hval_ge : ¬ (2 * d + 1 + (i.1 - m3) < 2 * d) := by omega
-                have hval_ne : ¬ (2 * d + 1 + (i.1 - m3) = 2 * d) := by omega
-                have hval_np : ¬ (p ≤ 2 * d + 1 + (i.1 - m3) ∧ 2 * d + 1 + (i.1 - m3) + 1 < r) := by omega
-                have hval_nr : ¬ (2 * d + 1 + (i.1 - m3) + 1 = r) := by omega
-                simp only [hn1, hn2, hn3, c6, h0_lt1, ↓reduceDIte,
-                  hval_ge, hval_ne, hval_np, hval_nr, hval_lt, hval_eq,
-                  show p - 1 + 1 = p by omega, Nat.mod_self, mul_zero]
+              · rw [if_neg (by omega : ¬ i.1 < m1), if_neg (by omega : ¬ i.1 < m2),
+                  if_neg c5,
+                  if_neg (by omega : ¬ 2 * d + 1 + (i.1 - m3) < 2 * d),
+                  if_neg (by omega : ¬ 2 * d + 1 + (i.1 - m3) = 2 * d),
+                  if_neg (by omega : ¬ (p ≤ 2 * d + 1 + (i.1 - m3) ∧ 2 * d + 1 + (i.1 - m3) + 1 < r)),
+                  if_neg (by omega : ¬ 2 * d + 1 + (i.1 - m3) + 1 = r),
+                  if_pos (by omega : 2 * d + 1 + (i.1 - m3) < p),
+                  show 2 * d + 1 + (i.1 - m3) + 1 = p by omega, Nat.mod_self,
+                  if_neg c6, if_pos (by omega : (0 : ℕ) < m1), mul_zero]
   -- Lift `αp, βp, γp` into `alternatingGroup (Fin r)`!
   have hord_αp : orderOf αp = p := orderOf_embedCycle hp_pos fα
   have hord_βp : orderOf βp = q := orderOf_embedCycle hq_pos fβ
@@ -3046,7 +3054,13 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
     · intro p hp
       have hp2 : (2 : ℝ) ≤ p := Nat.cast_le.mpr (Finset.mem_filter.mp hp).2.two_le
       have hpos : (0 : ℝ) < (p : ℝ) := by linarith
-      have h1 : (1 - (1 : ℝ) / p)⁻¹ = 1 + 1 / ((p : ℝ) - 1) := by field_simp; ring
+      have hp0 : (p : ℝ) ≠ 0 := by linarith
+      have hp1 : (p : ℝ) - 1 ≠ 0 := by linarith
+      have h1 : (1 - (1 : ℝ) / (p : ℝ))⁻¹ = 1 + 1 / ((p : ℝ) - 1) := by
+        have hsub : 1 - (1 : ℝ) / (p : ℝ) = ((p : ℝ) - 1) / (p : ℝ) := by field_simp [hp0]
+        rw [hsub, inv_div]
+        field_simp [hp1]
+        ring
       have h2 : 1 / ((p : ℝ) - 1) ≤ 2 * (1 / (p : ℝ)) := by
         rw [mul_one_div, div_le_div_iff₀ (by linarith) hpos]; linarith
       rw [h1]
