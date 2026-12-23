@@ -815,7 +815,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
           intro Y hYlt hndvd
           rcases hloc_solv Y hYlt hndvd with ⟨q, hqp, hq7, hpow⟩
           have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := by
-            interval_cases q <;> first | simp | (norm_num at hqp)
+            interval_cases q <;> first | simp | (exfalso; revert hqp; decide)
           rcases hq235 with rfl | rfl | rfl
           · left; rw [orderOf_two_zmod7] at hpow; exact hpow
           · right; left; rw [orderOf_three_zmod7] at hpow; exact hpow
@@ -911,7 +911,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
                                    exact Subgroup.card_subgroup_dvd_card F)
             have hqlt : q < 7 := lt_of_le_of_ne (hpmax q hqp hqdvdG) hqne
             have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := by
-              interval_cases q <;> first | simp | (norm_num at hqp)
+              interval_cases q <;> first | simp | (exfalso; revert hqp; decide)
             rcases hq235 with rfl | rfl | rfl
             · left; rw [orderOf_two_zmod7] at hpow; exact hpow
             · right; left; rw [orderOf_three_zmod7] at hpow; exact hpow
@@ -940,8 +940,9 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
         · -- `r ≥ 11`! Apply `nonSolvable_menon_criterion` with `D_nonab = {r + 1}` + `theoremA_case1_all_primes`!
           have hr11 : 11 ≤ r := by
             by_contra hlt
-            have : 8 ≤ r ∧ r ≤ 10 := by omega
-            interval_cases r <;> norm_num at hr
+            have hlo : 8 ≤ r := by omega
+            have hhi : r ≤ 10 := by omega
+            interval_cases r <;> (revert hr; decide)
           by_contra hnot
           push Not at hnot
           -- Note `r + 1` is `(Finset.range (r + 1)).filter Nat.Prime`-smooth because every prime factor of
@@ -1179,8 +1180,9 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
       have hp11 : 11 ≤ p := by
         have hq₀le := hpmax q₀ hq₀p hq₀dvd
         by_contra hlt
-        have : 8 ≤ p ∧ p ≤ 10 := by omega
-        interval_cases p <;> norm_num at hp
+        have hlo : 8 ≤ p := by omega
+        have hhi : p ≤ 10 := by omega
+        interval_cases p <;> (revert hp; decide)
       intro ι _ P hdist
       let F := opPrimeSubgroup A p
       letI : Fintype F := Fintype.ofFinite _
@@ -1250,7 +1252,7 @@ theorem theoremB_PSL2_7_homogeneous_powers (G : Type*) [Group G] [Fintype G]
                              exact Subgroup.card_subgroup_dvd_card F)
       have hqlt : q < 7 := lt_of_le_of_ne (hpmax q hqp hqdvdG) hqne
       have hq235 : q = 2 ∨ q = 3 ∨ q = 5 := by
-        interval_cases q <;> first | simp | (norm_num at hqp)
+        interval_cases q <;> first | simp | (exfalso; revert hqp; decide)
       rcases hq235 with rfl | rfl | rfl
       · left; rw [orderOf_two_zmod7] at hpow; exact hpow
       · right; left; rw [orderOf_three_zmod7] at hpow; exact hpow
