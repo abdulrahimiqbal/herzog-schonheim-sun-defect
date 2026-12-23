@@ -371,9 +371,9 @@ theorem S_p_split_even_le {p m : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hm2 : 2 �
         rcases hor with h3 | h4
         · exact Finset.mem_union_right _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hqP, h3⟩))
         · exact Finset.mem_union_right _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hqP, h4⟩))
-    have hc1 := card_odd_primes_lt_even_le hm2 hmeven
-    have hc3 := card_primes_order_three_le_two hp
-    have hc4 := card_primes_order_four_le_two hp
+    have hc1 : A1.card ≤ m / 2 - 1 := card_odd_primes_lt_even_le hm2 hmeven
+    have hc3 : A3.card ≤ 2 := card_primes_order_three_le_two hp
+    have hc4 : A4.card ≤ 2 := card_primes_order_four_le_two hp
     have hle := Finset.card_le_card hAsub
     have hu1 := Finset.card_union_le A1 (A3 ∪ A4)
     have hu2 := Finset.card_union_le A3 A4
@@ -691,10 +691,13 @@ lemma sum_floor_mul_log_le_log_factorial (n : ℕ) :
     ∑ q ∈ (Finset.range (n + 1)).filter Nat.Prime, ((n / q : ℕ) : ℝ) * Real.log (q : ℝ) ≤
       Real.log (n.factorial : ℝ) := by
   have hprod_dvd : (∏ q ∈ (Finset.range (n + 1)).filter Nat.Prime, q ^ (n / q)) ∣ n.factorial := by
-    apply Finset.prod_primes_dvd
-    · intro q hq; exact (Finset.mem_filter.mp hq).2.prime
+    apply Finset.prod_dvd_of_coprime
+    · intro p hp q hq hpq
+      have hpp : p.Prime := (Finset.mem_filter.mp hp).2
+      have hqp : q.Prime := (Finset.mem_filter.mp hq).2
+      exact ((Nat.coprime_primes hpp hqp).mpr hpq).pow (n / p) (n / q)
     · intro q hq
-      have hqp := (Finset.mem_filter.mp hq).2
+      have hqp : q.Prime := (Finset.mem_filter.mp hq).2
       have hpadic : n / q ≤ n.factorial.factorization q := by
         rw [Nat.Prime.factorization_factorial hqp]
         -- `n / q` is the `i = 1` term of `∑_{i ∈ Ico 1 (log q n + 1)} n / q^i`
@@ -710,10 +713,13 @@ lemma sum_floor_mul_log_le_log_factorial (n : ℕ) :
   have hle : ((∏ q ∈ (Finset.range (n + 1)).filter Nat.Prime, q ^ (n / q) : ℕ) : ℝ) ≤ (n.factorial : ℝ) := by
     exact_mod_cast Nat.le_of_dvd (Nat.factorial_pos n) hprod_dvd
   have hpos : (0 : ℝ) < ((∏ q ∈ (Finset.range (n + 1)).filter Nat.Prime, q ^ (n / q) : ℕ) : ℝ) := by
-    exact_mod_cast Finset.prod_pos (fun q hq => pow_pos (Finset.mem_filter.mp hq).2.pos _)
+    exact_mod_cast Finset.prod_pos (fun q hq => by
+      have hqp : q.Prime := (Finset.mem_filter.mp hq).2
+      exact pow_pos hqp.pos _)
   have hlog := Real.log_le_log hpos hle
   rw [Nat.cast_prod, Real.log_prod (fun q hq => by
-    exact_mod_cast (pow_pos (Finset.mem_filter.mp hq).2.pos _).ne')] at hlog
+    have hqp : q.Prime := (Finset.mem_filter.mp hq).2
+    exact_mod_cast (pow_pos hqp.pos _).ne')] at hlog
   convert hlog using 1
   apply Finset.sum_congr rfl
   intro q _
@@ -980,6 +986,7 @@ lemma sum_inv_mul_pred_Ioc_le {N M : ℕ} (hN : 2 ≤ N) (hNM : N ≤ M) :
       have hsub1 : ((k + 1 : ℕ) : ℝ) - 1 = (k : ℝ) := by push_cast; ring
       rw [hsub1]
       field_simp [hk0, hk1]
+      push_cast
       ring
   have hsub : ((Finset.range (M + 1)).filter Nat.Prime).filter (fun q => N < q) ⊆
       Finset.Ico (N + 1) (M + 1) := by
@@ -1108,6 +1115,65 @@ lemma Pi_251_eq_rat : Pi_p 251 = (Pi_251_rat : ℝ) := by
   push_cast
   rfl
 
+/-- Explicit 53-element list of all primes `≤ 250` so pure-`ℕ` `decide` checks stay shallow (`depth ≤ 60`). -/
+private def primes250 : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
+   73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151,
+   157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241]
+
+private lemma primes250_nodup : primes250.Nodup := by decide
+
+private lemma filter_prime_251_eq_primes250 :
+    (Finset.range 251).filter Nat.Prime = primes250.toFinset := by
+  have hfwd : ∀ q ∈ primes250, q < 251 ∧ q.Prime := by decide
+  have hchunk : ∀ base : ℕ, (∀ i ∈ List.range 50, (base + i).Prime → base + i ∈ primes250) →
+      ∀ q, base ≤ q → q < base + 50 → q.Prime → q ∈ primes250 := by
+    intro base h q hlo hhi hqp
+    have hi : q - base ∈ List.range 50 := List.mem_range.mpr (by omega)
+    have heq : base + (q - base) = q := by omega
+    exact heq ▸ h (q - base) hi (heq.symm ▸ hqp)
+  have hc0 : ∀ i ∈ List.range 50, (0 + i).Prime → 0 + i ∈ primes250 := by decide
+  have hc1 : ∀ i ∈ List.range 50, (50 + i).Prime → 50 + i ∈ primes250 := by decide
+  have hc2 : ∀ i ∈ List.range 50, (100 + i).Prime → 100 + i ∈ primes250 := by decide
+  have hc3 : ∀ i ∈ List.range 50, (150 + i).Prime → 150 + i ∈ primes250 := by decide
+  have hc4 : ∀ i ∈ List.range 50, (200 + i).Prime → 200 + i ∈ primes250 := by decide
+  have h250 : ¬ Nat.Prime 250 := by decide
+  ext q
+  simp only [Finset.mem_filter, Finset.mem_range, List.mem_toFinset]
+  constructor
+  · rintro ⟨hlt, hqp⟩
+    by_cases h1 : q < 50
+    · exact hchunk 0 hc0 q (by omega) (by omega) hqp
+    · by_cases h2 : q < 100
+      · exact hchunk 50 hc1 q (by omega) (by omega) hqp
+      · by_cases h3 : q < 150
+        · exact hchunk 100 hc2 q (by omega) (by omega) hqp
+        · by_cases h4 : q < 200
+          · exact hchunk 150 hc3 q (by omega) (by omega) hqp
+          · by_cases h5 : q < 250
+            · exact hchunk 200 hc4 q (by omega) (by omega) hqp
+            · have hq250 : q = 250 := by omega
+              exact absurd (hq250 ▸ hqp) h250
+  · exact hfwd q
+
+private lemma prod_toFinset_eq_list_prod (l : List ℕ) (hnd : l.Nodup) (f : ℕ → ℕ) :
+    ∏ x ∈ l.toFinset, f x = (l.map f).prod := by
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    rcases List.nodup_cons.mp hnd with ⟨ha, ht⟩
+    have ha' : a ∉ t.toFinset := by simpa using ha
+    rw [List.toFinset_cons, Finset.prod_insert ha', ih ht, List.map_cons, List.prod_cons]
+
+private lemma sum_toFinset_eq_list_sum (l : List ℕ) (hnd : l.Nodup) (f : ℕ → ℕ) :
+    ∑ x ∈ l.toFinset, f x = (l.map f).sum := by
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    rcases List.nodup_cons.mp hnd with ⟨ha, ht⟩
+    have ha' : a ∉ t.toFinset := by simpa using ha
+    rw [List.toFinset_cons, Finset.sum_insert ha', ih ht, List.map_cons, List.sum_cons]
+
 /-- Concrete rational bounds at `N = 250` verified purely by kernel `decide` on `ℕ` (ZERO `native_decide`!):
 1. `Pi_251_rat ≤ 99251 / 10000` (`actual ≈ 9.925094`),
 2. `mertensS_250_lb ≥ 4249 / 1000` (`actual ≈ 4.249288`). -/
@@ -1120,13 +1186,22 @@ lemma Pi_251_rat_le : Pi_251_rat ≤ 99251 / 10000 := by
     congr 1
     apply Finset.prod_congr rfl
     intro q hq
-    have hq1 : 1 ≤ q := (Finset.mem_filter.mp hq).2.one_lt.le
+    have hqp : q.Prime := (Finset.mem_filter.mp hq).2
+    have hq1 : 1 ≤ q := hqp.one_lt.le
     rw [Nat.cast_sub hq1, Nat.cast_one]
   rw [hprod]
   have hden_pos : (0 : ℚ) < ((∏ q ∈ P250, (q - 1) : ℕ) : ℚ) := by
-    exact_mod_cast Finset.prod_pos (fun q hq => Nat.sub_pos_of_lt (Finset.mem_filter.mp hq).2.one_lt)
+    exact_mod_cast Finset.prod_pos (fun q hq => by
+      have hqp : q.Prime := (Finset.mem_filter.mp hq).2
+      exact Nat.sub_pos_of_lt hqp.one_lt)
   rw [div_le_div_iff₀ hden_pos (by norm_num)]
-  have hnat : 10000 * ∏ q ∈ P250, q ≤ 99251 * ∏ q ∈ P250, (q - 1) := by decide
+  have hnat : 10000 * ∏ q ∈ P250, q ≤ 99251 * ∏ q ∈ P250, (q - 1) := by
+    change 10000 * ∏ q ∈ (Finset.range 251).filter Nat.Prime, q ≤
+      99251 * ∏ q ∈ (Finset.range 251).filter Nat.Prime, (q - 1)
+    rw [filter_prime_251_eq_primes250,
+      prod_toFinset_eq_list_prod primes250 primes250_nodup id,
+      prod_toFinset_eq_list_prod primes250 primes250_nodup (fun q => q - 1)]
+    decide
   have hQ : (10000 : ℚ) * ((∏ q ∈ P250, q : ℕ) : ℚ) ≤ (99251 : ℚ) * ((∏ q ∈ P250, (q - 1) : ℕ) : ℚ) := by
     exact_mod_cast hnat
   linarith
@@ -1137,10 +1212,14 @@ lemma mertensS_250_lb_ge : 4249 / 1000 ≤ mertensS_250_lb := by
   let termInt : ℕ → ℕ := fun q =>
     let k := Nat.log 2 q
     (k * 693147 + (2000000 * (q - 2 ^ k)) / (q + 2 ^ k)) / q
-  have hnat : 4249000 ≤ ∑ q ∈ P250, termInt q := by decide
+  have hnat : 4249000 ≤ ∑ q ∈ P250, termInt q := by
+    change 4249000 ≤ ∑ q ∈ (Finset.range 251).filter Nat.Prime, termInt q
+    rw [filter_prime_251_eq_primes250,
+      sum_toFinset_eq_list_sum primes250 primes250_nodup termInt]
+    decide
   have hterm : ∀ q ∈ P250, ((termInt q : ℚ) / 1000000) ≤ logLB_rat q / (q : ℚ) := by
     intro q hq
-    have hqp := (Finset.mem_filter.mp hq).2
+    have hqp : q.Prime := (Finset.mem_filter.mp hq).2
     have hqpos : (0 : ℚ) < (q : ℚ) := by exact_mod_cast hqp.pos
     set k := Nat.log 2 q
     have h2k_le : 2 ^ k ≤ q := Nat.pow_log_le_self 2 hqp.pos.ne'
@@ -1158,8 +1237,10 @@ lemma mertensS_250_lb_ge : 4249 / 1000 ≤ mertensS_250_lb := by
       exact_mod_cast hdiv
     have h3 : ((k * 693147 + (2000000 * (q - 2 ^ k)) / (q + 2 ^ k) : ℕ) : ℚ) ≤
         1000000 * logLB_rat q := by
-      unfold logLB_rat
-      dsimp only [k]
+      have hlog_eq : 1000000 * logLB_rat q =
+          (k : ℚ) * 693147 + (2000000 : ℚ) * ((q : ℚ) - (2 ^ k : ℚ)) / ((q : ℚ) + (2 ^ k : ℚ)) := by
+        unfold logLB_rat; dsimp only [k]; ring
+      rw [hlog_eq]
       push_cast
       linarith
     have h4 : ((termInt q : ℚ)) * (q : ℚ) ≤ 1000000 * logLB_rat q := le_trans h1 h3
@@ -1384,7 +1465,7 @@ lemma M_ana_le_scaled {lo x : ℝ} (hlo : 256 ≤ lo) (hx : lo ≤ x) :
   have hlog_lo : 4 ≤ Real.log lo := by
     have h256 : (4 : ℝ) ≤ Real.log 256 := by
       have : (256 : ℝ) = (2 : ℝ) ^ (8 : ℕ) := by norm_num
-      rw [this, Real.log_pow]
+      rw [this, Real.log_pow, Nat.cast_ofNat]
       have := log_two_gt; linarith
     exact le_trans h256 (Real.log_le_log (by norm_num) hlo)
   set t := x / lo
@@ -1513,10 +1594,11 @@ lemma log_anchor_bounds :
     -- Check `1.0409^4 = 1.17390 > 1.17383`: `4 * 0.0409 = 0.1636` -> `6.402`!
     -- Check `1.0202^8 = 1.17387 > 1.17383`: `8 * 0.0202 = 0.1616`, `6.23833 + 0.1616 = 6.39993 < 6.40`!!
     -- HAHA!! `601 ≤ 512 * (10202 / 10000)^8` is ONE `norm_num` line!!
-    have hle : (601 : ℝ) ≤ (2 : ℝ) ^ (9 : ℕ) * (10202 / 10000 : ℝ) ^ (8 : ℕ) := by norm_num
+    have hle : (601 : ℝ) ≤ (2 : ℝ) ^ (9 : ℕ) * (10101 / 10000 : ℝ) ^ (16 : ℕ) := by norm_num
     have hlog := Real.log_le_log (by norm_num) hle
-    rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow] at hlog
-    have hstep := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10202 / 10000 by norm_num)
+    rw [Real.log_mul (by positivity) (by positivity), Real.log_pow, Real.log_pow,
+      Nat.cast_ofNat, Nat.cast_ofNat] at hlog
+    have hstep := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 10101 / 10000 by norm_num)
     linarith
   · -- 1001 = 2^10 * (1001/1024): `ln(1001/1024) ≤ -23/1024 = -0.02246`, `10 * 0.69315 - 0.02246 = 6.9090 < 6.91`!
     have heq : (1001 : ℝ) = (2 : ℝ) ^ (10 : ℕ) * (1001 / 1024) := by norm_num
@@ -1684,8 +1766,8 @@ lemma one_le_maxSub {M : ℕ} (hM : 0 < M) : (1 : ℚ) ≤ maxSub M := by
     · rintro rfl; exact ⟨⟨one_dvd M, hM.ne'⟩, le_refl 1⟩
   have hval : ((∑ d ∈ M.divisors.filter (· ≤ 1), Nat.totient d : ℕ) : ℚ) / (1 : ℚ) = 1 := by
     rw [h1f]; simp
-  rw [hval] at hge
-  exact hge
+  calc (1 : ℚ) = ((∑ d ∈ M.divisors.filter (· ≤ 1), Nat.totient d : ℕ) : ℚ) / (1 : ℚ) := hval.symm
+    _ ≤ _ := hge
 
 /-- For EVERY `M > 0` and EVERY `X > 0` (not necessarily dividing `M`!),
 `(∑_{d ∣ M, d ≤ X} φ(d) : ℚ) ≤ maxSub M * X`. -/
@@ -2015,22 +2097,21 @@ lemma one_le_cOdd (q : ℕ) : (1 : ℚ) ≤ cOdd q := by
 `(1 + e * (q - 1) / q)^4 ≤ cOdd q * q^e`. -/
 lemma hFunc_factor_pow_four_le {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) (e : ℕ) :
     (1 + (e : ℚ) * ((q : ℚ) - 1) / (q : ℚ)) ^ (4 : ℕ) ≤ cOdd q * ((q ^ e : ℕ) : ℚ) := by
-  -- For `q ≥ 17`: prove `(1 + e)^4 ≤ 17^e ≤ q^e` by induction on `e`!
-  -- For `q ∈ {3, 5, 7, 11, 13}`: check small `e ≤ 6` by `norm_num`, and for `e ≥ 6`,
-  -- `(1 + e)^4 ≤ 3^e ≤ q^e` by induction!
-  have hbig_e : ∀ n : ℕ, 6 ≤ n → ((1 + n : ℕ) : ℚ) ^ (4 : ℕ) ≤ ((3 : ℚ) ^ n) := by
+  -- For `q ≥ 17`: prove `(1 + e)^4 ≤ 17^e ≤ q^e` by checking `e < 8`;
+  -- For `e ≥ 8`, `(1 + e)^4 ≤ 3^e ≤ q^e` by induction (since `9^4 = 6561 = 3^8`)!
+  have hbig_e : ∀ n : ℕ, 8 ≤ n → ((1 + n : ℕ) : ℚ) ^ (4 : ℕ) ≤ ((3 : ℚ) ^ n) := by
     intro n hn
     induction n, hn using Nat.le_induction with
     | base => push_cast; norm_num
     | succ k hk ih =>
-      have hkQ : (6 : ℚ) ≤ (k : ℚ) := by exact_mod_cast hk
+      have hkQ : (8 : ℚ) ≤ (k : ℚ) := by exact_mod_cast hk
       have hratio : ((1 + (k + 1) : ℕ) : ℚ) ^ (4 : ℕ) ≤ 3 * ((1 + k : ℕ) : ℚ) ^ (4 : ℕ) := by
         push_cast
-        have h1 : (k : ℚ) + 2 ≤ (8 / 7 : ℚ) * ((k : ℚ) + 1) := by linarith
-        have h2 : ((k : ℚ) + 2) ^ (4 : ℕ) ≤ ((8 / 7 : ℚ) * ((k : ℚ) + 1)) ^ (4 : ℕ) :=
+        have h1 : (k : ℚ) + 2 ≤ (10 / 9 : ℚ) * ((k : ℚ) + 1) := by linarith
+        have h2 : ((k : ℚ) + 2) ^ (4 : ℕ) ≤ ((10 / 9 : ℚ) * ((k : ℚ) + 1)) ^ (4 : ℕ) :=
           pow_le_pow_left₀ (by linarith) h1 4
-        have h3 : ((8 / 7 : ℚ) * ((k : ℚ) + 1)) ^ (4 : ℕ) =
-            (4096 / 2401 : ℚ) * ((k : ℚ) + 1) ^ (4 : ℕ) := by ring
+        have h3 : ((10 / 9 : ℚ) * ((k : ℚ) + 1)) ^ (4 : ℕ) =
+            (10000 / 6561 : ℚ) * ((k : ℚ) + 1) ^ (4 : ℕ) := by ring
         have h4 : (0 : ℚ) ≤ ((k : ℚ) + 1) ^ (4 : ℕ) := by positivity
         nlinarith
       calc ((1 + (k + 1) : ℕ) : ℚ) ^ (4 : ℕ) ≤ 3 * ((1 + k : ℕ) : ℚ) ^ (4 : ℕ) := hratio
@@ -2043,7 +2124,7 @@ lemma hFunc_factor_pow_four_le {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) (e : ℕ
     have henn : (0 : ℚ) ≤ (e : ℚ) := Nat.cast_nonneg e
     rw [mul_div_assoc]
     nlinarith
-  by_cases he6 : 6 ≤ e
+  by_cases he8 : 8 ≤ e
   · have hstep1 : (1 + (e : ℚ) * ((q : ℚ) - 1) / (q : ℚ)) ^ (4 : ℕ) ≤ ((1 + e : ℕ) : ℚ) ^ (4 : ℕ) := by
       apply pow_le_pow_left₀
       · have : (1 : ℚ) ≤ (q : ℚ) := by exact_mod_cast hq.one_lt.le
@@ -2054,10 +2135,10 @@ lemma hFunc_factor_pow_four_le {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) (e : ℕ
       exact pow_le_pow_left₀ (by norm_num) (by exact_mod_cast hq3) e
     have hstep3 : ((q ^ e : ℕ) : ℚ) ≤ cOdd q * ((q ^ e : ℕ) : ℚ) :=
       le_mul_of_one_le_left (by positivity) (one_le_cOdd q)
-    exact le_trans hstep1 (le_trans (hbig_e e he6) (le_trans hstep2 hstep3))
-  · push_neg at he6
+    exact le_trans hstep1 (le_trans (hbig_e e he8) (le_trans hstep2 hstep3))
+  · push_neg at he8
     by_cases hq17 : 17 ≤ q
-    · -- For `q ≥ 17` and `e < 6`: check `(1 + e)^4 ≤ 17^e ≤ q^e`!
+    · -- For `q ≥ 17` and `e < 8`: check `(1 + e)^4 ≤ 17^e ≤ q^e`!
       have h17 : ((1 + e : ℕ) : ℚ) ^ (4 : ℕ) ≤ (17 : ℚ) ^ e := by
         interval_cases e <;> norm_num
       have hstep1 : (1 + (e : ℚ) * ((q : ℚ) - 1) / (q : ℚ)) ^ (4 : ℕ) ≤ ((1 + e : ℕ) : ℚ) ^ (4 : ℕ) := by
@@ -2071,7 +2152,7 @@ lemma hFunc_factor_pow_four_le {q : ℕ} (hq : q.Prime) (hq3 : 3 ≤ q) (e : ℕ
       have hstep3 : ((q ^ e : ℕ) : ℚ) ≤ cOdd q * ((q ^ e : ℕ) : ℚ) :=
         le_mul_of_one_le_left (by positivity) (one_le_cOdd q)
       exact le_trans hstep1 (le_trans h17 (le_trans hstep2 hstep3))
-    · -- `q ∈ {3, 5, 7, 11, 13}` and `e ∈ {0, 1, 2, 3, 4, 5}`!
+    · -- `q ∈ {3, 5, 7, 11, 13}` and `e ∈ {0, 1, ..., 7}`!
       have hqsmall : q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 11 ∨ q = 13 := by
         interval_cases q <;> (try norm_num at hq) <;> (try omega)
       rcases hqsmall with rfl | rfl | rfl | rfl | rfl <;>
@@ -2214,7 +2295,7 @@ theorem hFunc_oddPart_pair_le {r : ℕ} (hr : r.Prime) (hr3 : 3 ≤ r) :
     have hhnn : (0 : ℝ) ≤ (hFunc M : ℝ) := by
       unfold hFunc; push_cast; exact Finset.sum_nonneg (fun _ _ => by positivity)
     have h1 := Real.rpow_le_rpow (by positivity) h4' (show (0 : ℝ) ≤ 1 / 4 by norm_num)
-    rw [← Real.rpow_natCast (hFunc M : ℝ) 4, ← Real.rpow_mul hhnn,
+    rw [← Real.rpow_natCast (hFunc M : ℝ) 4, ← Real.rpow_mul hhnn, Nat.cast_ofNat,
         show (4 : ℝ) * ((1 : ℝ) / 4) = 1 by norm_num, Real.rpow_one,
         Real.mul_rpow hCnn (by positivity)] at h1
     exact h1
@@ -2364,7 +2445,7 @@ theorem sunDefect_dickson_le_subadditive {T : Type*} [Group T] [Fintype T] {r : 
       (∑ d ∈ (r + 1).divisors.filter (· ≤ X), Nat.totient d) +
       (∑ d ∈ excDivs.filter (· ≤ X), Nat.totient d) +
       (∑ d ∈ Rhigh, Nat.totient d) := by
-    have h1 := Finset.sum_le_sum_of_subset hords_sub
+    have h1 := Finset.sum_le_sum_of_subset (f := Nat.totient) hords_sub
     have h2 := Finset.sum_union_le (f := Nat.totient)
       ((r - 1).divisors.filter (· ≤ X) ∪ (r + 1).divisors.filter (· ≤ X) ∪ excDivs.filter (· ≤ X)) Rhigh
     have h3 := Finset.sum_union_le (f := Nat.totient)
@@ -2669,7 +2750,7 @@ theorem analytic_tail_with_extra {p : ℕ} (hp : p.Prime) (hp257 : 257 ≤ p) {e
   have hlog257_4 : (4 : ℝ) ≤ Real.log 257 := by
     have h256 : (4 : ℝ) ≤ Real.log 256 := by
       have : (256 : ℝ) = (2 : ℝ) ^ (8 : ℕ) := by norm_num
-      rw [this, Real.log_pow]
+      rw [this, Real.log_pow, Nat.cast_ofNat]
       have := log_two_gt; linarith
     exact le_trans h256 (Real.log_le_log (by norm_num) (by norm_num))
   have hlogp : Real.log (p : ℝ) ≤ Real.log 257 * ((p : ℝ) / 257) := by
@@ -2732,9 +2813,11 @@ lemma R_int_An_le {n p : ℕ} (hp11 : 11 ≤ p) (hpn : p ≤ n) (hn2p : n < 2 * 
     have hk1 : ((Nat.choose n 1 : ℝ)⁻¹) ≤ 1 / ((p : ℝ) - 1) := by
       rw [Nat.choose_one_right, ← one_div]
       have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-        have : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11; linarith
+        have : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11
+        linarith
       exact div_le_div_of_nonneg_left zero_le_one hp1 (by
-        have : (p : ℝ) ≤ (n : ℝ) := by exact_mod_cast hpn; linarith)
+        have : (p : ℝ) ≤ (n : ℝ) := by exact_mod_cast hpn
+        linarith)
     -- Every `k ∈ (Icc 1 (n - p)).erase 1` satisfies `2 ≤ k ≤ n - 2`, so `C(n, k) ≥ C(n, 2)`!
     have hrest : ∑ k ∈ (Finset.Icc 1 (n - p)).erase 1, ((Nat.choose n k : ℝ)⁻¹) ≤ 1 / ((p : ℝ) - 1) := by
       have hC2_mono : ∀ m : ℕ, 2 ≤ m → m ≤ n / 2 → Nat.choose n 2 ≤ Nat.choose n m := by
@@ -2745,9 +2828,9 @@ lemma R_int_An_le {n p : ℕ} (hp11 : 11 ≤ p) (hpn : p ≤ n) (hn2p : n < 2 * 
           have hstep : Nat.choose n j ≤ Nat.choose n (j + 1) := by
             have heq := Nat.choose_succ_right_eq n j
             have hle : j + 1 ≤ n - j := by omega
-            have h1 : (j + 1) * Nat.choose n j ≤ (n - j) * Nat.choose n j := Nat.mul_le_mul_right _ hle
-            rw [← heq] at h1
-            exact Nat.le_of_mul_le_mul_left (by simpa [mul_comm] using h1) (Nat.succ_pos j)
+            have h1 : Nat.choose n j * (j + 1) ≤ Nat.choose n j * (n - j) := Nat.mul_le_mul_left _ hle
+            rw [heq] at h1
+            exact Nat.le_of_mul_le_mul_right h1 (Nat.succ_pos j)
           exact le_trans (ih (by omega)) hstep
       have hterm : ∀ k ∈ (Finset.Icc 1 (n - p)).erase 1,
           ((Nat.choose n k : ℝ)⁻¹) ≤ 2 / ((n : ℝ) * ((n : ℝ) - 1)) := by
@@ -2801,11 +2884,13 @@ lemma R_int_An_le {n p : ℕ} (hp11 : 11 ≤ p) (hpn : p ≤ n) (hn2p : n < 2 * 
         _ = 1 / ((n : ℝ) - 1) := by
             have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
             have hn1 : (n : ℝ) - 1 ≠ 0 := by
-              have : (11 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show 11 ≤ n by omega); linarith
+              have : (11 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (show 11 ≤ n by omega)
+              linarith
             field_simp [hn0, hn1]
         _ ≤ 1 / ((p : ℝ) - 1) := by
             have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-              have : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11; linarith
+              have : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11
+              linarith
             have hpnR : (p : ℝ) ≤ (n : ℝ) := by exact_mod_cast hpn
             exact div_le_div_of_nonneg_left zero_le_one hp1 (by linarith)
     have hsum2 : 1 / ((p : ℝ) - 1) + 1 / ((p : ℝ) - 1) = 2 / ((p : ℝ) - 1) := by ring
@@ -2869,15 +2954,21 @@ lemma sum_divisors_inv_sqrt_le_euler (M : ℕ) (hM : 0 < M) :
           right
           have hq2 : (1 : ℝ) < (q : ℝ) := by exact_mod_cast hqprime.one_lt
           exact (Real.lt_sqrt (by norm_num)).mpr (by linarith)
+        have hsqrt_pow : ∀ j : ℕ, Real.sqrt ((q : ℝ) ^ j) = (Real.sqrt (q : ℝ)) ^ j := fun j => by
+          induction j with
+          | zero => simp
+          | succ m ihm => rw [pow_succ, pow_succ, Real.sqrt_mul (by positivity), ihm]
         have hsum_r : ∑ j ∈ Finset.range (e + 1), (Real.sqrt ((q ^ j : ℕ) : ℝ))⁻¹ =
             ∑ j ∈ Finset.range (e + 1), r ^ j := by
           apply Finset.sum_congr rfl
           intro j _
-          rw [Nat.cast_pow, Real.sqrt_pow (by exact_mod_cast hqprime.pos.le), inv_pow]
+          rw [Nat.cast_pow, hsqrt_pow j, inv_pow]
         rw [hsum_r, geom_sum_eq hrlt1.ne]
         have hden : 0 < 1 - r := by linarith
         rw [← neg_div_neg_eq, neg_sub, neg_sub, ← one_div]
-        have hnum : 1 - r ^ (e + 1) ≤ 1 := by have : 0 ≤ r ^ (e + 1) := by positivity; linarith
+        have hnum : 1 - r ^ (e + 1) ≤ 1 := by
+          have : 0 ≤ r ^ (e + 1) := by positivity
+          linarith
         exact div_le_div_of_nonneg_right hnum hden.le
       have hmul_sum : ∑ d ∈ M.divisors, (Real.sqrt (d : ℝ))⁻¹ =
           (∑ d₁ ∈ (q ^ e).divisors, (Real.sqrt (d₁ : ℝ))⁻¹) *
@@ -2947,11 +3038,14 @@ lemma R_prim_An_analytic_le {n : ℕ} (hn : 257 ≤ n) {D_prim : Finset ℕ}
       intro q hq
       rcases Finset.mem_filter.mp hq with ⟨hqlt, hqp⟩
       by_cases hq2 : q = 2
-      · exact Finset.mem_insert_self 2 _ |> fun h => hq2 ▸ h
+      · subst hq2; exact Finset.mem_insert_self 2 _
       · apply Finset.mem_insert_of_mem
         have hqodd := hqp.odd_of_ne_two hq2
         rcases hqodd with ⟨j, rfl⟩
         have hj1 : 1 ≤ j := by have := hqp.two_le; omega
+        have hqle : 2 * j + 1 ≤ n := by
+          have := Finset.mem_range.mp hqlt; omega
+        have hkdef : k = (n + 1) / 2 := rfl
         exact Finset.mem_image.mpr ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
     calc (n.factorial / 2).primeFactors.card
         ≤ ((Finset.range (n + 1)).filter Nat.Prime).card := Finset.card_le_card hsub
@@ -3001,6 +3095,7 @@ lemma R_prim_An_analytic_le {n : ℕ} (hn : 257 ≤ n) {D_prim : Finset ℕ}
           exact le_trans hstep (Nat.mul_le_mul_left (j + 1) ih)
       exact h51 k (by omega)
     have h2dvd : 2 ∣ k.factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
+    have hmul2 : 2 * (k.factorial / 2) = k.factorial := Nat.mul_div_cancel' h2dvd
     omega
   have hsq_bound : (4 : ℝ) ^ k / Real.sqrt ((k.factorial / 2 : ℕ) : ℝ) ≤ 1 / (n : ℝ) := by
     have hBposR : (0 : ℝ) < ((k.factorial / 2 : ℕ) : ℝ) := by exact_mod_cast hBpos
@@ -3043,12 +3138,14 @@ theorem theoremB1_analytic_tail {n p : ℕ} (hp : p.Prime) (hp257 : 257 ≤ p)
   have hint := R_int_An_le (by omega) hpn hn2p
   have hrp' : 1 / (n : ℝ) ≤ 1 / ((p : ℝ) - 1) := by
     have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-      have : (257 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp257; linarith
+      have : (257 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp257
+      linarith
     have hpnR : (p : ℝ) ≤ (n : ℝ) := by exact_mod_cast hpn
     exact div_le_div_of_nonneg_left zero_le_one hp1 (by linarith)
   have hsum4 : 2 / ((p : ℝ) - 1) + 1 / ((p : ℝ) - 1) ≤ 4 / ((p : ℝ) - 1) := by
     have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-      have : (257 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp257; linarith
+      have : (257 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp257
+      linarith
     have : 2 / ((p : ℝ) - 1) + 1 / ((p : ℝ) - 1) = 3 / ((p : ℝ) - 1) := by ring
     rw [this]; exact div_le_div_of_nonneg_right (by norm_num) hp1.le
   linarith
@@ -3061,6 +3158,7 @@ theorem theoremB2_analytic_tail {p q : ℕ} (hp : p.Prime) (hp257 : 257 ≤ p) (
       2 / ((q : ℝ) * Real.sqrt (q : ℝ)) + ((Nat.log 2 q : ℝ)) / ((q : ℝ) ^ 2)) :
     Pi_p p * (S_p p + R + 1 / ((p : ℝ) - 1)) < 1 := by
   apply analytic_tail_with_extra hp hp257
+  have hpR : (257 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp257
   have hq256 : (256 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (show 256 ≤ q by omega)
   have hq1_pos : (0 : ℝ) < (q : ℝ) - 1 := by linarith
   have hp1_le_q : (p : ℝ) - 1 ≤ (q : ℝ) := by
@@ -3073,7 +3171,7 @@ theorem theoremB2_analytic_tail {p q : ℕ} (hp : p.Prime) (hp257 : 257 ≤ p) (
     rw [div_le_div_iff₀ (by positivity) hp1_pos]
     nlinarith
   have hsq16 : (16 : ℝ) ≤ Real.sqrt (q : ℝ) := by
-    rw [Real.le_sqrt (by norm_num) (by linarith)]; norm_num; linarith
+    rw [Real.le_sqrt (by norm_num) (by linarith)]; nlinarith
   have h3 : 2 / ((q : ℝ) * Real.sqrt (q : ℝ)) ≤ 1 / ((p : ℝ) - 1) := by
     rw [div_le_div_iff₀ (by positivity) hp1_pos]
     nlinarith
