@@ -187,7 +187,7 @@ lemma exists_largest_prime_of_not_le_three {G : Type*} [Group G] [Fintype G]
   have hp5 : 5 ≤ p := by
     by_contra hlt
     have hp4 : p = 4 := by omega
-    subst hp4; norm_num at hpp
+    rw [hp4] at hpp; norm_num at hpp
   refine ⟨p, hpp, hp5, hpdvd, ?_⟩
   intro q hqp hqdvd
   exact Finset.le_max' _ q (Nat.mem_primeFactors.mpr ⟨hqp, hqdvd, Fintype.card_ne_zero⟩)
@@ -200,7 +200,7 @@ lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
     Group.IsSolvable Q := by
   classical
   -- Strong induction on `n = Fintype.card Q`
-  suffices h : ∀ n : ℕ, ∀ (A : Type*) [Group A] [Fintype A], Fintype.card A = n →
+  suffices h : ∀ n : ℕ, ∀ (A : Type _) [Group A] [Fintype A], Fintype.card A = n →
       (∀ (R : Subgroup A) [R.Normal] (N : Subgroup (A ⧸ R)) [N.Normal]
         (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → False) →
       Group.IsSolvable A from h (Fintype.card Q) Q rfl hno
@@ -316,7 +316,10 @@ lemma allNonabelianCFsIso_quotient {G S : Type*} [Group G] [Group S]
   intro H R hRn N hMn T hTn hTs hTna
   haveI := hRn; haveI := hMn; haveI := hTn; haveI := hTs
   let H' : Subgroup G := H.comap (QuotientGroup.mk' K)
-  let πH : H' →* H := (QuotientGroup.mk' K).restrict H' |>.codRestrict H (fun x => x.2)
+  let πH : H' →* H :=
+    { toFun := fun x => ⟨QuotientGroup.mk' K x.1, x.2⟩
+      map_one' := Subtype.ext (map_one _)
+      map_mul' := fun x y => Subtype.ext (map_mul _ x.1 y.1) }
   have hπH_surj : Function.Surjective πH := by
     rintro ⟨y, hyH⟩
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective y
@@ -437,7 +440,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     have h1 : Fintype.card T = Fintype.card (M ⧸ R.subgroupOf M) := Fintype.card_congr eT.symm.toEquiv
     have h2 : Fintype.card (M ⧸ R.subgroupOf M) ∣ Nat.card M := by
       have hmul := Subgroup.card_eq_card_quotient_mul_card_subgroup (R.subgroupOf M)
-      rw [Nat.card_eq_fintype_card] at hmul
+      rw [Nat.card_eq_fintype_card (α := M ⧸ R.subgroupOf M)] at hmul
       exact ⟨Nat.card (R.subgroupOf M), hmul⟩
     have h3 : Nat.card M ∣ Fintype.card G := by
       rw [← Nat.card_eq_fintype_card]; exact Subgroup.card_subgroup_dvd_card M
@@ -467,7 +470,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           { toFun := fun x => ⟨x.1.1, x.2⟩
             map_one' := rfl
             map_mul' := fun _ _ => rfl }
-        exact isSolvable_of_injective iR (fun a b h => Subtype.ext (Subtype.ext (congrArg Subtype.val h)))
+        exact isSolvable_of_injective iR (fun a b h => Subtype.ext (Subtype.ext (congrArg (fun x : R => x.1) h)))
       exact solvable_of_surjective (f := π.subgroupMap RF) (by
         rintro ⟨y, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩)
     -- `(F ⧸ R') ⧸ Mbar` is solvable (quotient of `F / MF`, which embeds in `G / M`)!
@@ -496,9 +499,9 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     let TQ : Subgroup (F ⧸ R') := T'.map N.subtype
     let eTQ' : T' ≃* TQ :=
       { toFun := fun x => ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
-        invFun := fun y => ⟨⟨y.1, by rcases y.2 with ⟨z, _, rfl⟩; exact z.2⟩, by
+        invFun := fun y => ⟨⟨y.1, by rcases y.2 with ⟨z, _, hz⟩; exact hz ▸ z.2⟩, by
           rcases y.2 with ⟨z, hz, hy⟩
-          have : (⟨y.1, _⟩ : N) = z := Subtype.ext hy.symm
+          have : (⟨y.1, by rcases y.2 with ⟨w, _, hw⟩; exact hw ▸ w.2⟩ : N) = z := Subtype.ext hy.symm
           exact this ▸ hz⟩
         left_inv := fun x => Subtype.ext (Subtype.ext rfl)
         right_inv := fun y => Subtype.ext rfl
@@ -518,7 +521,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           exact this
         haveI : Group.IsSolvable TQ := by
           let i : TQ →* Rbar := ⟨⟨fun x => ⟨x.1, hle x.2⟩, rfl⟩, fun _ _ => rfl⟩
-          exact isSolvable_of_injective i (fun a b h => Subtype.ext (congrArg Subtype.val h))
+          exact isSolvable_of_injective i (fun a b h => Subtype.ext (congrArg (fun x : Rbar => x.1) h))
         haveI : IsMulCommutative TQ := isMulCommutative_of_isSimpleGroup_of_isSolvable
         exact hTQ_na inferInstance
     -- 2b. `TQ ≤ Mbar` (otherwise `TQ ⊓ Mbar = ⊥`, so `TQ` injects into solvable `(F⧸R')⧸Mbar`)
@@ -551,19 +554,22 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       simp only [φMF, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.coe_mk, OneHom.coe_mk,
         QuotientGroup.mk'_apply, ← map_mul, ← map_inv, ← QuotientGroup.mk_mul, ← QuotientGroup.mk_inv]
       rfl
-    have hφMF_ker : φMF.ker = RF := by
+    let RF_MF : Subgroup MF := RF.subgroupOf MF
+    haveI : RF_MF.Normal := normal_subgroupOf RF MF
+    have hφMF_ker : φMF.ker = RF_MF := by
       ext ⟨⟨x, hxF⟩, hxM⟩
       simp only [φMF, MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
         MonoidHom.coe_mk, OneHom.coe_mk, QuotientGroup.mk'_apply, map_eq_one_iff,
-        QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, RF]
+        QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, RF_MF, RF]
     have hφMF_surj : Function.Surjective φMF := by
       rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal φMF.range with hbot | htop
       · exfalso
         have hMF_eq_RF : MF = RF := by
           apply le_antisymm _ hRFMF
           intro x hxM
-          have h1 : φMF ⟨x, hxM⟩ ∈ (⊥ : Subgroup T) := hbot ▸ MonoidHom.mem_range_self φMF ⟨x, hxM⟩
-          have h2 : ⟨x, hxM⟩ ∈ φMF.ker := h1
+          have h1 : φMF ⟨x, hxM⟩ ∈ (⊥ : Subgroup T) :=
+            hbot ▸ (⟨⟨x, hxM⟩, rfl⟩ : φMF ⟨x, hxM⟩ ∈ φMF.range)
+          have h2 : (⟨x, hxM⟩ : MF) ∈ φMF.ker := h1
           rw [hφMF_ker] at h2
           exact h2
         have hMbar_eq : Mbar = Rbar := by simp [Mbar, Rbar, hMF_eq_RF]
@@ -575,8 +581,8 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           exact congrArg Subtype.val this
         haveI : Subsingleton TQ := by
           refine ⟨fun a b => ?_⟩
-          have ha := Subgroup.mem_bot.mp (hTQ_bot ▸ a.2)
-          have hb := Subgroup.mem_bot.mp (hTQ_bot ▸ b.2)
+          have ha := Subgroup.mem_bot.mp (show a.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ a.2)
+          have hb := Subgroup.mem_bot.mp (show b.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ b.2)
           exact Subtype.ext (ha.trans hb.symm)
         exact hTQ_na inferInstance
       · exact MonoidHom.range_eq_top.mp htop
@@ -587,25 +593,25 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       intro z
       obtain ⟨⟨y, x, hxM, rfl⟩, rfl⟩ := QuotientGroup.mk_surjective z
       exact ⟨⟨x, hxM⟩, rfl⟩
-    have hRF_le_ker : RF ≤ qMR.ker := by
+    have hRF_le_ker : RF_MF ≤ qMR.ker := by
       intro x hxR
       show QuotientGroup.mk' (Rbar.subgroupOf Mbar) (π.subgroupMap MF x) = 1
       rw [QuotientGroup.eq_one_iff]
       exact ⟨x.1, hxR, rfl⟩
-    let eMFT : MF ⧸ RF ≃* T :=
+    let eMFT : MF ⧸ RF_MF ≃* T :=
       (QuotientGroup.quotientMulEquivOfEq hφMF_ker.symm).trans
         (QuotientGroup.quotientKerEquivOfSurjective φMF hφMF_surj)
-    haveI : (qMR.ker.map (QuotientGroup.mk' RF)).Normal :=
-      map_normal_of_surj (QuotientGroup.mk' RF) (QuotientGroup.mk'_surjective RF) qMR.ker (MonoidHom.normal_ker qMR)
-    let K_T : Subgroup T := (qMR.ker.map (QuotientGroup.mk' RF)).map eMFT.toMonoidHom
+    haveI : (qMR.ker.map (QuotientGroup.mk' RF_MF)).Normal :=
+      map_normal_of_surj (QuotientGroup.mk' RF_MF) (QuotientGroup.mk'_surjective RF_MF) qMR.ker (MonoidHom.normal_ker qMR)
+    let K_T : Subgroup T := (qMR.ker.map (QuotientGroup.mk' RF_MF)).map eMFT.toMonoidHom
     haveI : K_T.Normal := normal_map_mulEquiv eMFT _
-    have hqMR_ker_eq : qMR.ker = RF := by
+    have hqMR_ker_eq : qMR.ker = RF_MF := by
       rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal K_T with hbot | htop
       · apply le_antisymm _ hRF_le_ker
         intro x hxker
         have hx1 : eMFT (QuotientGroup.mk x) ∈ (⊥ : Subgroup T) :=
           hbot ▸ ⟨QuotientGroup.mk x, ⟨x, hxker, rfl⟩, rfl⟩
-        have hq1 : QuotientGroup.mk x = (1 : MF ⧸ RF) := eMFT.injective (by simpa using hx1)
+        have hq1 : QuotientGroup.mk x = (1 : MF ⧸ RF_MF) := eMFT.injective (by simpa using hx1)
         exact (QuotientGroup.eq_one_iff x).mp hq1
       · exfalso
         have hMbar_le_Rbar : Mbar ≤ Rbar := by
@@ -613,11 +619,11 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           have hmem : eMFT (QuotientGroup.mk ⟨x, hxM⟩) ∈ K_T := htop ▸ Subgroup.mem_top _
           rcases hmem with ⟨q, ⟨z, hzker, hzq⟩, hze⟩
           have hqeq : QuotientGroup.mk ⟨x, hxM⟩ = q := eMFT.injective hze.symm
-          have hdiff : z⁻¹ * ⟨x, hxM⟩ ∈ RF := (QuotientGroup.eq.mp (hzq.trans hqeq.symm))
+          have hdiff : z⁻¹ * ⟨x, hxM⟩ ∈ RF_MF := (QuotientGroup.eq.mp (hzq.trans hqeq.symm))
           have hxker : ⟨x, hxM⟩ ∈ qMR.ker := by
             have := Subgroup.mul_mem qMR.ker hzker (hRF_le_ker hdiff)
             simpa using this
-          exact (QuotientGroup.eq_one_iff _).mp hxker
+          exact (QuotientGroup.eq_one_iff (π.subgroupMap MF ⟨x, hxM⟩)).mp hxker
         have hTQ_le_R : TQ ≤ Rbar := le_trans hTQ_le_M hMbar_le_Rbar
         have hTQ_bot : TQ = ⊥ := by
           rw [eq_bot_iff]; intro x hx
@@ -625,7 +631,8 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           rw [hTQ_inf_R] at this
           exact congrArg Subtype.val this
         haveI : Subsingleton TQ := ⟨fun a b => Subtype.ext
-          ((Subgroup.mem_bot.mp (hTQ_bot ▸ a.2)).trans (Subgroup.mem_bot.mp (hTQ_bot ▸ b.2)).symm)⟩
+          ((Subgroup.mem_bot.mp (show a.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ a.2)).trans
+            (Subgroup.mem_bot.mp (show b.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ b.2)).symm)⟩
         exact hTQ_na inferInstance
     let eMbarT : Mbar ⧸ Rbar.subgroupOf Mbar ≃* T :=
       (QuotientGroup.quotientKerEquivOfSurjective qMR hqMR_surj).symm.trans
@@ -654,13 +661,13 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       rfl
     have hfTQ_le_fNM : fTQ.range ≤ fNM.range := by
       rintro t ⟨⟨x, hxTQ⟩, rfl⟩
-      have hxN : x ∈ N := by rcases hxTQ with ⟨z, _, rfl⟩; exact z.2
+      have hxN : x ∈ N := by rcases hxTQ with ⟨z, _, hz⟩; exact hz ▸ z.2
       exact ⟨⟨x, hxN, hTQ_le_M hxTQ⟩, rfl⟩
     have hfTQ_ne_bot : fTQ.range ≠ ⊥ := by
       intro hbot
       haveI : Subsingleton TQ := ⟨fun a b => hfTQ_inj (by
-        have ha := Subgroup.mem_bot.mp (hbot ▸ MonoidHom.mem_range_self fTQ a)
-        have hb := Subgroup.mem_bot.mp (hbot ▸ MonoidHom.mem_range_self fTQ b)
+        have ha := Subgroup.mem_bot.mp (show fTQ a ∈ (⊥ : Subgroup T) from hbot ▸ (⟨a, rfl⟩ : fTQ a ∈ fTQ.range))
+        have hb := Subgroup.mem_bot.mp (show fTQ b ∈ (⊥ : Subgroup T) from hbot ▸ (⟨b, rfl⟩ : fTQ b ∈ fTQ.range))
         exact ha.trans hb.symm)⟩
       exact hTQ_na inferInstance
     have hfNM_top : fNM.range = ⊤ :=
@@ -673,9 +680,9 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       have hgmem : g ∈ fNM.range := hfNM_top ▸ Subgroup.mem_top g
       rcases hgmem with ⟨⟨n, hnN, hnM⟩, rfl⟩
       have hconj_TQ : n * x * n⁻¹ ∈ TQ := by
-        rcases hxTQ with ⟨z, hzT', rfl⟩
+        rcases hxTQ with ⟨z, hzT', hz⟩
         have hz' : (⟨n, hnN⟩ : N) * z * (⟨n, hnN⟩ : N)⁻¹ ∈ T' := hT'n.conj_mem z hzT' ⟨n, hnN⟩
-        exact ⟨_, hz', rfl⟩
+        exact ⟨_, hz', by simp [← hz]⟩
       refine ⟨⟨n * x * n⁻¹, hconj_TQ⟩, ?_⟩
       simp only [fTQ, fNM, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.coe_mk,
         OneHom.coe_mk, QuotientGroup.mk'_apply, ← map_mul, ← map_inv, ← QuotientGroup.mk_mul,
@@ -738,7 +745,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           Fintype.card_congr eQ.toEquiv
         have hd1 : Fintype.card (Mbar ⧸ Rbar.subgroupOf Mbar) ∣ Nat.card Mbar := by
           have hmul := Subgroup.card_eq_card_quotient_mul_card_subgroup (Rbar.subgroupOf Mbar)
-          rw [Nat.card_eq_fintype_card] at hmul
+          rw [Nat.card_eq_fintype_card (α := Mbar ⧸ Rbar.subgroupOf Mbar)] at hmul
           exact ⟨Nat.card (Rbar.subgroupOf Mbar), hmul⟩
         have hd2 : Nat.card Mbar ∣ Fintype.card (G ⧸ F) := by
           rw [← Nat.card_eq_fintype_card]; exact Subgroup.card_subgroup_dvd_card Mbar
@@ -752,7 +759,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
         have hxker : ⟨x, hxM⟩ ∈ q.ker := by
           have := Subgroup.mul_mem q.ker hzker (hR_le hdiff)
           simpa using this
-        exact (QuotientGroup.eq_one_iff _).mp hxker
+        exact (QuotientGroup.eq_one_iff (π.subgroupMap M ⟨x, hxM⟩)).mp hxker
     haveI : Group.IsSolvable Mbar := hMbar_eq ▸ hRbar_solv
     exact solvable_of_ker_le_range Mbar.subtype (QuotientGroup.mk' Mbar)
       (by rw [QuotientGroup.ker_mk', Subgroup.range_subtype])
@@ -768,7 +775,7 @@ section SolvableTheorem
 Every finite solvable group satisfies the Herzog–Schönheim Conjecture! -/
 theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : IsHS G := by
   classical
-  suffices h : ∀ n : ℕ, ∀ (A : Type*) [Group A] [Fintype A] [Group.IsSolvable A],
+  suffices h : ∀ n : ℕ, ∀ (A : Type _) [Group A] [Fintype A] [Group.IsSolvable A],
       Fintype.card A = n → IsHS A from h (Fintype.card G) G rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -777,7 +784,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
     by_cases hle3 : ∀ q : ℕ, q.Prime → q ∣ Fintype.card A → q ≤ 3
     · exact isHS_of_primes_le_three hle3
     · obtain ⟨p, hp, hp5, hpdvd, hpmax⟩ := exists_largest_prime_of_not_le_three hle3
-      intro ι _ P hdist
+      intro ι _ h2 P hdist
       let F := opPrimeSubgroup A p
       letI : Fintype F := Fintype.ofFinite _
       letI : Fintype (A ⧸ F) := Fintype.ofFinite _
@@ -789,7 +796,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
           ∃ q : ℕ, q.Prime ∧ q < p ∧ q ^ (orderOf (q : ZMod p)) ∣ Y.index := by
         intro Y hYlt hndvd
         have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
-          fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd
+          fun K hKn hKnd => by haveI := hKn; exact opPrimeSubgroup_no_pPrime_normal hp K hKnd
         rcases nonSolvable_local_index_div hp hFno hYlt hndvd with
           ⟨q, hqp, hqne, hqdvdF, hpow⟩ | ⟨R, hRn, N, hNn, T, hTn, hTs, hTna, _⟩
         · have hqdvdA : q ∣ Fintype.card A := by
@@ -839,7 +846,7 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : I
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, hcard] at hmul
         have hqpos : 0 < Fintype.card (A ⧸ F) := Fintype.card_pos
         nlinarith
-      exact ih (Fintype.card (A ⧸ F)) hlt (A ⧸ F) rfl ι P' hP'dist
+      exact ih (Fintype.card (A ⧸ F)) hlt (A ⧸ F) rfl ι h2 P' hP'dist
 
 end SolvableTheorem
 
@@ -873,7 +880,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
       exact ⟨2 * k ^ 2 + 2 * k, by ring_nf; omega⟩
     rw [Nat.mul_div_assoc r h2]
     exact dvd_mul_right r _
-  suffices h : ∀ n : ℕ, ∀ (G : Type*) [Group G] [Fintype G],
+  suffices h : ∀ n : ℕ, ∀ (G : Type _) [Group G] [Fintype G],
       Fintype.card G = n → HasUniqueNonabelianCF G T → IsHS G by
     intro G _ _ hG; exact h (Fintype.card G) G rfl hG
   intro n
@@ -886,16 +893,16 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
       intro hall; have := hall r hr hr_dvd_G; omega
     obtain ⟨p, hp, hp5, hpdvd, hpmax⟩ := exists_largest_prime_of_not_le_three hnot3
     have hr_le_p : r ≤ p := hpmax r hr hr_dvd_G
-    intro ι _ P hdist
+    intro ι _ h2 P hdist
     let F := opPrimeSubgroup G p
     letI : Fintype F := Fintype.ofFinite _
     letI : Fintype (G ⧸ F) := Fintype.ofFinite _
     have hFnt : F ≠ ⊥ := opPrimeSubgroup_nontrivial hp hpdvd
     have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
-      fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd
+      fun K hKn hKnd => by haveI := hKn; exact opPrimeSubgroup_no_pPrime_normal hp K hKnd
     by_cases hpr : p = r
     · -- **Case 1: `p = r`!** Then `G ⧸ F` is SOLVABLE (`sunDefect (G ⧸ F) = 1`)!
-      subst hpr
+      subst p
       haveI : Group.IsSolvable (G ⧸ F) := hQsolv hr hr_dvd_T
       have hdelta1 : sunDefect (G ⧸ F) = 1 := sunDefect_solvable
       -- Prove every part of `P` is universal mod `F`!
@@ -927,7 +934,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
               intro K hM₁K
               have hlt : M₀ < K.comap e.toMonoidHom := by
                 refine lt_of_le_of_ne (fun x hx => hM₁K.le ⟨x, hx, rfl⟩) (fun heq => hM₁K.ne' ?_)
-                apply le_antisymm hM₁K.le
+                apply le_antisymm _ hM₁K.le
                 intro y hyK
                 have : e.symm y ∈ M₀ := by rw [heq]; change e (e.symm y) ∈ K; simpa using hyK
                 exact ⟨e.symm y, this, e.apply_symm_apply y⟩
@@ -980,7 +987,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
                   intro K hM₁K
                   have hlt : M₀ < K.comap e.toMonoidHom := by
                     refine lt_of_le_of_ne (fun x hx => hM₁K.le ⟨x, hx, rfl⟩) (fun heq => hM₁K.ne' ?_)
-                    apply le_antisymm hM₁K.le
+                    apply le_antisymm _ hM₁K.le
                     intro y hyK
                     have : e.symm y ∈ M₀ := by rw [heq]; change e (e.symm y) ∈ K; simpa using hyK
                     exact ⟨e.symm y, this, e.apply_symm_apply y⟩
@@ -996,7 +1003,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
       -- Descend `P` to solvable `G ⧸ F` → contradicts `solvable_isHS`!
       obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
       have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
-      exact solvable_isHS (G ⧸ F) ι P' hP'dist
+      exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
     · -- **Case 2: `p > r`!** Apply our 5-line Automorphism Lemma + `theoremA_case2_all_primes`!
       have hrp : r < p := lt_of_le_of_ne hr_le_p (Ne.symm hpr)
       have hpaut : ¬ p ∣ Nat.card (MulAut T) := hAut p hp hrp
@@ -1033,7 +1040,8 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
               positivity)
           have hS : 0 ≤ S_p p := Finset.sum_nonneg (fun _ _ => by positivity)
           have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-            have : (5 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp5; linarith
+            have : (5 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp5
+            linarith
           positivity
         have hdeltaR : (sunDefect (G ⧸ F) : ℝ) ≤ (sunDefect T : ℝ) := (Rat.cast_le (K := ℝ)).mpr hdelta_le
         have hbound : (sunDefect (G ⧸ F) : ℝ) * Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) ≤
@@ -1053,7 +1061,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
         rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, hcard] at hmul
         have hqpos : 0 < Fintype.card (G ⧸ F) := Fintype.card_pos
         nlinarith
-      exact ih (Fintype.card (G ⧸ F)) hlt (G ⧸ F) rfl hQF_uniq ι P' hP'dist
+      exact ih (Fintype.card (G ⧸ F)) hlt (G ⧸ F) rfl hQF_uniq ι h2 P' hP'dist
 
 /-- **100% Unconditional Breakthrough Theorem A at `r = 7` (`PSL₂(7)`):**
 Every finite group `G` whose unique nonabelian composition factor is `PSL2_7` — with ARBITRARY
@@ -1099,7 +1107,7 @@ theorem theoremA_A5_no_nonuniversal_ge_11 {G : Type*} [Group G] [Fintype G]
   by_contra hnot
   push Not at hnot
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
-    fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd
+    fun K hKn hKnd => by haveI := hKn; exact opPrimeSubgroup_no_pPrime_normal hp K hKnd
   have hcrit := nonSolvable_menon_criterion P hdist hp (by omega) hpmax hnot ∅
     (by simp) (by simp) (by
       intro Y hYlt hndvd
@@ -1131,7 +1139,8 @@ theorem theoremA_A5_no_nonuniversal_ge_11 {G : Type*} [Group G] [Fintype G]
         positivity)
     have hS : 0 ≤ S_p p := Finset.sum_nonneg (fun _ _ => by positivity)
     have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-      have : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11; linarith
+      have : (11 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp11
+      linarith
     positivity
   have hlt := menon_numeric_lt_seven_eighths hp hp11
   have h1 : (sunDefect (G ⧸ F) : ℝ) * (Pi_p p * (S_p p + 1 / ((p : ℝ) - 1))) ≤
@@ -1151,7 +1160,7 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
   classical
   haveI : IsSimpleGroup (alternatingGroup (Fin 5)) := alternatingGroup.isSimpleGroup (by rw [Nat.card_fin])
   have hA5_na : ¬ IsMulCommutative (alternatingGroup (Fin 5)) := alternatingGroup_five_nonabelian
-  suffices h : ∀ n : ℕ, ∀ (A : Type*) [Group A] [Fintype A],
+  suffices h : ∀ n : ℕ, ∀ (A : Type _) [Group A] [Fintype A],
       Fintype.card A = n → HasUniqueNonabelianCF A (alternatingGroup (Fin 5)) →
       (∀ (N : Subgroup A) [N.Normal],
         letI : Fintype (A ⧸ N) := Fintype.ofFinite _
@@ -1183,7 +1192,7 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
         have hlo : 8 ≤ p := by omega
         have hhi : p ≤ 10 := by omega
         interval_cases p <;> (revert hp; decide)
-      intro ι _ P hdist
+      intro ι _ h2 P hdist
       let F := opPrimeSubgroup A p
       letI : Fintype F := Fintype.ofFinite _
       letI : Fintype (A ⧸ F) := Fintype.ofFinite _
@@ -1218,7 +1227,7 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
         have hceq : Fintype.card (A ⧸ N') = Fintype.card ((A ⧸ F) ⧸ N) :=
           Fintype.card_congr eQ.symm.toEquiv
         exact hqle7 q hqp (hceq ▸ hqdvd)
-      exact ih (Fintype.card (A ⧸ F)) hlt (A ⧸ F) rfl hQF hQbase ι P' hP'dist
+      exact ih (Fintype.card (A ⧸ F)) hlt (A ⧸ F) rfl hQF hQbase ι h2 P' hP'dist
 
 end BreakthroughTheoremA
 
@@ -1239,9 +1248,9 @@ theorem theoremB_PSL2_7_homogeneous_powers (G : Type*) [Group G] [Fintype G]
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
   haveI : Group.IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs (by norm_num) h7_dvd hG
-  intro ι _ P hdist
+  intro ι _ h2 P hdist
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ 7 ∣ K.index → K = ⊤ :=
-    fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal (by norm_num) K hKn hKnd
+    fun K hKn hKnd => by haveI := hKn; exact opPrimeSubgroup_no_pPrime_normal (by norm_num) K hKnd
   have huniv : ∀ i : ι, F ≤ P.sub i := by
     apply nonSolvable_seven_universal P hdist hpmax (sunDefect_solvable (G := G ⧸ F))
     intro Y hYlt hndvd
@@ -1269,7 +1278,7 @@ theorem theoremB_PSL2_7_homogeneous_powers (G : Type*) [Group G] [Fintype G]
       · exact Or.inl (dvd_trans (hM₁idx ▸ h8) hM₀dvd)
   obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
   have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
-  exact solvable_isHS (G ⧸ F) ι P' hP'dist
+  exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
 
 /-- **Breakthrough Theorem B1 (Arbitrary-Fold Homogeneous Powers of `A_n`, `n ≥ 11`, ZERO CFSG!):**
 Let `n ≥ 11`, let `p` be the largest prime `≤ n`, and let `S` be a finite nonabelian simple group
@@ -1306,9 +1315,9 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
   haveI : Group.IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs hp hpS hG
-  intro ι _ P hdist
+  intro ι _ h2 P hdist
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
-    fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd
+    fun K hKn hKnd => by haveI := hKn; exact opPrimeSubgroup_no_pPrime_normal hp K hKnd
   let D_int : Finset ℕ := (Finset.Icc 1 (n - p)).image (fun k => Nat.choose n k)
   let D_all : Finset ℕ := D_int ∪ D_prim
   have hD_pos : ∀ m ∈ D_all, 0 < m := by
@@ -1354,7 +1363,7 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
           intro K hM₁K
           have hlt : M₀ < K.comap e.toMonoidHom := by
             refine lt_of_le_of_ne (fun x hx => hM₁K.le ⟨x, hx, rfl⟩) (fun heq => hM₁K.ne' ?_)
-            apply le_antisymm hM₁K.le
+            apply le_antisymm _ hM₁K.le
             intro y hyK
             have : e.symm y ∈ M₀ := by rw [heq]; change e (e.symm y) ∈ K; simpa using hyK
             exact ⟨e.symm y, this, e.apply_symm_apply y⟩
@@ -1389,7 +1398,7 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
     linarith
   obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
   have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
-  exact solvable_isHS (G ⧸ F) ι P' hP'dist
+  exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
 
 /-- **Breakthrough Theorem B2 (Arbitrary-Fold Homogeneous Powers of `PSL₂(q)`, ZERO CFSG!):**
 Let `p ≥ 11` be prime and `q ≥ p - 1` be a prime power (`q ≠ 10, 12, 14`), and let `S` be a finite
@@ -1422,9 +1431,9 @@ theorem theoremB2_PSL2q_homogeneous_powers {S : Type*} [Group S] [Fintype S]
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
   haveI : Group.IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs hp hpS hG
-  intro ι _ P hdist
+  intro ι _ h2 P hdist
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
-    fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd
+    fun K hKn hKnd => by haveI := hKn; exact opPrimeSubgroup_no_pPrime_normal hp K hKnd
   have huniv : ∀ i : ι, F ≤ P.sub i := by
     by_contra hnot
     push Not at hnot
@@ -1449,7 +1458,7 @@ theorem theoremB2_PSL2q_homogeneous_powers {S : Type*} [Group S] [Fintype S]
           intro K hM₁K
           have hlt : M₀ < K.comap e.toMonoidHom := by
             refine lt_of_le_of_ne (fun x hx => hM₁K.le ⟨x, hx, rfl⟩) (fun heq => hM₁K.ne' ?_)
-            apply le_antisymm hM₁K.le
+            apply le_antisymm _ hM₁K.le
             intro y hyK
             have : e.symm y ∈ M₀ := by rw [heq]; change e (e.symm y) ∈ K; simpa using hyK
             exact ⟨e.symm y, this, e.apply_symm_apply y⟩
@@ -1464,7 +1473,7 @@ theorem theoremB2_PSL2q_homogeneous_powers {S : Type*} [Group S] [Fintype S]
     linarith [theoremB2_all_q hp hp11 hqp hcase]
   obtain ⟨P', hP'idx⟩ := partition_descend_of_universal F P huniv
   have hP'dist : P'.DistinctIndices := fun i j hij => hdist (by rwa [hP'idx, hP'idx] at hij)
-  exact solvable_isHS (G ⧸ F) ι P' hP'dist
+  exact solvable_isHS (G ⧸ F) ι h2 P' hP'dist
 
 end BreakthroughTheoremB
 
