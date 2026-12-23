@@ -393,8 +393,7 @@ theorem no_distinct_partition_smooth_235_div_5_or_6 {G : Type*} [Group G] [Finty
       unfold setWeight
       have htsum : (∑' a : P → ℕ, if a ∈ Pow5 then vecWeight P a else 0) =
           ∑' k : ℕ, (1 / 5 : ℝ) * ((1 / 5 : ℝ) ^ k) := by
-        symm
-        refine tsum_eq_tsum_of_ne_zero_bij (fun k _ => emb k.1) ?_ ?_ ?_
+        refine tsum_eq_tsum_of_ne_zero_bij (fun k => emb k.1) ?_ ?_ ?_
         · intro ⟨k₁, _⟩ ⟨k₂, _⟩ heq
           have h5 := congrFun heq ⟨5, by decide⟩
           simp only [emb, ↓reduceIte] at h5
@@ -467,18 +466,15 @@ no proper subgroup `H < G` can satisfy `H ⊔ Z = ⊤`! -/
 theorem quasisimple_central_mul_eq_top {G : Type*} [Group G]
     (hperf : commutator G = ⊤) {Z : Subgroup G} (hZ : Z ≤ Subgroup.center G)
     {H : Subgroup G} (hHZ : H ⊔ Z = ⊤) : H = ⊤ := by
+  have hZnorm : Z.Normal := ⟨fun z hz g => by
+    have hc := Subgroup.mem_center_iff.mp (hZ hz) g
+    have : g * z * g⁻¹ = z := by rw [← hc]; group
+    rwa [this]⟩
   have hmul : ∀ g : G, ∃ h ∈ H, ∃ z ∈ Z, g = h * z := by
     intro g
-    have hg : g ∈ H ⊔ Z := hHZ.symm ▸ Subgroup.mem_top g
-    refine Subgroup.sup_induct (p := fun x => ∃ h ∈ H, ∃ z ∈ Z, x = h * z)
-      (fun h hh => ⟨h, hh, 1, Z.one_mem, (mul_one h).symm⟩)
-      (fun z hz => ⟨1, H.one_mem, z, hz, (one_mul z).symm⟩)
-      (fun _ _ ⟨h₁, hh₁, z₁, hz₁, rfl⟩ ⟨h₂, hh₂, z₂, hz₂, rfl⟩ => by
-        have hc : h₂ * z₁ = z₁ * h₂ := Subgroup.mem_center_iff.mp (hZ hz₁) h₂
-        exact ⟨h₁ * h₂, H.mul_mem hh₁ hh₂, z₁ * z₂, Z.mul_mem hz₁ hz₂, by
-          calc h₁ * z₁ * (h₂ * z₂) = h₁ * (z₁ * h₂) * z₂ := by group
-            _ = h₁ * (h₂ * z₁) * z₂ := by rw [← hc]
-            _ = h₁ * h₂ * (z₁ * z₂) := by group⟩) hg
+    have hg : g ∈ Z ⊔ H := by rw [sup_comm, hHZ]; trivial
+    rcases mem_sup_of_normal hZnorm hg with ⟨z, hz, h, hh, rfl⟩
+    exact ⟨h, hh, z, hz, Subgroup.mem_center_iff.mp (hZ hz) h⟩
   rw [eq_top_iff, ← hperf, Subgroup.commutator_le]
   intro x _ y _
   rcases hmul x with ⟨h₁, hh₁, z₁, hz₁, rfl⟩
@@ -1350,7 +1346,10 @@ theorem isSimpleGroup_PSL2_7 : IsSimpleGroup PSL2_7 := by
     -- Lift `N` to a normal subgroup `Ñ` of `SL2_7` strictly containing `center SL2_7 = {±1}`!
     let π := QuotientGroup.mk' (Subgroup.center SL2_7)
     let Ntilde : Subgroup SL2_7 := N.comap π
-    haveI hNt_norm : Ntilde.Normal := Subgroup.comap_normal π N
+    haveI hNt_norm : Ntilde.Normal := ⟨fun a ha g => by
+      change π (g * a * g⁻¹) ∈ N
+      rw [map_mul, map_mul, map_inv]
+      exact hNn.conj_mem (π a) ha (π g)⟩
     have hneg1 : (-1 : SL2_7) ∈ Ntilde := by
       change π (-1) ∈ N
       rw [(QuotientGroup.eq_one_iff (-1)).mpr ((center_SL2_7_iff (-1)).mpr (Or.inr rfl))]
@@ -1601,7 +1600,7 @@ lemma PSL2_7_nonabelian : ¬ IsMulCommutative PSL2_7 := by
   have hcomm := hc.is_comm.comm (QuotientGroup.mk T : PSL2_7) (QuotientGroup.mk U : PSL2_7)
   change QuotientGroup.mk (T * U) = QuotientGroup.mk (U * T) at hcomm
   have hmem : (T * U)⁻¹ * (U * T) ∈ Subgroup.center SL2_7 :=
-    QuotientGroup.leftRel_apply.mp (Quotient.exact' hcomm)
+    QuotientGroup.eq.mp hcomm
   rw [center_SL2_7_iff] at hmem
   have hTU : T * U = mkSL27 2 1 1 1 (by decide) := sl27_ext (by decide) (by decide) (by decide) (by decide)
   have hUT : U * T = mkSL27 1 1 1 2 (by decide) := sl27_ext (by decide) (by decide) (by decide) (by decide)

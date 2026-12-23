@@ -338,8 +338,8 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     have hRFMF : RF ≤ MF := fun x hx => hRM hx
     let Rbar : Subgroup (F ⧸ R') := RF.map π
     let Mbar : Subgroup (F ⧸ R') := MF.map π
-    haveI : Rbar.Normal := Subgroup.map_normal RF π (QuotientGroup.mk'_surjective R')
-    haveI : Mbar.Normal := Subgroup.map_normal MF π (QuotientGroup.mk'_surjective R')
+    haveI : Rbar.Normal := map_normal_of_surj π (QuotientGroup.mk'_surjective R') RF inferInstance
+    haveI : Mbar.Normal := map_normal_of_surj π (QuotientGroup.mk'_surjective R') MF inferInstance
     have hRMbar : Rbar ≤ Mbar := Subgroup.map_mono hRFMF
     -- `Rbar` is solvable (homomorphic image of `RF ≤ R`)
     have hRbar_solv : Group.IsSolvable Rbar := by
@@ -601,14 +601,14 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     have hndvd : ¬ p ∣ Fintype.card (G ⧸ F) := by
       have hcop := opPrimeSubgroup_index_coprime (G := G) hp
       rw [Subgroup.index_eq_card, Nat.card_eq_fintype_card] at hcop
-      exact (hp.coprime_iff_not_dvd).mp hcop.symm
+      exact hcop
     -- Push `R ≤ M` to `G ⧸ F`: `M̄ / R̄` is a quotient of `T` of order dividing `|G ⧸ F|` (coprime to `p`),
     -- so `M̄ / R̄ = ⊥` (as `T` is simple and `p ∣ |T|`!), hence `M̄ = R̄` is solvable and `(G/F)/M̄` is solvable!
     let π := QuotientGroup.mk' F
     let Rbar : Subgroup (G ⧸ F) := R.map π
     let Mbar : Subgroup (G ⧸ F) := M.map π
-    haveI : Rbar.Normal := Subgroup.map_normal R π (QuotientGroup.mk'_surjective F)
-    haveI : Mbar.Normal := Subgroup.map_normal M π (QuotientGroup.mk'_surjective F)
+    haveI : Rbar.Normal := map_normal_of_surj π (QuotientGroup.mk'_surjective F) R hRn
+    haveI : Mbar.Normal := map_normal_of_surj π (QuotientGroup.mk'_surjective F) M hMn
     have hRbar_solv : Group.IsSolvable Rbar :=
       solvable_of_surjective (f := π.subgroupMap R) (by rintro ⟨y, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩)
     have hQMbar_solv : Group.IsSolvable ((G ⧸ F) ⧸ Mbar) := by
