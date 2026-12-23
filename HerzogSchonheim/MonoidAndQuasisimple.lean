@@ -1321,7 +1321,7 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
           constructor
           · intro hk2
             have hy_eq : y = Equiv.swap p1 p2 * Equiv.swap p2 p4 * Equiv.swap p4 p3 := by
-              ext u
+              apply Equiv.ext; intro u
               rcases hcase_elem u with rfl | rfl | rfl | rfl | rfl | rfl
               · rw [hy_i₀]; simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne, hi1, hi2, hi3, hi4]
               · change y p0 = _; rw [hyp0]; simp only [Equiv.Perm.mul_apply]
@@ -1343,7 +1343,7 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
             exact absurd hy_sign (by decide)
           · intro hk3
             have hy_eq : y = Equiv.swap p1 p3 * Equiv.swap p3 p4 * Equiv.swap p4 p2 := by
-              ext u
+              apply Equiv.ext; intro u
               rcases hcase_elem u with rfl | rfl | rfl | rfl | rfl | rfl
               · rw [hy_i₀]; simp [Equiv.Perm.mul_apply, Equiv.swap_apply_of_ne_of_ne, hi1, hi2, hi3, hi4]
               · change y p0 = _; rw [hyp0]; simp only [Equiv.Perm.mul_apply]
@@ -1406,20 +1406,24 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
           intro t; induction t with
           | zero => simpa using hd_i₁
           | succ t iht =>
-            rw [pow_succ', Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, hd_comm,
-              Equiv.Perm.mul_apply, iht]
+            calc d ((g.1 ^ (t + 1)) i₁)
+                = (d * g.1) ((g.1 ^ t) i₁) := by rw [pow_succ', Equiv.Perm.mul_apply, Equiv.Perm.mul_apply]
+              _ = (g.1 * d) ((g.1 ^ t) i₁) := by rw [hd_comm]
+              _ = g.1 (d ((g.1 ^ t) i₁)) := rfl
+              _ = g.1 ((g.1 ^ t) i₁) := by rw [iht]
+              _ = (g.1 ^ (t + 1)) i₁ := by rw [pow_succ', Equiv.Perm.mul_apply]
         have hd_eq1 : d = 1 := by
-          ext u
+          apply Equiv.ext; intro u
           by_cases hu : u ∈ Orb
-          · rcases Finset.mem_image.mp hu with ⟨a, _, rfl⟩; exact hd_orb a.1
+          · rcases Finset.mem_image.mp hu with ⟨a, _, rfl⟩
+            exact hd_orb a.1
           · have hu0 : u = i₀ := Finset.mem_singleton.mp (hi₀eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hu⟩)
-            subst hu0
-            -- `d i₀ ∉ Orb` (since `d` permutes `Orb`!)
+            rw [hu0, Equiv.Perm.one_apply]
             have hdi₀ : d i₀ ∉ Orb := by
               intro hmem
               rcases Finset.mem_image.mp hmem with ⟨a, _, ha⟩
               have heqa := d.injective (ha.symm.trans (hd_orb a.1).symm)
-              exact hu (heqa ▸ Finset.mem_image_of_mem _ (Finset.mem_univ a))
+              exact hu (hu0 ▸ heqa ▸ Finset.mem_image_of_mem _ (Finset.mem_univ a))
             exact Finset.mem_singleton.mp (hi₀eq ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hdi₀⟩)
         apply Subtype.ext
         exact inv_mul_eq_one.mp hd_eq1
@@ -1577,6 +1581,11 @@ lemma sl27_mul_11 (A B : SL2_7) : (A * B).1 1 1 = A.1 1 0 * B.1 0 1 + A.1 1 1 * 
 @[simp] lemma sl27_neg_one_10 : (-1 : SL2_7).1 1 0 = 0 := by decide
 @[simp] lemma sl27_neg_one_11 : (-1 : SL2_7).1 1 1 = -1 := by decide
 
+lemma sl27_neg_one_mul_trace (A : SL2_7) :
+    ((-1 : SL2_7) * A).1 0 0 + ((-1 : SL2_7) * A).1 1 1 = -(A.1 0 0 + A.1 1 1) := by
+  simp only [sl27_mul_00, sl27_mul_11, sl27_neg_one_00, sl27_neg_one_01, sl27_neg_one_10, sl27_neg_one_11]
+  ring
+
 lemma sl27_ext {A B : SL2_7} (h00 : A.1 0 0 = B.1 0 0) (h01 : A.1 0 1 = B.1 0 1)
     (h10 : A.1 1 0 = B.1 1 0) (h11 : A.1 1 1 = B.1 1 1) : A = B := by
   apply Subtype.ext; ext i j
@@ -1605,7 +1614,8 @@ lemma card_SL2_7 : Fintype.card SL2_7 = 336 := by
       have hdetB := sl27_det B
       by_cases ha0 : A.1 0 0 ≠ 0
       · have hb0 : B.1 0 0 ≠ 0 := ha ▸ ha0
-        simp only [f, ha0, hb0, ↓reduceIte] at ht
+        dsimp only [f] at ht
+        rw [if_pos ha0, if_pos hb0] at ht
         have hd : A.1 1 1 = B.1 1 1 := by
           apply mul_left_cancel₀ ha0
           rw [ha, ht, hc] at hdetA
@@ -1614,7 +1624,8 @@ lemma card_SL2_7 : Fintype.card SL2_7 = 336 := by
         exact sl27_ext ha ht hc hd
       · push_neg at ha0
         have hb0 : B.1 0 0 = 0 := ha.symm.trans ha0
-        simp only [f, ha0, hb0, ne_eq, not_true_eq_false, ↓reduceIte] at ht
+        dsimp only [f] at ht
+        rw [if_neg (not_not.mpr ha0), if_neg (not_not.mpr hb0)] at ht
         have hc0 : A.1 1 0 ≠ 0 := fun h => by
           rw [ha0, h, zero_mul, mul_zero, sub_self] at hdetA; exact absurd hdetA (by decide)
         have hb : A.1 0 1 = B.1 0 1 := by
@@ -1733,7 +1744,7 @@ lemma sl27_closure_T_U :
         mkSL27 1 u 0 1 (by simp) * mkSL27 0 (-1) 1 0 (by decide) =
         mkSL27 u 0 0 u⁻¹ (by simp [mul_inv_cancel₀ hu]) := by
       exact sl27_ext
-        (by simp [sl27_mul_00, sl27_mul_01, sl27_mul_10, sl27_mul_11, mul_inv_cancel₀ hu]; ring)
+        (by simp [sl27_mul_00, sl27_mul_01, sl27_mul_10, sl27_mul_11, mul_inv_cancel₀ hu])
         (by simp [sl27_mul_00, sl27_mul_01, sl27_mul_10, sl27_mul_11, mul_inv_cancel₀ hu])
         (by simp [sl27_mul_00, sl27_mul_01, sl27_mul_10, sl27_mul_11, mul_inv_cancel₀ hu, inv_mul_cancel₀ hu])
         (by simp [sl27_mul_00, sl27_mul_01, sl27_mul_10, sl27_mul_11, mul_inv_cancel₀ hu])
@@ -1828,6 +1839,65 @@ private lemma sl27_sq_center_trace_zero (M : SL2_7)
       rwa [smul_smul, inv_mul_cancel₀ htr_ne, one_smul, smul_zero] at this
     have hdet := sl27_det M
     rw [hM0] at hdet; simp at hdet
+
+/-- Helper: If `M ∈ SL(2, 7)` satisfies `M ^ 7 ∈ center SL2_7` and `M ∉ center SL2_7`, then `tr(M) ∈ {2, 5}`. -/
+private lemma sl27_pow7_center_trace (M : SL2_7)
+    (hM7 : M ^ 7 ∈ Subgroup.center SL2_7) (hMnot : M ∉ Subgroup.center SL2_7) :
+    M.1 0 0 + M.1 1 1 = 2 ∨ M.1 0 0 + M.1 1 1 = 5 := by
+  have hCH := sl27_cayley_hamilton M
+  set t := M.1 0 0 + M.1 1 1
+  have hM7_lin : (M ^ 7).1 = (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1) • M.1 +
+      (-t ^ 5 + 4 * t ^ 3 - 3 * t) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
+    have hstep : ∀ (a b : ZMod 7), (a • M.1 + b • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) * M.1 =
+        (a * t + b) • M.1 + (-a) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
+      intro a b; rw [add_mul, smul_mul_assoc, smul_mul_assoc, one_mul, hCH]; ext i j; simp; ring
+    have h1 : (M ^ 1).1 = (1 : ZMod 7) • M.1 + (0 : ZMod 7) • 1 := by simp
+    have h2 : (M ^ 2).1 = t • M.1 + (-1 : ZMod 7) • 1 := by
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h1, hstep]; simp
+    have h3 : (M ^ 3).1 = (t ^ 2 - 1) • M.1 + (-t) • 1 := by
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h2, hstep]; congr 1
+      · congr 1; ring
+      · congr 1
+    have h4 : (M ^ 4).1 = (t ^ 3 - 2 * t) • M.1 + (-(t ^ 2 - 1)) • 1 := by
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h3, hstep]; congr 1
+      · congr 1; ring
+      · congr 1
+    have h5 : (M ^ 5).1 = (t ^ 4 - 3 * t ^ 2 + 1) • M.1 + (-(t ^ 3 - 2 * t)) • 1 := by
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h4, hstep]; congr 1
+      · congr 1; ring
+      · congr 1
+    have h6 : (M ^ 6).1 = (t ^ 5 - 4 * t ^ 3 + 3 * t) • M.1 + (-(t ^ 4 - 3 * t ^ 2 + 1)) • 1 := by
+      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h5, hstep]; congr 1
+      · congr 1; ring
+      · congr 1
+    rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h6, hstep]; congr 1
+    · congr 1; ring
+    · congr 1; ring
+  have hc1_zero : t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1 = 0 := by
+    by_contra hne0
+    have hnot_scal : ∀ c : ZMod 7, M.1 ≠ c • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
+      intro c hsc; apply hMnot; rw [center_SL2_7_iff]
+      have hdet := sl27_det M
+      rw [hsc] at hdet; simp at hdet
+      rcases (by revert hdet; generalize c = u; revert u; decide : c = 1 ∨ c = -1) with rfl | rfl
+      · exact Or.inl (Subtype.ext (by simpa using hsc))
+      · exact Or.inr (Subtype.ext (by simpa using hsc))
+    rcases (center_SL2_7_iff (M ^ 7)).mp hM7 with h1 | hm1
+    · have heq := congrArg Subtype.val h1; rw [hM7_lin] at heq
+      apply hnot_scal ((t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ * (1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)))
+      have h2 : (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1) • M.1 =
+          (1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
+        ext i j; have h := congrFun (congrFun heq i) j; simp at h ⊢; linear_combination h
+      have := congrArg (fun X => (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ • X) h2
+      rwa [smul_smul, inv_mul_cancel₀ hne0, one_smul, smul_smul] at this
+    · have heq := congrArg Subtype.val hm1; rw [hM7_lin] at heq
+      apply hnot_scal ((t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ * (-1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)))
+      have h2 : (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1) • M.1 =
+          (-1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
+        ext i j; have h := congrFun (congrFun heq i) j; simp at h ⊢; linear_combination h
+      have := congrArg (fun X => (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ • X) h2
+      rwa [smul_smul, inv_mul_cancel₀ hne0, one_smul, smul_smul] at this
+  revert hc1_zero; generalize t = u; revert u; decide
 
 /-- Helper: Every `A ∈ SL(2, 7)` with `tr(A) = 0` is conjugate in `SL(2, 7)` to `S = [[0, -1], [1, 0]]`. -/
 private lemma sl27_tr0_conj_S (A : SL2_7) (htr : A.1 0 0 + A.1 1 1 = 0) :
@@ -2087,10 +2157,7 @@ theorem isSimpleGroup_PSL2_7 : IsSimpleGroup PSL2_7 := by
     · -- `tr(A) = 5 = -2` -> `tr(-A) = 2` and `-A ≠ 1`!
       have hnegA : (-1) * A ∈ Ntilde := Ntilde.mul_mem hneg1 hA_in
       have htr_neg : ((-1 : SL2_7) * A).1 0 0 + ((-1 : SL2_7) * A).1 1 1 = 2 := by
-        simp only [sl27_mul_00, sl27_mul_11, sl27_neg_one_00, sl27_neg_one_01, sl27_neg_one_10,
-          sl27_neg_one_11, neg_mul, one_mul, zero_mul, add_zero, zero_add]
-        have : -(5 : ZMod 7) = 2 := by decide
-        linear_combination -h5 + this
+        rw [sl27_neg_one_mul_trace, h5]; decide
       have hne1 : (-1 : SL2_7) * A ≠ 1 := by
         intro h; apply hAne.2
         calc A = (-1 : SL2_7) * ((-1 : SL2_7) * A) := by
@@ -2100,10 +2167,7 @@ theorem isSimpleGroup_PSL2_7 : IsSimpleGroup PSL2_7 := by
     · -- `tr(A) = 6 = -1` -> `tr(-A) = 1`!
       have hnegA : (-1) * A ∈ Ntilde := Ntilde.mul_mem hneg1 hA_in
       have htr_neg : ((-1 : SL2_7) * A).1 0 0 + ((-1 : SL2_7) * A).1 1 1 = 1 := by
-        simp only [sl27_mul_00, sl27_mul_11, sl27_neg_one_00, sl27_neg_one_01, sl27_neg_one_10,
-          sl27_neg_one_11, neg_mul, one_mul, zero_mul, add_zero, zero_add]
-        have : -(6 : ZMod 7) = 1 := by decide
-        linear_combination -h6 + this
+        rw [sl27_neg_one_mul_trace, h6]; decide
       exact htr1_implies_T ((-1) * A) hnegA htr_neg
 
 lemma PSL2_7_nonabelian : ¬ IsMulCommutative PSL2_7 := by
@@ -2205,8 +2269,8 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
       QuotientGroup.eq_one_iff
     have hX₀_sq : X₀ * X₀ ∈ Subgroup.center SL2_7 ∧ X₀ ∉ Subgroup.center SL2_7 := by
       refine ⟨(hπ_one (X₀ * X₀)).mp (by
-        rw [map_mul, hX₀]; change x₀.1 ^ 2 = 1
-        have h1 : x₀ ^ 2 = 1 := hx₀ord ▸ pow_orderOf_eq_one x₀
+        rw [map_mul, hX₀, ← pow_two]
+        have h1 : x₀ ^ 2 = 1 := by rw [← hx₀ord]; exact pow_orderOf_eq_one x₀
         exact congrArg Subtype.val h1), ?_⟩
       intro hmem
       have h1 : x₀.1 = 1 := hX₀ ▸ (hπ_one X₀).mpr hmem
@@ -2218,7 +2282,7 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
     have hA₀_7 : A₀ ^ 7 ∈ Subgroup.center SL2_7 ∧ A₀ ∉ Subgroup.center SL2_7 := by
       refine ⟨(hπ_one (A₀ ^ 7)).mp (by
         rw [map_pow, hA₀]
-        have h1 : y₀ ^ 7 = 1 := hy₀ord ▸ pow_orderOf_eq_one y₀
+        have h1 : y₀ ^ 7 = 1 := by rw [← hy₀ord]; exact pow_orderOf_eq_one y₀
         exact congrArg (fun z : P₇.toSubgroup => z.1.1) h1), ?_⟩
       intro hmem
       have h1 : y₀.1.1 = 1 := hA₀ ▸ (hπ_one A₀).mpr hmem
@@ -2248,96 +2312,8 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
     -- Pure `ZMod 7` algebra check: NO pair `(A₀, X₀)` in `SL2_7` can satisfy `tr(X₀) = 0`, `A₀ ∉ {±1}`,
     -- `A₀^7 ∈ {±1}`, and `X₀ * A₀ * X₀⁻¹ ∈ {A₀^m, -A₀^m}` (because `tr(A₀) = ±2`, `X₀` fixes the unique eigenspace
     -- of `A₀`, hence `X₀` has an eigenvalue in `ZMod 7`, contradicting `X₀^2 = -I` since `-1` is a non-square mod 7!!)!
-    have htr_A : A₀.1 0 0 + A₀.1 1 1 = 2 ∨ A₀.1 0 0 + A₀.1 1 1 = 5 := by
-      -- For any `A ∈ SL(2, 7)` with `tr(A) ∉ {2, 5}`, `A` has order dividing `2, 3, 4, 6, 8` (never `7` or `14`)!
-      -- Check: `tr = 0 -> A^2 = -I -> A^7 = ±A ∉ {±I}`; `tr = ±1 -> A^3 = ∓I -> A^7 = ±A ∉ {±I}`; `tr = ±3 -> A^4 = -I -> A^7 = ∓A⁻¹ ∉ {±I}`!
-      by_contra hnot
-      push_neg at hnot
-      have htr_all : A₀.1 0 0 + A₀.1 1 1 = 0 ∨ A₀.1 0 0 + A₀.1 1 1 = 1 ∨ A₀.1 0 0 + A₀.1 1 1 = 3 ∨
-          A₀.1 0 0 + A₀.1 1 1 = 4 ∨ A₀.1 0 0 + A₀.1 1 1 = 6 := by
-        have h1 := hnot.1; have h2 := hnot.2
-        generalize A₀.1 0 0 + A₀.1 1 1 = t at h1 h2 ⊢; revert t h1 h2; decide
-      -- By Cayley–Hamilton `A^2 = tr(A) * A - I`, compute `A^6` or `A^8` in each case!
-      have hCH : ∀ M : SL2_7, M.1 * M.1 = (M.1 0 0 + M.1 1 1) • M.1 - (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) :=
-        sl27_cayley_hamilton
-      -- If `A₀^2 = -I` (`tr=0`): `A₀^7 = (A₀^2)^3 * A₀ = -A₀ ∉ center`!
-      -- If `A₀^3 = -I` (`tr=1`): `A₀^7 = (A₀^3)^2 * A₀ = A₀ ∉ center`!
-      -- If `A₀^3 = I` (`tr=6`): `A₀^7 = A₀ ∉ center`!
-      -- If `A₀^4 = -I` (`tr=3,4`): `A₀^8 = I`, so `A₀ = A₀^8 * A₀⁻¹ = (A₀^7) * A₀ * ...`, wait `A₀^8 = 1` and `A₀^7 = ±1` -> `A₀ = ±1`!
-      have hcenter_contra : ∀ k : ℕ, (k = 2 ∨ k = 3 ∨ k = 4) → (A₀ ^ k = 1 ∨ A₀ ^ k = -1) → False := by
-        intro k hk hpowk
-        have hA14 : A₀ ^ 14 = 1 := by
-          rcases (center_SL2_7_iff (A₀ ^ 7)).mp hA₀_7.1 with h1 | hm1
-          · rw [show 14 = 7 * 2 by norm_num, pow_mul, h1, one_pow]
-          · rw [show 14 = 7 * 2 by norm_num, pow_mul, hm1]; exact sl27_ext (by decide) (by decide) (by decide) (by decide)
-        have hA2k : A₀ ^ (2 * k) = 1 := by
-          rw [mul_comm, pow_mul]
-          rcases hpowk with h1 | hm1
-          · rw [h1, one_pow]
-          · rw [hm1]; exact sl27_ext (by decide) (by decide) (by decide) (by decide)
-        -- `A₀ ^ 7 = ±1` AND `A₀ ^ (2k) = 1` with `k ∈ {2, 3, 4}` -> `A₀ ∈ {±1}`!
-        rcases (center_SL2_7_iff (A₀ ^ 7)).mp hA₀_7.1 with h71 | h7m1 <;>
-        rcases hk with rfl | rfl | rfl
-        · -- `A₀^4 = 1, A₀^7 = 1` -> `A₀ = (A₀^4)^2 * (A₀^7)⁻¹ = 1`!
-          have : A₀ = 1 := by
-            calc A₀ = A₀ ^ 8 * (A₀ ^ 7)⁻¹ := by group
-              _ = (A₀ ^ 4) ^ 2 * 1⁻¹ := by rw [← pow_mul, h71]
-              _ = 1 := by rw [hA2k]; simp
-          exact hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inl this))
-        · have : A₀ = 1 := by
-            calc A₀ = A₀ ^ 7 * (A₀ ^ 6)⁻¹ := by group
-              _ = 1 := by rw [h71, hA2k]; simp
-          exact hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inl this))
-        · have : A₀ = 1 := by
-            calc A₀ = A₀ ^ 8 * (A₀ ^ 7)⁻¹ := by group
-              _ = 1 := by rw [hA2k, h71]; simp
-          exact hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inl this))
-        · have : A₀ = -1 := by
-            calc A₀ = A₀ ^ 8 * (A₀ ^ 7)⁻¹ := by group
-              _ = (A₀ ^ 4) ^ 2 * (-1)⁻¹ := by rw [← pow_mul, h7m1]
-              _ = -1 := by rw [hA2k]; exact sl27_ext (by decide) (by decide) (by decide) (by decide)
-          exact hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inr this))
-        · have : A₀ = -1 := by
-            calc A₀ = A₀ ^ 7 * (A₀ ^ 6)⁻¹ := by group
-              _ = -1 := by rw [h7m1, hA2k]; simp
-          exact hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inr this))
-        · have : A₀ = -1 := by
-            calc A₀ = A₀ ^ 8 * (A₀ ^ 7)⁻¹ := by group
-              _ = (-1)⁻¹ := by rw [hA2k, h7m1]; simp
-              _ = -1 := by exact sl27_ext (by decide) (by decide) (by decide) (by decide)
-          exact hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inr this))
-      have hM2 := hCH A₀
-      rcases htr_all with h0 | h1 | h3 | h4 | h6
-      · apply hcenter_contra 2 (Or.inl rfl) (Or.inr (Subtype.ext ?_))
-        rw [h0, zero_smul, zero_sub] at hM2; simpa [pow_two] using hM2
-      · apply hcenter_contra 3 (Or.inr (Or.inl rfl)) (Or.inr (Subtype.ext ?_))
-        rw [h1, one_smul] at hM2
-        have hM3 : A₀.1 * A₀.1 * A₀.1 = -(1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-          rw [hM2, sub_mul, one_mul, hM2]; abel
-        simpa [pow_succ, pow_two] using hM3
-      · apply hcenter_contra 4 (Or.inr (Or.inr rfl)) (Or.inr (Subtype.ext ?_))
-        rw [h3] at hM2
-        have hM4 : (A₀.1 * A₀.1) * (A₀.1 * A₀.1) = -(1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-          rw [hM2]; simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, hM2]
-          ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring_nf <;>
-            (have h9 : (9 : ZMod 7) = 2 := by decide; have h6 : (6 : ZMod 7) = -1 := by decide;
-             have h8 : (8 : ZMod 7) = 1 := by decide;
-             revert h9 h6 h8; generalize A₀.1 i j = v; revert v; decide)
-        simpa [show (4 : ℕ) = 2 + 2 by norm_num, pow_add, pow_two] using hM4
-      · apply hcenter_contra 4 (Or.inr (Or.inr rfl)) (Or.inr (Subtype.ext ?_))
-        rw [h4] at hM2
-        have hM4 : (A₀.1 * A₀.1) * (A₀.1 * A₀.1) = -(1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-          rw [hM2]; simp only [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, hM2]
-          ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring_nf <;>
-            (generalize A₀.1 i j = v; revert v; decide)
-        simpa [show (4 : ℕ) = 2 + 2 by norm_num, pow_add, pow_two] using hM4
-      · apply hcenter_contra 3 (Or.inr (Or.inl rfl)) (Or.inl (Subtype.ext ?_))
-        rw [h6] at hM2
-        have hM3 : A₀.1 * A₀.1 * A₀.1 = (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-          rw [hM2, sub_mul, smul_mul_assoc, one_mul, hM2]
-          ext i j; fin_cases i <;> fin_cases j <;> simp <;>
-            (generalize A₀.1 i j = v; revert v; decide)
-        simpa [pow_succ, pow_two] using hM3
+    have htr_A : A₀.1 0 0 + A₀.1 1 1 = 2 ∨ A₀.1 0 0 + A₀.1 1 1 = 5 :=
+      sl27_pow7_center_trace A₀ hA₀_7.1 hA₀_7.2
     -- Now `tr(A₀) ∈ {2, 5}`: let `A = if tr(A₀) = 2 then A₀ else (-1) * A₀`, so `tr(A) = 2`, `A ≠ 1`,
     -- and `(A - I)^2 = 0`! Moreover `X₀ * A * X₀⁻¹ = ± A^m`, so `X₀` preserves `ker(A - I)` (1D subspace!),
     -- hence `X₀` has an eigenvalue `λ ∈ ZMod 7` with `λ^2 = -1`, IMPOSSIBLE mod 7!!
@@ -2346,10 +2322,7 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
       simp only [A]; split_ifs with h2
       · exact h2
       · have h5 : A₀.1 0 0 + A₀.1 1 1 = 5 := htr_A.resolve_left h2
-        simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two]
-        change (-A₀.1 0 0) + (-A₀.1 1 1) = 2
-        have : -(5 : ZMod 7) = 2 := by decide
-        linear_combination -h5 + this
+        rw [sl27_neg_one_mul_trace, h5]; decide
     have hAne1 : A ≠ 1 := by
       simp only [A]; split_ifs with h2
       · exact fun h => hA₀_7.2 ((center_SL2_7_iff A₀).mpr (Or.inl h))
@@ -2358,11 +2331,11 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
               rw [← mul_assoc, show (-1 : SL2_7) * (-1 : SL2_7) = 1 from sl27_ext (by decide) (by decide) (by decide) (by decide), one_mul]
           _ = -1 := by rw [h, mul_one]
     have hXAX_mem : (X₀ * A * X₀⁻¹)⁻¹ * (A ^ m) ∈ Subgroup.center SL2_7 := by
-      rw [← QuotientGroup.eq_one_iff, map_mul, map_inv, map_mul, map_mul, map_inv, map_pow]
+      rw [← hπ_one, map_mul, map_inv, map_mul, map_mul, map_inv, map_pow]
       have hA_mk : QuotientGroup.mk' (Subgroup.center SL2_7) A = QuotientGroup.mk' (Subgroup.center SL2_7) A₀ := by
         simp only [A]; split_ifs with h2
         · rfl
-        · rw [map_mul, (QuotientGroup.eq_one_iff (-1)).mpr ((center_SL2_7_iff (-1)).mpr (Or.inr rfl)), one_mul]
+        · rw [map_mul, (hπ_one (-1)).mpr ((center_SL2_7_iff (-1)).mpr (Or.inr rfl)), one_mul]
       rw [hA_mk]
       have h1 : QuotientGroup.mk' (Subgroup.center SL2_7) (X₀ * A₀ * X₀⁻¹) =
           QuotientGroup.mk' (Subgroup.center SL2_7) (A₀ ^ m) := hpowm
@@ -2370,9 +2343,8 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
       rw [h1, inv_mul_cancel]
     -- `A^m` has trace `2` (since `(A - I)^2 = 0` -> `A^m = I + m*(A - I)`!)
     have hN_sq : (A.1 - 1) * (A.1 - 1) = 0 := by
-      have hdet := sl27_det A
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [Matrix.mul_apply, Fin.sum_univ_two] <;> linear_combination (A.1 i j - 1) * hAtr - hdet
+      rw [sub_mul, mul_sub, mul_one, one_mul, sl27_cayley_hamilton A, hAtr]
+      ext i j; fin_cases i <;> fin_cases j <;> simp <;> ring
     have hAm_eq : (A ^ m).1 = 1 + (m : ZMod 7) • (A.1 - 1) := by
       induction m with
       | zero => simp
@@ -2387,7 +2359,7 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
               rw [hN_sq, smul_zero, add_zero, Nat.cast_add, Nat.cast_one, add_smul, one_smul]; abel
     have hXAX_eq : X₀ * A * X₀⁻¹ = A ^ m := by
       rcases (center_SL2_7_iff _).mp hXAX_mem with h1 | hm1
-      · exact (inv_mul_eq_one.mp h1).symm
+      · exact inv_mul_eq_one.mp h1
       · exfalso
         have hneg : X₀ * A * X₀⁻¹ = (-1 : SL2_7) * (A ^ m) := by
           calc X₀ * A * X₀⁻¹ = (X₀ * A * X₀⁻¹) * (((X₀ * A * X₀⁻¹)⁻¹ * A ^ m) * (-1)) := by
@@ -2403,16 +2375,14 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
           calc (X₀ * A * X₀⁻¹).1 0 0 + (X₀ * A * X₀⁻¹).1 1 1
               = (X₀.1 * A.1 * X₀⁻¹.1) 0 0 + (X₀.1 * A.1 * X₀⁻¹.1) 1 1 := rfl
             _ = (X₀⁻¹.1 * X₀.1 * A.1) 0 0 + (X₀⁻¹.1 * X₀.1 * A.1) 1 1 := by
-                simpa [Matrix.mul_assoc] using h1.symm
+                simpa [Matrix.mul_assoc] using h1
             _ = A.1 0 0 + A.1 1 1 := by rw [hinv, one_mul]
             _ = 2 := hAtr
         have htr_negAm : ((-1 : SL2_7) * A ^ m).1 0 0 + ((-1 : SL2_7) * A ^ m).1 1 1 = 5 := by
           have htrAm : (A ^ m).1 0 0 + (A ^ m).1 1 1 = 2 := by
             rw [hAm_eq]; simp only [Matrix.add_apply, Matrix.one_apply_eq, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
             linear_combination (m : ZMod 7) * hAtr
-          change -((A ^ m).1 0 0) + -((A ^ m).1 1 1) = 5
-          have : -(2 : ZMod 7) = 5 := by decide
-          linear_combination -htrAm + this
+          rw [sl27_neg_one_mul_trace, htrAm]; decide
         rw [hneg] at htr_conj
         rw [htr_negAm] at htr_conj
         exact absurd htr_conj (by decide)
@@ -2497,9 +2467,9 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
       intro a b c d x y htr hdet hxy heq
       have h2sq0 : ∀ u v : ZMod 7, u * u + v * v = 0 → u = 0 ∧ v = 0 := by decide
       have hy0 : (c * x - a * y) * (c * x - a * y) + y * y = 0 := by
-        linear_combination c * heq - c * x * y * htr - y * y * hdet
+        linear_combination c * heq - c * x * y * htr + y * y * (a * htr - hdet)
       have hx0 : (a * x + b * y) * (a * x + b * y) + x * x = 0 := by
-        linear_combination -b * heq - x * x * (a * htr - hdet) + b * x * y * htr
+        linear_combination -b * heq + x * x * (a * htr - hdet) + b * x * y * htr
       have hyz : y = 0 := (h2sq0 _ _ hy0).2
       have hxz : x = 0 := (h2sq0 _ _ hx0).2
       rcases hxy with hx | hy
@@ -2840,49 +2810,7 @@ theorem card_aut_PSL2_7_le_336 : Nat.card (MulAut PSL2_7) ≤ 336 := by
     let B' := g⁻¹ * B * g
     ((A.1 0 0, (A.1 0 1).val), (B'.1 0 0, B'.1 0 1, decide (B'.1 1 0 - B'.1 0 1 = 2)))
   have htr_25 : ∀ M : SL2_7, M ^ 7 ∈ Subgroup.center SL2_7 → M ∉ Subgroup.center SL2_7 →
-      M.1 0 0 + M.1 1 1 = 2 ∨ M.1 0 0 + M.1 1 1 = 5 := by
-    intro M hM7 hMnot
-    have hCH := sl27_cayley_hamilton M
-    set t := M.1 0 0 + M.1 1 1
-    have hM7_lin : (M ^ 7).1 = (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1) • M.1 +
-        (-t ^ 5 + 4 * t ^ 3 - 3 * t) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-      have hstep : ∀ (a b : ZMod 7), (a • M.1 + b • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7))) * M.1 =
-          (a * t + b) • M.1 + (-a) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-        intro a b; rw [add_mul, smul_mul_assoc, smul_mul_assoc, one_mul, hCH]; ext i j; simp; ring
-      have h1 : (M ^ 1).1 = (1 : ZMod 7) • M.1 + (0 : ZMod 7) • 1 := by simp
-      have h2 : (M ^ 2).1 = t • M.1 + (-1 : ZMod 7) • 1 := by rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h1, hstep]; simp
-      have h3 : (M ^ 3).1 = (t ^ 2 - 1) • M.1 + (-t) • 1 := by
-        rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h2, hstep]; ext i j; simp; ring
-      have h4 : (M ^ 4).1 = (t ^ 3 - 2 * t) • M.1 + (-(t ^ 2 - 1)) • 1 := by
-        rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h3, hstep]; ext i j; simp; ring
-      have h5 : (M ^ 5).1 = (t ^ 4 - 3 * t ^ 2 + 1) • M.1 + (-(t ^ 3 - 2 * t)) • 1 := by
-        rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h4, hstep]; ext i j; simp; ring
-      have h6 : (M ^ 6).1 = (t ^ 5 - 4 * t ^ 3 + 3 * t) • M.1 + (-(t ^ 4 - 3 * t ^ 2 + 1)) • 1 := by
-        rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h5, hstep]; ext i j; simp; ring
-      rw [pow_succ, Matrix.SpecialLinearGroup.coe_mul, h6, hstep]; ext i j; simp; ring
-    have hc1_zero : t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1 = 0 := by
-      by_contra hne0
-      have hnot_scal : ∀ c : ZMod 7, M.1 ≠ c • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-        intro c hsc; apply hMnot; rw [center_SL2_7_iff]
-        have hdet := sl27_det M
-        rw [hsc] at hdet; simp at hdet
-        rcases (by revert hdet; generalize c = u; revert u; decide : c = 1 ∨ c = -1) with rfl | rfl
-        · exact Or.inl (Subtype.ext (by simpa using hsc))
-        · exact Or.inr (Subtype.ext (by simpa using hsc))
-      rcases (center_SL2_7_iff (M ^ 7)).mp hM7 with h1 | hm1
-      · have heq := congrArg Subtype.val h1; rw [hM7_lin] at heq
-        apply hnot_scal ((t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ * (1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)))
-        have h2 : (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1) • M.1 = (1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-          ext i j; have h := congrFun (congrFun heq i) j; simp at h ⊢; linear_combination h
-        have := congrArg (fun X => (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ • X) h2
-        rwa [smul_smul, inv_mul_cancel₀ hne0, one_smul, smul_smul] at this
-      · have heq := congrArg Subtype.val hm1; rw [hM7_lin] at heq
-        apply hnot_scal ((t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ * (-1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)))
-        have h2 : (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1) • M.1 = (-1 - (-t ^ 5 + 4 * t ^ 3 - 3 * t)) • (1 : Matrix (Fin 2) (Fin 2) (ZMod 7)) := by
-          ext i j; have h := congrFun (congrFun heq i) j; simp at h ⊢; linear_combination h
-        have := congrArg (fun X => (t ^ 6 - 5 * t ^ 4 + 6 * t ^ 2 - 1)⁻¹ • X) h2
-        rwa [smul_smul, inv_mul_cancel₀ hne0, one_smul, smul_smul] at this
-    revert hc1_zero; generalize t = u; revert u; decide
+      M.1 0 0 + M.1 1 1 = 2 ∨ M.1 0 0 + M.1 1 1 = 5 := sl27_pow7_center_trace
   have htr_conj : ∀ g M : SL2_7, (g⁻¹ * M * g).1 0 0 + (g⁻¹ * M * g).1 1 1 = M.1 0 0 + M.1 1 1 := by
     intro g M
     have h1 := Matrix.trace_mul_cycle g⁻¹.1 M.1 g.1
@@ -2930,17 +2858,19 @@ theorem card_aut_PSL2_7_le_336 : Nat.card (MulAut PSL2_7) ≤ 336 := by
     set B' := g⁻¹ * B * g
     refine Finset.mem_product.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, hAspec.2.2⟩, ?_⟩
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+    change B'.1 0 0 * (1 - B'.1 0 0) - B'.1 0 1 * (B'.1 0 1 +
+      if decide (B'.1 1 0 - B'.1 0 1 = 2) = true then 2 else 5) = 1
     have htrB' : B'.1 0 0 + B'.1 1 1 = 1 := (htr_conj g B).trans hBspec.2
     have htrSB' : B'.1 1 0 - B'.1 0 1 = 2 ∨ B'.1 1 0 - B'.1 0 1 = 5 :=
       hdiff_mem φ A B hAspec.1 hAspec.2.1 hBspec.1
     have hdetB' := sl27_det B'
     have hd' : B'.1 1 1 = 1 - B'.1 0 0 := by linear_combination htrB'
     by_cases hs : B'.1 1 0 - B'.1 0 1 = 2
-    · simp only [hs, decide_true, ↓reduceIte]
+    · rw [decide_eq_true hs, if_pos rfl]
       have hc' : B'.1 1 0 = B'.1 0 1 + 2 := by linear_combination hs
       linear_combination hdetB' - B'.1 0 0 * hd' + B'.1 0 1 * hc'
     · have hs5 : B'.1 1 0 - B'.1 0 1 = 5 := htrSB'.resolve_left hs
-      simp only [hs, decide_false, Bool.false_eq_true, ↓reduceIte]
+      rw [decide_eq_false hs, if_neg (by decide)]
       have hc' : B'.1 1 0 = B'.1 0 1 + 5 := by linear_combination hs5
       linear_combination hdetB' - B'.1 0 0 * hd' + B'.1 0 1 * hc'
   have htoPair_inj : Function.Injective toPair := by
@@ -3005,8 +2935,14 @@ theorem card_aut_PSL2_7_le_336 : Nat.card (MulAut PSL2_7) ≤ 336 := by
       calc B₁ = g * B₁' * g⁻¹ := by dsimp [B₁']; group
         _ = g * B₂' * g⁻¹ := by rw [hB'eq]
         _ = B₂ := by dsimp [B₂']; group
-    have hφa : φ₁ a₀ = φ₂ a₀ := by rw [← hA1s.1, hA12, hA2s.1]
-    have hφb : φ₁ b₀ = φ₂ b₀ := by rw [← hB1s.1, hB12, hB2s.1]
+    have hφa : φ₁ a₀ = φ₂ a₀ := calc
+      φ₁ a₀ = π A₁ := hA1s.1.symm
+      _ = π A₂ := congrArg π hA12
+      _ = φ₂ a₀ := hA2s.1
+    have hφb : φ₁ b₀ = φ₂ b₀ := calc
+      φ₁ b₀ = π B₁ := hB1s.1.symm
+      _ = π B₂ := congrArg π hB12
+      _ = φ₂ b₀ := hB2s.1
     apply MulEquiv.ext; intro x
     have hmem : x ∈ Subgroup.closure ({a₀, b₀} : Set PSL2_7) := hgen.symm ▸ Subgroup.mem_top x
     refine Subgroup.closure_induction (p := fun z _ => φ₁ z = φ₂ z) ?_ (by simp)
@@ -3066,23 +3002,23 @@ end ConcreteSimpleGroups
 section IteratedExtensionsAndPowers
 
 /-- Inductive predicate: `G` is built by iterated extensions whose factors all satisfy `Pred`. -/
-inductive BuiltFrom (Pred : ∀ (A : Type*) [Group A] [Fintype A], Prop) :
-    ∀ (G : Type*) [Group G] [Fintype G], Prop
-  | trivial {G : Type*} [Group G] [Fintype G] (h1 : Fintype.card G = 1) : BuiltFrom Pred G
-  | ext {G : Type*} [Group G] [Fintype G] (N : Subgroup G) [N.Normal]
+inductive BuiltFrom.{u} (Pred : ∀ (A : Type u) [Group A] [Fintype A], Prop) :
+    ∀ (G : Type u) [Group G] [Fintype G], Prop
+  | trivial {G : Type u} [Group G] [Fintype G] (h1 : Fintype.card G = 1) : BuiltFrom Pred G
+  | ext {G : Type u} [Group G] [Fintype G] (N : Subgroup G) [N.Normal]
       [Fintype N] [Fintype (G ⧸ N)]
       (hN : BuiltFrom Pred N) (hQ : Pred (G ⧸ N)) : BuiltFrom Pred G
 
 /-- Subgroup index multiplicativity across `BuiltFrom`: if every factor `Q` satisfying `Pred`
 has `|Q|` smooth in `P` and every proper subgroup index of `Q` divisible by some `m ∈ D`,
 then EVERY proper subgroup index of ANY `BuiltFrom Pred G` is `P`-smooth and divisible by some `m ∈ D`! -/
-lemma builtFrom_proper_index_div
-    {Pred : ∀ (A : Type*) [Group A] [Fintype A], Prop}
+lemma builtFrom_proper_index_div.{u}
+    {Pred : ∀ (A : Type u) [Group A] [Fintype A], Prop}
     (P D : Finset ℕ)
-    (hPred : ∀ (A : Type*) [Group A] [Fintype A], Pred A →
+    (hPred : ∀ (A : Type u) [Group A] [Fintype A], Pred A →
       (Fintype.card A).primeFactors ⊆ P ∧
       (∀ K : Subgroup A, K ≠ ⊤ → ∃ m ∈ D, m ∣ K.index)) :
-    ∀ {G : Type*} [Group G] [Fintype G], BuiltFrom Pred G →
+    ∀ {G : Type u} [Group G] [Fintype G], BuiltFrom Pred G →
       (Fintype.card G).primeFactors ⊆ P ∧
       (∀ H : Subgroup G, H ≠ ⊤ → ∃ m ∈ D, m ∣ H.index) := by
   intro G _ _ hB
@@ -3226,8 +3162,8 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
 /-- **Unconditional HS Theorem for `{A₅, A₆}` plus AT MOST ONE `C₂` anywhere in the series**
 (covers `S₅`, `S₆`, `A₅ ≀ C₂`, `SL₂(5)`, `2.A₆`, `S₅ × A₆`, `(A₅^r).C₂`, `C₂.(A₅^r)` — ZERO CFSG)! -/
 theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
-    (N : Subgroup G) [N.Normal] (hN2 : Fintype.card (G ⧸ N) = 2)
-    [Fintype N] [Fintype (G ⧸ N)]
+    (N : Subgroup G) [N.Normal] [Fintype N] [Fintype (G ⧸ N)]
+    (hN2 : Fintype.card (G ⧸ N) = 2)
     (hN : BuiltFrom (fun A _ _ => Nonempty (A ≃* alternatingGroup (Fin 5)) ∨
       Nonempty (A ≃* alternatingGroup (Fin 6))) N) : IsHS G := by
   have hNhs : IsHS N := isHS_of_series_A5_A6 hN

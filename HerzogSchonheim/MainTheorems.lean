@@ -379,9 +379,6 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       exact solvable_of_surjective hg_surj
     -- View `T'` inside `F ⧸ R'` as `T_Q := T'.map N.subtype` (`T_Q ≃* T'`).
     let TQ : Subgroup (F ⧸ R') := T'.map N.subtype
-    let eTQ : T' ≃* TQ := MulEquiv.subgroupMap N.subtype.rangeRestrict T' |>.trans
-      (MulEquiv.subgroupCongr (by ext x; simp [TQ, Subgroup.mem_map]))
-    -- Better: directly define `eTQ : T' ≃* TQ` cleanly!
     let eTQ' : T' ≃* TQ :=
       { toFun := fun x => ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
         invFun := fun y => ⟨⟨y.1, by rcases y.2 with ⟨z, _, rfl⟩; exact z.2⟩, by
