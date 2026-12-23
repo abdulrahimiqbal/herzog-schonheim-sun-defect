@@ -1228,8 +1228,10 @@ theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
         intro q hqp hqdvd
         have hceq : Nat.card (A ⧸ N') = Nat.card ((A ⧸ F) ⧸ N) :=
           Nat.card_congr eQ.symm.toEquiv
-        rw [← Nat.card_eq_fintype_card] at hqdvd
-        exact hqle7 q hqp (by rw [← Nat.card_eq_fintype_card, ← hceq]; exact hqdvd)
+        rw [← @Nat.card_eq_fintype_card (A ⧸ N') (Fintype.ofFinite _)] at hqdvd
+        apply hqle7 q hqp
+        rw [← @Nat.card_eq_fintype_card ((A ⧸ F) ⧸ N) (Fintype.ofFinite _), ← hceq]
+        exact hqdvd
       exact ih (Fintype.card (A ⧸ F)) hlt (A ⧸ F) rfl hQF hQbase ι h2 P' hP'dist
 
 end BreakthroughTheoremA
