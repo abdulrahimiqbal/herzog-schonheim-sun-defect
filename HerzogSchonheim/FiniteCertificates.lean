@@ -15,6 +15,47 @@ namespace HerzogSchonheim
 open scoped BigOperators
 open Finset
 
+private lemma sum_toFinset_eq_map_sum {α β : Type*} [DecidableEq α] [AddCommMonoid β]
+    (l : List α) (f : α → β) (hl : l.Nodup) :
+    ∑ x ∈ l.toFinset, f x = (l.map f).sum := by
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    rw [List.nodup_cons] at hl
+    rw [List.toFinset_cons, Finset.sum_insert (by simp [hl.1]), List.map_cons, List.sum_cons, ih hl.2]
+
+private lemma prod_toFinset_eq_map_prod {α β : Type*} [DecidableEq α] [CommMonoid β]
+    (l : List α) (f : α → β) (hl : l.Nodup) :
+    ∏ x ∈ l.toFinset, f x = (l.map f).prod := by
+  induction l with
+  | nil => simp
+  | cons a t ih =>
+    rw [List.nodup_cons] at hl
+    rw [List.toFinset_cons, Finset.prod_insert (by simp [hl.1]), List.map_cons, List.prod_cons, ih hl.2]
+
+/-- Binary-tree universal checker over `[lo, lo + 2^d)`: recursion depth is only `d`! -/
+def allRangePow2 (P : ℕ → Bool) : ℕ → ℕ → Bool
+  | 0, lo => P lo
+  | d + 1, lo => allRangePow2 P d lo && allRangePow2 P d (lo + 2 ^ d)
+
+lemma allRangePow2_sound {P : ℕ → Bool} :
+    ∀ d lo : ℕ, allRangePow2 P d lo = true →
+      ∀ n, lo ≤ n → n < lo + 2 ^ d → P n = true := by
+  intro d
+  induction d with
+  | zero =>
+    intro lo h n hlo hhi
+    have hneq : n = lo := by omega
+    subst hneq
+    exact h
+  | succ d ih =>
+    intro lo h n hlo hhi
+    simp only [allRangePow2, Bool.and_eq_true] at h
+    have hpow : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [pow_succ]; omega
+    by_cases hlt : n < lo + 2 ^ d
+    · exact ih lo h.1 n hlo hlt
+    · exact ih (lo + 2 ^ d) h.2 n (by omega) (by omega)
+
 /-! ### Section 1: Fast Exact Primality & Factorization up to `2208` (`47^2 = 2209`) -/
 
 section FastFactorization
@@ -104,8 +145,7 @@ lemma stripPrimeAux_spec (fuel q n : ℕ) (hq : 2 ≤ q) (hn : 0 < n) (hfuel : n
       dsimp only at hih ⊢
       refine ⟨?_, hih.2.1, hih.2.2⟩
       rw [pow_succ', mul_assoc, ← hih.1, Nat.mul_div_cancel' hqdvd]
-    · simp only [pow_zero, one_mul]
-      refine ⟨rfl, hn, fun hd => hmod (Nat.mod_eq_zero_of_dvd hd)⟩
+    · refine ⟨by simp, hn, fun hd => hmod (Nat.mod_eq_zero_of_dvd hd)⟩
 
 /-- Prime-power factorization of any `1 ≤ n ≤ 2208` as a list of `(q, e)` pairs. -/
 def factorSmallAux : List ℕ → ℕ → List (ℕ × ℕ)
@@ -156,7 +196,7 @@ lemma primePowPairs_spec {q : ℕ} (hq : q.Prime) (e : ℕ) :
       rcases (Nat.dvd_prime_pow hq).mp hd with ⟨j, hjk, rfl⟩
       simp only [List.mem_cons]
       by_cases hjeq : j = k + 1
-      · subst hjeq; left; rw [Nat.totient_prime_pow hq (Nat.succ_pos k)]
+      · subst hjeq; left; rw [Nat.totient_prime_pow hq (Nat.succ_pos k)]; simp
       · right; exact h2 (q ^ j) (pow_dvd_pow q (by omega))
     · simp only [List.map_cons, List.nodup_cons]
       refine ⟨?_, h3⟩
@@ -180,12 +220,10 @@ lemma factorSmallAux_spec (qs : List ℕ) (n : ℕ)
   | nil =>
     unfold factorSmallAux
     split_ifs with h1
-    · simp only [factorProd, pow_one, mul_one, List.mem_singleton, List.map_cons, List.map_nil,
-        List.nodup_cons, List.not_mem_nil, not_false_eq_true, List.nodup_nil, and_self, and_true]
-      refine ⟨rfl, ?_, ?_⟩
-      · intro p hp; subst hp
+    · refine ⟨by simp [factorProd], ?_, by simp, ?_⟩
+      · intro p hp; simp only [List.mem_singleton] at hp; subst hp
         exact ⟨hn_rem n (dvd_refl n) h1 (by simp), Nat.zero_lt_one⟩
-      · intro p hp; subst hp; exact dvd_refl n
+      · intro p hp; simp only [List.mem_singleton] at hp; subst hp; exact dvd_refl n
     · have hn1 : n = 1 := by omega
       subst hn1; simp [factorProd]
   | cons q rest ih =>
@@ -274,7 +312,7 @@ lemma expandDivTotients_spec (fac : List (ℕ × ℕ))
           q ∉ L.map Prod.fst → ¬ q ∣ factorProd L := by
         intro L hL hqL
         induction L with
-        | nil => simp [factorProd]; exact hqprime.not_dvd_one
+        | nil => simp [factorProd]; exact hqprime.ne_one
         | cons x xs ihL =>
           rcases x with ⟨r, f⟩
           simp only [List.map_cons, List.mem_cons, not_or] at hqL
@@ -345,6 +383,7 @@ lemma expandDivTotients_spec (fac : List (ℕ × ℕ))
           rw [← List.pairwise_map]
           exact hp3
         refine hpw.imp_of_mem (fun {a b} ha hb hne => ?_)
+        change List.Disjoint _ _
         rw [List.disjoint_left]
         intro x hxa hxb
         rcases List.mem_map.mp hxa with ⟨y₁, hy₁, rfl⟩
@@ -384,7 +423,7 @@ lemma sum_expandDivTotients_filter_eq {M : ℕ} (hM_pos : 0 < M) (hM_le : M ≤ 
     apply List.map_congr_left
     intro p hp
     exact (h1 p (List.mem_of_mem_filter hp)).2
-  rw [hL_map, ← Finset.sum_toFinset _ hL_nodup_fst]
+  rw [hL_map, ← sum_toFinset_eq_map_sum _ Nat.totient hL_nodup_fst]
   congr 1
   ext d
   simp only [List.mem_toFinset, List.mem_map, L, List.mem_filter, decide_eq_true_eq,
@@ -412,17 +451,18 @@ lemma maxSub_le_of_checkMaxSub {M num den : ℕ} (hM_pos : 0 < M) (hM_le : M ≤
   rw [hprod] at h2
   have hne : M.divisors.Nonempty := ⟨1, Nat.mem_divisors.mpr ⟨one_dvd M, hM_pos.ne'⟩⟩
   unfold maxSub
-  rw [dif_pos hne]
-  apply Finset.max'_le
-  intro y hy
-  rcases Finset.mem_image.mp hy with ⟨X, hXdiv, rfl⟩
-  have hXdvd : X ∣ M := (Nat.mem_divisors.mp hXdiv).1
-  have hXpos : 0 < X := Nat.pos_of_dvd_of_pos hXdvd hM_pos
-  have hmem : (X, Nat.totient X) ∈ expandDivTotients (factorSmall M) := h2 X hXdvd
-  have hineq := hchk (X, Nat.totient X) hmem
-  rw [sum_expandDivTotients_filter_eq hM_pos hM_le X] at hineq
-  rw [div_le_div_iff₀ (by exact_mod_cast hXpos) (by exact_mod_cast hden)]
-  exact_mod_cast hineq
+  split_ifs with hne'
+  · apply Finset.max'_le
+    intro y hy
+    rcases Finset.mem_image.mp hy with ⟨X, hXdiv, rfl⟩
+    have hXdvd : X ∣ M := (Nat.mem_divisors.mp hXdiv).1
+    have hXpos : 0 < X := Nat.pos_of_dvd_of_pos hXdvd hM_pos
+    have hmem : (X, Nat.totient X) ∈ expandDivTotients (factorSmall M) := h2 X hXdvd
+    have hineq := hchk (X, Nat.totient X) hmem
+    rw [sum_expandDivTotients_filter_eq hM_pos hM_le X] at hineq
+    rw [div_le_div_iff₀ (by exact_mod_cast hXpos) (by exact_mod_cast hden)]
+    exact_mod_cast hineq
+  · exact absurd hne hne'
 
 /-- Deduplicate a list of `(d, φ(d))` pairs by first coordinate `d`. -/
 def dedupFst : List (ℕ × ℕ) → List (ℕ × ℕ)
@@ -440,6 +480,7 @@ lemma dedupFst_spec (L : List (ℕ × ℕ)) (hL : ∀ p ∈ L, p.2 = Nat.totient
   | cons p ps ih =>
     rcases ih (fun q hq => hL q (List.mem_cons_of_mem p hq)) with ⟨hnd, hsub, hcov⟩
     unfold dedupFst
+    dsimp only
     split_ifs with hany
     · refine ⟨hnd, fun q hq => List.mem_cons_of_mem p (hsub q hq), ?_⟩
       intro q hq
@@ -490,11 +531,25 @@ def checkDickson1c (r num den : ℕ) : Bool :=
     let s := (L.filter (fun q => decide (q.1 ≤ p.1))).foldl (fun acc q => acc + q.2) 0
     decide (s * den ≤ num * p.1))
 
-lemma sunDefect_le_of_checkDickson1c {T : Type*} [Group T] [Fintype T] {r num den : ℕ}
-    (hr : r.Prime) (hr31 : 31 ≤ r) (hr600 : r ≤ 600) (hden : 0 < den) (h1 : den ≤ num)
-    (hD : HasDicksonOrders T r) (hchk : checkDickson1c r num den = true) :
-    sunDefect T ≤ (num : ℚ) / (den : ℚ) := by
-  classical
+def dicksonSmallPairs (r : ℕ) : List (ℕ × ℕ) :=
+  let cardT := r * (r ^ 2 - 1) / 2
+  (dicksonDivPairs r).filter (fun p => decide (p.1 ∣ cardT))
+
+def checkDickson2c (r num den : ℕ) : Bool :=
+  let L := dicksonSmallPairs r
+  L.all (fun a => L.all (fun b =>
+    if decide (a.1 < b.1) && !decide (a.1 ∣ b.1) then
+      let s := (L.filter (fun d => decide (d.1 ≤ a.1) || decide (d.1 ∣ b.1))).foldl (fun acc d => acc + d.2) 0
+      decide (s * den ≤ num * (a.1 + b.1 - Nat.gcd a.1 b.1))
+    else true))
+
+private lemma dicksonDivPairs_spec {r : ℕ} (hr : r.Prime) (hr7 : 7 ≤ r) (hr600 : r ≤ 600) :
+    let ords : Finset ℕ :=
+      (r * (r - 1) / 2).divisors ∪ (r - 1).divisors ∪ (r + 1).divisors ∪ excDivs
+    ((dicksonDivPairs r).map Prod.fst).Nodup ∧
+    (∀ p ∈ dicksonDivPairs r, p.1 ∈ ords ∧ p.2 = Nat.totient p.1) ∧
+    (∀ d ∈ ords, d ∈ (dicksonDivPairs r).map Prod.fst) := by
+  intro ords
   have hrm1_pos : 0 < r - 1 := by omega
   have hrp1_pos : 0 < r + 1 := by omega
   have hhalf_pos : 0 < (r - 1) / 2 := by omega
@@ -507,31 +562,6 @@ lemma sunDefect_le_of_checkDickson1c {T : Type*} [Group T] [Fintype T] {r num de
     intro hdvd
     have hle : r ≤ r - 1 := Nat.le_of_dvd hrm1_pos (dvd_trans hdvd (Nat.div_dvd_of_dvd h2m1))
     omega
-  let ords : Finset ℕ :=
-    (r * (r - 1) / 2).divisors ∪ (r - 1).divisors ∪ (r + 1).divisors ∪ excDivs
-  have hords : ∀ H : Subgroup T, H ≠ ⊤ → Nat.card H ∈ ords := by
-    intro H hH
-    rcases hD.2 H hH with h1' | h2' | h3' | h4' | h5' | h6'
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
-        (Nat.mem_divisors.mpr ⟨h1', hr_half_pos.ne'⟩)))
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
-        (Nat.mem_divisors.mpr ⟨h2', hrm1_pos.ne'⟩)))
-    · exact Finset.mem_union_left _ (Finset.mem_union_right _
-        (Nat.mem_divisors.mpr ⟨h3', hrp1_pos.ne'⟩))
-    · exact Finset.mem_union_right _ (Finset.mem_union_left _
-        (Nat.mem_divisors.mpr ⟨dvd_trans h4' (by norm_num), by norm_num⟩))
-    · exact Finset.mem_union_right _ (Finset.mem_union_left _ (Nat.mem_divisors.mpr ⟨h5', by norm_num⟩))
-    · exact Finset.mem_union_right _ (Finset.mem_union_right _ (Nat.mem_divisors.mpr ⟨h6', by norm_num⟩))
-  have hclosed : ∀ a ∈ ords, ∀ d, d ∣ a → d ∈ ords := by
-    intro a ha d hda
-    simp only [ords, excDivs, Finset.mem_union, Nat.mem_divisors] at ha ⊢
-    rcases ha with (((⟨h, hn⟩ | ⟨h, hn⟩) | ⟨h, hn⟩) | (⟨h, hn⟩ | ⟨h, hn⟩))
-    · left; left; left; exact ⟨dvd_trans hda h, hn⟩
-    · left; left; right; exact ⟨dvd_trans hda h, hn⟩
-    · left; right; exact ⟨dvd_trans hda h, hn⟩
-    · right; left; exact ⟨dvd_trans hda h, hn⟩
-    · right; right; exact ⟨dvd_trans hda h, hn⟩
-  -- Relate `dicksonDivPairs r` to `ords`
   rcases factorSmall_spec hrm1_pos (by omega) with ⟨hp1, hpr1, hnd1⟩
   rcases factorSmall_spec hrp1_pos (by omega) with ⟨hp2, hpr2, hnd2⟩
   rcases factorSmall_spec hhalf_pos (by omega) with ⟨hph, hprh, hndh⟩
@@ -582,16 +612,49 @@ lemma sunDefect_le_of_checkDickson1c {T : Type*} [Group T] [Fintype T] {r num de
     · left; left; right; exact he2_2 d (Nat.mem_divisors.mp h3').1
     · left; right; exact excDivPairs_spec.2 d h4'
   rcases dedupFst_spec raw (fun p hp => (hraw_tot p hp).2) with ⟨hLnd, hLsub, hLcov⟩
+  exact ⟨hLnd, fun p hp => hraw_tot p (hLsub p hp), fun d hd => hLcov (d, Nat.totient d) (hraw_cov d hd)⟩
+
+lemma sunDefect_le_of_checkDickson1c {T : Type*} [Group T] [Fintype T] {r num den : ℕ}
+    (hr : r.Prime) (hr31 : 31 ≤ r) (hr600 : r ≤ 600) (hden : 0 < den) (h1 : den ≤ num)
+    (hD : HasDicksonOrders T r) (hchk : checkDickson1c r num den = true) :
+    sunDefect T ≤ (num : ℚ) / (den : ℚ) := by
+  classical
+  have hrm1_pos : 0 < r - 1 := by omega
+  have hrp1_pos : 0 < r + 1 := by omega
+  have hhalf_pos : 0 < (r - 1) / 2 := by omega
+  have h2m1 : 2 ∣ r - 1 := by
+    rcases hr.odd_of_ne_two (by omega) with ⟨k, rfl⟩; exact ⟨k, by omega⟩
+  have hborel_eq : r * (r - 1) / 2 = r * ((r - 1) / 2) := Nat.mul_div_assoc r h2m1
+  have hr_half_pos : 0 < r * (r - 1) / 2 := by rw [hborel_eq]; exact Nat.mul_pos hr.pos hhalf_pos
+  let ords : Finset ℕ :=
+    (r * (r - 1) / 2).divisors ∪ (r - 1).divisors ∪ (r + 1).divisors ∪ excDivs
+  have hords : ∀ H : Subgroup T, H ≠ ⊤ → Nat.card H ∈ ords := by
+    intro H hH
+    rcases hD.2 H hH with h1' | h2' | h3' | h4' | h5' | h6'
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
+        (Nat.mem_divisors.mpr ⟨h1', hr_half_pos.ne'⟩)))
+    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
+        (Nat.mem_divisors.mpr ⟨h2', hrm1_pos.ne'⟩)))
+    · exact Finset.mem_union_left _ (Finset.mem_union_right _
+        (Nat.mem_divisors.mpr ⟨h3', hrp1_pos.ne'⟩))
+    · exact Finset.mem_union_right _ (Finset.mem_union_left _
+        (Nat.mem_divisors.mpr ⟨dvd_trans h4' (by norm_num), by norm_num⟩))
+    · exact Finset.mem_union_right _ (Finset.mem_union_left _ (Nat.mem_divisors.mpr ⟨h5', by norm_num⟩))
+    · exact Finset.mem_union_right _ (Finset.mem_union_right _ (Nat.mem_divisors.mpr ⟨h6', by norm_num⟩))
+  have hclosed : ∀ a ∈ ords, ∀ d, d ∣ a → d ∈ ords := by
+    intro a ha d hda
+    simp only [ords, excDivs, Finset.mem_union, Nat.mem_divisors] at ha ⊢
+    rcases ha with (((⟨h, hn⟩ | ⟨h, hn⟩) | ⟨h, hn⟩) | (⟨h, hn⟩ | ⟨h, hn⟩))
+    · left; left; left; exact ⟨dvd_trans hda h, hn⟩
+    · left; left; right; exact ⟨dvd_trans hda h, hn⟩
+    · left; right; exact ⟨dvd_trans hda h, hn⟩
+    · right; left; exact ⟨dvd_trans hda h, hn⟩
+    · right; right; exact ⟨dvd_trans hda h, hn⟩
+  rcases dicksonDivPairs_spec hr (by omega) hr600 with ⟨hLnd, hLtot, hLcov⟩
   set L := dicksonDivPairs r
-  have hL_eq : L = dedupFst raw := rfl
-  rw [← hL_eq] at hLnd hLsub hLcov
   have hδ1 : (1 : ℚ) ≤ (num : ℚ) / (den : ℚ) := (one_le_div (by exact_mod_cast hden)).mpr (by exact_mod_cast h1)
   apply sunDefect_le_oneCoset ords hords hδ1
   intro X hX
-  have hXpos : 0 < X := by
-    simp only [ords, excDivs, Finset.mem_union, Nat.mem_divisors] at hX
-    rcases hX with (((⟨h, hn⟩ | ⟨h, hn⟩) | ⟨h, hn⟩) | (⟨h, hn⟩ | ⟨h, hn⟩)) <;>
-      exact Nat.pos_of_dvd_of_pos h (Nat.pos_of_ne_zero hn)
   have hbi : (ords.filter (· ≤ X)).biUnion Nat.divisors ⊆ ords.filter (· ≤ X) := by
     intro d hd
     rcases Finset.mem_biUnion.mp hd with ⟨a, ha, hda⟩
@@ -601,14 +664,11 @@ lemma sunDefect_le_of_checkDickson1c {T : Type*} [Group T] [Fintype T] {r num de
     exact Finset.mem_filter.mpr ⟨hclosed a haords d hd_dvd, le_trans (Nat.le_of_dvd hapos hd_dvd) hale⟩
   have hLHS_le : sunOrderSum (ords.filter (· ≤ X)) ≤ ∑ d ∈ ords.filter (· ≤ X), Nat.totient d :=
     Finset.sum_le_sum_of_subset hbi
-  -- Find `p ∈ L` with `p.1 = X`
-  have hXinL : X ∈ L.map Prod.fst := hLcov (X, Nat.totient X) (hraw_cov X hX)
-  rcases List.mem_map.mp hXinL with ⟨pX, hpXL, hpX1⟩
+  rcases List.mem_map.mp (hLcov X hX) with ⟨pX, hpXL, hpX1⟩
   unfold checkDickson1c at hchk
   simp only [List.all_eq_true, decide_eq_true_eq] at hchk
   have hchkX := hchk pX hpXL
   rw [hpX1] at hchkX
-  -- Relate the foldl sum to `∑ d ∈ ords.filter (· ≤ X), Nat.totient d`!
   have hfold : ∀ (M : List (ℕ × ℕ)) (init : ℕ),
       M.foldl (fun acc p => acc + p.2) init = init + (M.map Prod.snd).sum := by
     intro M; induction M with
@@ -621,18 +681,17 @@ lemma sunDefect_le_of_checkDickson1c {T : Type*} [Group T] [Fintype T] {r num de
     rw [List.map_map]
     apply List.map_congr_left
     intro q hq
-    exact (hraw_tot q (hLsub q (List.mem_of_mem_filter hq))).2
-  rw [hLf_map, ← Finset.sum_toFinset _ hLf_nd] at hchkX
+    exact (hLtot q (List.mem_of_mem_filter hq)).2
+  rw [hLf_map, ← sum_toFinset_eq_map_sum _ Nat.totient hLf_nd] at hchkX
   have hset_eq : (Lf.map Prod.fst).toFinset = ords.filter (· ≤ X) := by
     ext d
     simp only [List.mem_toFinset, List.mem_map, Lf, List.mem_filter, decide_eq_true_eq,
       Finset.mem_filter]
     constructor
     · rintro ⟨q, ⟨hqL, hqle⟩, rfl⟩
-      exact ⟨(hraw_tot q (hLsub q hqL)).1, hqle⟩
+      exact ⟨(hLtot q hqL).1, hqle⟩
     · rintro ⟨hdords, hdle⟩
-      have hdL := hLcov (d, Nat.totient d) (hraw_cov d hdords)
-      rcases List.mem_map.mp hdL with ⟨q, hqL, hq1⟩
+      rcases List.mem_map.mp (hLcov d hdords) with ⟨q, hqL, hq1⟩
       exact ⟨q, ⟨hqL, hq1.symm ▸ hdle⟩, hq1⟩
   rw [hset_eq] at hchkX
   have hnat : sunOrderSum (ords.filter (· ≤ X)) * den ≤ num * X :=
@@ -650,16 +709,24 @@ def fpScale : ℕ := 1000000
 
 def ceilDiv (a b : ℕ) : ℕ := (a + b - 1) / b
 
+lemma le_ceilDiv_mul {a b : ℕ} (hb : 0 < b) : a ≤ ceilDiv a b * b := by
+  unfold ceilDiv
+  have hdiv := Nat.div_add_mod (a + b - 1) b
+  have hmod := Nat.mod_lt (a + b - 1) hb
+  have hcomm : ((a + b - 1) / b) * b = b * ((a + b - 1) / b) := mul_comm _ _
+  omega
+
 lemma div_le_ceilDiv_real {a b : ℕ} (hb : 0 < b) :
     (a : ℝ) / (b : ℝ) ≤ (ceilDiv a b : ℝ) := by
   have hbR : (0 : ℝ) < (b : ℝ) := by exact_mod_cast hb
   rw [div_le_iff₀ hbR]
-  have hnat : a ≤ ceilDiv a b * b := by
-    unfold ceilDiv
-    have hdiv := Nat.div_add_mod (a + b - 1) b
-    have hmod := Nat.mod_lt (a + b - 1) hb
-    nlinarith
-  exact_mod_cast hnat
+  exact_mod_cast le_ceilDiv_mul hb
+
+lemma div_le_ceilDiv_rat {a b : ℕ} (hb : 0 < b) :
+    (a : ℚ) / (b : ℚ) ≤ (ceilDiv a b : ℚ) := by
+  have hbQ : (0 : ℚ) < (b : ℚ) := by exact_mod_cast hb
+  rw [div_le_iff₀ hbQ]
+  exact_mod_cast le_ceilDiv_mul hb
 
 /-- Sound lower bound on `orderOf (q : ZMod p)` capped at `cap`. -/
 def ordCapAux (q p : ℕ) : ℕ → ℕ → ℕ → ℕ
@@ -681,30 +748,31 @@ lemma ordCapAux_le_orderOf {q p : ℕ} (hp : p.Prime) (hq : q.Prime) (hqp : q < 
     intro k hk hno
     unfold ordCapAux
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hpos := orderOf_prime_pos hp hq hqp
-    have hpow : ((q ^ orderOf (q : ZMod p) : ℕ) : ZMod p) = (1 : ZMod p) := by
+    have hpow : ((q ^ orderOf (q : ZMod p) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by
       push_cast; exact pow_orderOf_eq_one _
     have hmod : q ^ orderOf (q : ZMod p) % p = 1 := by
       have hv := congrArg ZMod.val hpow
-      rw [ZMod.val_natCast, ZMod.val_one' (hp.one_lt.ne')] at hv
+      rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hp.one_lt] at hv
       exact hv
     exact hno (orderOf (q : ZMod p)) hpos hlt hmod
   | succ f ih =>
     intro k hk hno
     unfold ordCapAux
+    dsimp only
     have hnxt : (q ^ (k - 1) % p * q) % p = q ^ k % p := by
       rw [Nat.mod_mul_mod, ← pow_succ, Nat.sub_add_cancel hk]
     rw [hnxt]
     split_ifs with h1
     · by_contra hlt
-      push_neg at hlt
+      push Not at hlt
       have hpos := orderOf_prime_pos hp hq hqp
-      have hpow : ((q ^ orderOf (q : ZMod p) : ℕ) : ZMod p) = (1 : ZMod p) := by
+      have hpow : ((q ^ orderOf (q : ZMod p) : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by
         push_cast; exact pow_orderOf_eq_one _
       have hmod : q ^ orderOf (q : ZMod p) % p = 1 := by
         have hv := congrArg ZMod.val hpow
-        rw [ZMod.val_natCast, ZMod.val_one' (hp.one_lt.ne')] at hv
+        rw [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt hp.one_lt] at hv
         exact hv
       exact hno (orderOf (q : ZMod p)) hpos hlt hmod
     · have hk1 : k + 1 - 1 = k := by omega
@@ -720,26 +788,76 @@ lemma ordCap_le_orderOf {q p cap : ℕ} (hp : p.Prime) (hq : q.Prime) (hqp : q <
   unfold ordCap
   split_ifs with h1
   · exact orderOf_prime_pos hp hq hqp
-  · have hbase : (1 : ℕ) = q ^ (1 - 1) % p := by simp [Nat.mod_eq_of_lt hp.one_lt]
-    rw [hbase]
-    exact ordCapAux_le_orderOf hp hq hqp (cap - 1) 1 (le_refl 1) (fun j hj1 hlt => by omega)
+  · have h := ordCapAux_le_orderOf hp hq hqp (cap - 1) 1 (le_refl 1) (fun j hj1 hlt => by omega)
+    simpa [Nat.mod_eq_of_lt hp.one_lt] using h
 
-/-- List of all primes `< 401` generated by `fastPrime`. -/
+/-- Binary-tree list of primes in `[lo, lo + 2^d)` (recursion depth = `d ≤ 12`). -/
+def primesRangePow2 : ℕ → ℕ → List ℕ
+  | 0, lo => if fastPrime lo then [lo] else []
+  | d + 1, lo => primesRangePow2 d lo ++ primesRangePow2 d (lo + 2 ^ d)
+
+lemma mem_primesRangePow2_iff :
+    ∀ d lo q : ℕ, q ∈ primesRangePow2 d lo ↔ lo ≤ q ∧ q < lo + 2 ^ d ∧ fastPrime q = true := by
+  intro d
+  induction d with
+  | zero =>
+    intro lo q
+    unfold primesRangePow2
+    split_ifs with h
+    · simp only [List.mem_singleton, pow_zero]
+      constructor
+      · rintro rfl; exact ⟨le_refl _, by omega, h⟩
+      · rintro ⟨h1, h2, _⟩; omega
+    · simp only [List.not_mem_nil, false_iff, pow_zero]
+      rintro ⟨h1, h2, h3⟩
+      have hq : q = lo := by omega
+      subst hq; exact h h3
+  | succ d ih =>
+    intro lo q
+    simp only [primesRangePow2, List.mem_append, ih]
+    have hpow : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [pow_succ]; omega
+    constructor
+    · rintro (⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩) <;> exact ⟨by omega, by omega, h3⟩
+    · rintro ⟨h1, h2, h3⟩
+      by_cases hlt : q < lo + 2 ^ d
+      · exact Or.inl ⟨h1, hlt, h3⟩
+      · exact Or.inr ⟨by omega, by omega, h3⟩
+
+lemma primesRangePow2_nodup : ∀ d lo : ℕ, (primesRangePow2 d lo).Nodup := by
+  intro d
+  induction d with
+  | zero =>
+    intro lo; unfold primesRangePow2; split_ifs <;> simp
+  | succ d ih =>
+    intro lo
+    simp only [primesRangePow2, List.nodup_append]
+    refine ⟨ih lo, ih (lo + 2 ^ d), ?_⟩
+    intro a ha b hb hab
+    subst hab
+    have h1 := ((mem_primesRangePow2_iff d lo a).mp ha).2.1
+    have h2 := ((mem_primesRangePow2_iff d (lo + 2 ^ d) a).mp hb).1
+    omega
+
+/-- List of all primes `< N` generated by `fastPrime` via depth-`≤ 12` binary tree. -/
 def primesUpTo (N : ℕ) : List ℕ :=
-  (List.range N).filter fastPrime
+  let d := if N ≤ 64 then 6 else if N ≤ 128 then 7 else if N ≤ 256 then 8 else if N ≤ 512 then 9 else 12
+  (primesRangePow2 d 0).filter (fun q => decide (q < N))
 
 lemma mem_primesUpTo_iff {N q : ℕ} (hN : N ≤ 2209) :
     q ∈ primesUpTo N ↔ q < N ∧ q.Prime := by
   unfold primesUpTo
-  simp only [List.mem_filter, List.mem_range]
+  dsimp only
+  have hNd : N ≤ 2 ^ (if N ≤ 64 then 6 else if N ≤ 128 then 7 else if N ≤ 256 then 8 else if N ≤ 512 then 9 else 12) := by
+    split_ifs <;> omega
+  simp only [List.mem_filter, mem_primesRangePow2_iff, decide_eq_true_eq, Nat.zero_le, true_and, zero_add]
   constructor
-  · rintro ⟨hlt, hfp⟩
+  · rintro ⟨⟨_, hfp⟩, hlt⟩
     exact ⟨hlt, (fastPrime_iff (by omega)).mp hfp⟩
   · rintro ⟨hlt, hqp⟩
-    exact ⟨hlt, (fastPrime_iff (by omega)).mpr hqp⟩
+    exact ⟨⟨lt_of_lt_of_le hlt hNd, (fastPrime_iff (by omega)).mpr hqp⟩, hlt⟩
 
 lemma primesUpTo_nodup (N : ℕ) : (primesUpTo N).Nodup :=
-  List.Nodup.filter _ List.nodup_range
+  List.Nodup.filter _ (primesRangePow2_nodup _ 0)
 
 /-- Fixed-point upper bound for `Pi_p p` (scaled by `10^6`). -/
 def piScaled (p : ℕ) : ℕ :=
@@ -750,7 +868,7 @@ lemma Pi_p_le_piScaled {p : ℕ} (hp : p ≤ 2209) :
   have haux : ∀ (L : List ℕ) (init : ℕ) (x : ℝ),
       (∀ q ∈ L, 2 ≤ q) → 0 ≤ x → x ≤ (init : ℝ) / (fpScale : ℝ) →
       x * (L.map (fun q => (q : ℝ) / ((q : ℝ) - 1))).prod ≤
-        (L.foldl (fun acc q => ceilDiv (acc * q) (q - 1)) init : ℝ) / (fpScale : ℝ) := by
+        (L.foldl (fun (acc q : ℕ) => ceilDiv (acc * q) (q - 1)) init : ℝ) / (fpScale : ℝ) := by
     intro L
     induction L with
     | nil => intro init x _ _ hx; simpa using hx
@@ -759,7 +877,8 @@ lemma Pi_p_le_piScaled {p : ℕ} (hp : p ≤ 2209) :
       have hqge2 : 2 ≤ q := hq2 q List.mem_cons_self
       have hq1pos : 0 < q - 1 := by omega
       have hfac_nn : (0 : ℝ) ≤ (q : ℝ) / ((q : ℝ) - 1) := by
-        have : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hqge2
+        have h2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hqge2
+        have hden : (0 : ℝ) < (q : ℝ) - 1 := by linarith
         positivity
       have hstep : x * ((q : ℝ) / ((q : ℝ) - 1)) ≤
           (ceilDiv (init * q) (q - 1) : ℝ) / (fpScale : ℝ) := by
@@ -781,11 +900,11 @@ lemma Pi_p_le_piScaled {p : ℕ} (hp : p ≤ 2209) :
         (mul_nonneg hxnn hfac_nn) hstep
   have hprod_eq : Pi_p p = ((primesUpTo p).map (fun q => (q : ℝ) / ((q : ℝ) - 1))).prod := by
     unfold Pi_p eulerProd
-    rw [← Finset.prod_toFinset _ (primesUpTo_nodup p)]
+    rw [← prod_toFinset_eq_map_prod (primesUpTo p) (fun q => (q : ℝ) / ((q : ℝ) - 1)) (primesUpTo_nodup p)]
     congr 1
     ext q
     simp only [List.mem_toFinset, mem_primesUpTo_iff hp, Finset.mem_filter, Finset.mem_range]
-  rw [hprod_eq, ← one_mul ((primesUpTo p).map _).prod]
+  rw [hprod_eq, ← one_mul ((primesUpTo p).map (fun q => (q : ℝ) / ((q : ℝ) - 1))).prod]
   exact haux (primesUpTo p) fpScale 1
     (fun q hq => ((mem_primesUpTo_iff hp).mp hq).2.two_le)
     zero_le_one (by norm_num [fpScale])
@@ -815,7 +934,7 @@ lemma S_p_le_sScaled {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hp_le : p ≤ 220
     congr 1
     ext q
     simp only [List.mem_toFinset, mem_primesUpTo_iff hp_le, Finset.mem_filter, Finset.mem_range]
-  rw [hsum_eq, ← Finset.sum_toFinset _ (primesUpTo_nodup p)]
+  rw [hsum_eq, ← sum_toFinset_eq_map_sum (primesUpTo p) (fun q => ceilDiv fpScale (sTermLB p q)) (primesUpTo_nodup p)]
   rw [Nat.cast_sum, Finset.sum_div]
   apply Finset.sum_le_sum
   intro q hq
@@ -855,7 +974,8 @@ lemma prod_lt_of_scaled {p extraS boundNum boundDen : ℕ} {extra : ℝ}
   have hPi_nn : 0 ≤ Pi_p p := by
     unfold Pi_p eulerProd
     exact Finset.prod_nonneg (fun q hq => by
-      have : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hq).2.two_le
+      have h2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hq).2.two_le
+      have hden : (0 : ℝ) < (q : ℝ) - 1 := by linarith
       positivity)
   have hinv_le : 1 / ((p : ℝ) - 1) ≤ (ceilDiv fpScale (p - 1) : ℝ) / (fpScale : ℝ) := by
     have h1 : 1 / ((p : ℝ) - 1) = ((fpScale : ℝ) / ((p - 1 : ℕ) : ℝ)) / (fpScale : ℝ) := by
@@ -865,7 +985,7 @@ lemma prod_lt_of_scaled {p extraS boundNum boundDen : ℕ} {extra : ℝ}
     exact div_le_div_of_nonneg_right (div_le_ceilDiv_real (show 0 < p - 1 by omega)) (by norm_num [fpScale])
   have hsum_le : S_p p + extra + 1 / ((p : ℝ) - 1) ≤
       ((sScaled p + extraS + ceilDiv fpScale (p - 1) : ℕ) : ℝ) / (fpScale : ℝ) := by
-    push_cast; linarith
+    push_cast; rw [add_div, add_div]; linarith
   have hsum_nn : 0 ≤ ((sScaled p + extraS + ceilDiv fpScale (p - 1) : ℕ) : ℝ) / (fpScale : ℝ) := by
     positivity
   have hmul : Pi_p p * (S_p p + extra + 1 / ((p : ℝ) - 1)) ≤
@@ -901,10 +1021,19 @@ lemma check_menon_17_to_256 :
       (fun p => decide (piScaled p * (sScaled p + 0 + ceilDiv fpScale (p - 1)) * 100 <
         47 * fpScale * fpScale)) = true := by decide
 
-lemma check_menon_37_to_400 :
-    ((List.range 401).filter (fun p => decide (37 ≤ p) && fastPrime p)).all
-      (fun p => decide (piScaled p * (sScaled p + 0 + ceilDiv fpScale (p - 1)) * 1000 <
-        191 * fpScale * fpScale)) = true := by decide
+lemma check_menon_37_to_220 :
+    allRangePow2 (fun p =>
+      if decide (p ≤ 220) && fastPrime p then
+        decide (piScaled p * (sScaled p + 0 + ceilDiv fpScale (p - 1)) * 1000 <
+          191 * fpScale * fpScale)
+      else true) 8 37 = true := by decide
+
+lemma check_menon_221_to_400 :
+    allRangePow2 (fun p =>
+      if decide (p ≤ 400) && fastPrime p then
+        decide (piScaled p * (sScaled p + 0 + ceilDiv fpScale (p - 1)) * 1000 <
+          191 * fpScale * fpScale)
+      else true) 8 221 = true := by decide
 
 lemma check_case1_11_to_256 :
     ((List.range 257).filter (fun p => decide (11 ≤ p) && fastPrime p)).all
@@ -922,7 +1051,7 @@ theorem menon_numeric_lt_59_100 {p : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) :
         Bool.and_eq_true_iff.mpr ⟨decide_eq_true hp11, (fastPrime_iff (by omega)).mpr hp⟩⟩)
     have h := prod_lt_of_scaled (extra := 0) (extraS := 0) (boundNum := 59) (boundDen := 100)
       hp (by omega) (by omega) (by norm_num) (by norm_num) (of_decide_eq_true hchk)
-    simpa only [add_zero] using h
+    simpa only [add_zero, Nat.cast_ofNat] using h
 
 theorem menon_numeric_lt_seven_eighths {p : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) :
     Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) < 7 / 8 :=
@@ -933,7 +1062,8 @@ theorem menon_numeric_lt_one {p : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hp7 : p �
   by_cases hp11 : 11 ≤ p
   · exact lt_trans (menon_numeric_lt_59_100 hp hp11) (by norm_num)
   · have hp5eq : p = 5 := by
-      interval_cases p <;> norm_num at hp hp7 ⊢
+      have : 5 ≤ p ∧ p ≤ 10 := by omega
+      interval_cases p <;> first | rfl | omega | (norm_num at hp)
     subst hp5eq
     have h := prod_lt_of_scaled (extra := 0) (extraS := 0) (boundNum := 1) (boundDen := 1)
       Nat.prime_five (le_refl 5) (by norm_num) (by norm_num) (by norm_num) check_menon_5
@@ -948,21 +1078,31 @@ theorem menon_numeric_lt_47_100 {p : ℕ} (hp : p.Prime) (hp17 : 17 ≤ p) :
         Bool.and_eq_true_iff.mpr ⟨decide_eq_true hp17, (fastPrime_iff (by omega)).mpr hp⟩⟩)
     have h := prod_lt_of_scaled (extra := 0) (extraS := 0) (boundNum := 47) (boundDen := 100)
       hp (by omega) (by omega) (by norm_num) (by norm_num) (of_decide_eq_true hchk)
-    simpa only [add_zero] using h
+    simpa only [add_zero, Nat.cast_ofNat] using h
 
 theorem menon_numeric_lt_191_1000 {p : ℕ} (hp : p.Prime) (hp37 : 37 ≤ p) :
     Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) < 191 / 1000 := by
   by_cases h401 : 401 ≤ p
   · have h1 := Pi_mul_S_le_M_ana hp (by omega)
-    have h2 := M_ana_le_of_le (lo := 401) (by norm_num) (by exact_mod_cast h401)
+    have h2 := M_ana_le_of_le (lo := 401) (by norm_num) (by exact_mod_cast h401 : (401 : ℝ) ≤ (p : ℝ))
     have h3 := M_ana_anchor_bounds.2.1
     linarith
-  · have hchk := List.all_eq_true.mp check_menon_37_to_400 p
-      (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-        Bool.and_eq_true_iff.mpr ⟨decide_eq_true hp37, (fastPrime_iff (by omega)).mpr hp⟩⟩)
+  · have hnat : piScaled p * (sScaled p + 0 + ceilDiv fpScale (p - 1)) * 1000 <
+        191 * fpScale * fpScale := by
+      by_cases h220 : p ≤ 220
+      · have hchk := allRangePow2_sound 8 37 check_menon_37_to_220 p hp37 (by omega)
+        have hcond : (decide (p ≤ 220) && fastPrime p) = true :=
+          Bool.and_eq_true_iff.mpr ⟨decide_eq_true h220, (fastPrime_iff (by omega)).mpr hp⟩
+        rw [if_pos hcond] at hchk
+        exact of_decide_eq_true hchk
+      · have hchk := allRangePow2_sound 8 221 check_menon_221_to_400 p (by omega) (by omega)
+        have hcond : (decide (p ≤ 400) && fastPrime p) = true :=
+          Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hp⟩
+        rw [if_pos hcond] at hchk
+        exact of_decide_eq_true hchk
     have h := prod_lt_of_scaled (extra := 0) (extraS := 0) (boundNum := 191) (boundDen := 1000)
-      hp (by omega) (by omega) (by norm_num) (by norm_num) (of_decide_eq_true hchk)
-    simpa only [add_zero] using h
+      hp (by omega) (by omega) (by norm_num) (by norm_num) hnat
+    simpa only [add_zero, Nat.cast_ofNat] using h
 
 /-- **Theorem A Case 1 (ALL primes `r ≥ 11`):**
 `Pi_p r * (S_p r + 1 / (r + 1) + 1 / (r - 1)) < 1`! -/
@@ -1071,13 +1211,74 @@ lemma small7_pair_19 : ∀ a ∈ dicksonSmallOrds 19, ∀ b ∈ dicksonSmallOrds
     (∑ d ∈ (dicksonSmallOrds 19).filter (fun d => d ≤ a ∨ d ∣ b), Nat.totient d) * 10 ≤
       19 * (a + b - Nat.gcd a b) := by decide
 
+lemma small_pair_of_checkDickson2c {r num den : ℕ}
+    (hr : r.Prime) (hr7 : 7 ≤ r) (hr600 : r ≤ 600)
+    (hchk : checkDickson2c r num den = true) :
+    ∀ a ∈ dicksonSmallOrds r, ∀ b ∈ dicksonSmallOrds r, a < b → ¬ a ∣ b →
+      (∑ d ∈ (dicksonSmallOrds r).filter (fun d => d ≤ a ∨ d ∣ b), Nat.totient d) * den ≤
+        num * (a + b - Nat.gcd a b) := by
+  rcases dicksonDivPairs_spec hr hr7 hr600 with ⟨hLnd, hLtot, hLcov⟩
+  set cardT := r * (r ^ 2 - 1) / 2
+  set L := dicksonSmallPairs r
+  have hLnd' : (L.map Prod.fst).Nodup := hLnd.sublist (List.filter_sublist.map Prod.fst)
+  have hL_tot : ∀ p ∈ L, p.1 ∈ dicksonSmallOrds r ∧ p.2 = Nat.totient p.1 := by
+    intro p hp
+    rcases List.mem_filter.mp hp with ⟨hpD, hpdvd⟩
+    exact ⟨Finset.mem_filter.mpr ⟨(hLtot p hpD).1, of_decide_eq_true hpdvd⟩, (hLtot p hpD).2⟩
+  have hL_cov : ∀ d ∈ dicksonSmallOrds r, d ∈ L.map Prod.fst := by
+    intro d hd
+    rcases Finset.mem_filter.mp hd with ⟨hdO, hddvd⟩
+    rcases List.mem_map.mp (hLcov d hdO) with ⟨p, hpD, hp1⟩
+    exact List.mem_map.mpr ⟨p, List.mem_filter.mpr ⟨hpD, decide_eq_true (hp1.symm ▸ hddvd)⟩, hp1⟩
+  intro a ha b hb hab hndvd
+  rcases List.mem_map.mp (hL_cov a ha) with ⟨pa, hpa, rfl⟩
+  rcases List.mem_map.mp (hL_cov b hb) with ⟨pb, hpb, rfl⟩
+  unfold checkDickson2c at hchk
+  have h1 := List.all_eq_true.mp (List.all_eq_true.mp hchk pa hpa) pb hpb
+  have hcond : (decide (pa.1 < pb.1) && !decide (pa.1 ∣ pb.1)) = true := by
+    simp [hab, hndvd]
+  rw [if_pos hcond] at h1
+  have hineq := of_decide_eq_true h1
+  have hfold : ∀ (M : List (ℕ × ℕ)) (init : ℕ),
+      M.foldl (fun acc p => acc + p.2) init = init + (M.map Prod.snd).sum := by
+    intro M; induction M with
+    | nil => intro init; simp
+    | cons x xs ih => intro init; simp [ih, add_assoc]
+  rw [hfold, zero_add] at hineq
+  set Lf := L.filter (fun d => decide (d.1 ≤ pa.1) || decide (d.1 ∣ pb.1))
+  have hLf_nd : (Lf.map Prod.fst).Nodup := hLnd'.sublist (List.filter_sublist.map Prod.fst)
+  have hLf_map : Lf.map Prod.snd = (Lf.map Prod.fst).map Nat.totient := by
+    rw [List.map_map]
+    apply List.map_congr_left
+    intro q hq
+    exact (hL_tot q (List.mem_of_mem_filter hq)).2
+  rw [hLf_map, ← sum_toFinset_eq_map_sum _ Nat.totient hLf_nd] at hineq
+  have hset_eq : (Lf.map Prod.fst).toFinset = (dicksonSmallOrds r).filter (fun d => d ≤ pa.1 ∨ d ∣ pb.1) := by
+    ext d
+    simp only [List.mem_toFinset, List.mem_map, Lf, List.mem_filter, Bool.or_eq_true,
+      decide_eq_true_eq, Finset.mem_filter]
+    constructor
+    · rintro ⟨q, ⟨hqL, hcondq⟩, rfl⟩
+      exact ⟨(hL_tot q hqL).1, hcondq⟩
+    · rintro ⟨hdO, hcondd⟩
+      rcases List.mem_map.mp (hL_cov d hdO) with ⟨q, hqL, hq1⟩
+      exact ⟨q, ⟨hqL, hq1.symm ▸ hcondd⟩, hq1⟩
+  rw [hset_eq] at hineq
+  exact hineq
+
+lemma small7_pair_23_chk : checkDickson2c 23 15 10 = true := by decide
+
+lemma small7_pair_29_chk : checkDickson2c 29 17 10 = true := by decide
+
 lemma small7_pair_23 : ∀ a ∈ dicksonSmallOrds 23, ∀ b ∈ dicksonSmallOrds 23, a < b → ¬ a ∣ b →
     (∑ d ∈ (dicksonSmallOrds 23).filter (fun d => d ≤ a ∨ d ∣ b), Nat.totient d) * 10 ≤
-      15 * (a + b - Nat.gcd a b) := by decide
+      15 * (a + b - Nat.gcd a b) :=
+  small_pair_of_checkDickson2c (by norm_num) (by norm_num) (by norm_num) small7_pair_23_chk
 
 lemma small7_pair_29 : ∀ a ∈ dicksonSmallOrds 29, ∀ b ∈ dicksonSmallOrds 29, a < b → ¬ a ∣ b →
     (∑ d ∈ (dicksonSmallOrds 29).filter (fun d => d ≤ a ∨ d ∣ b), Nat.totient d) * 10 ≤
-      17 * (a + b - Nat.gcd a b) := by decide
+      17 * (a + b - Nat.gcd a b) :=
+  small_pair_of_checkDickson2c (by norm_num) (by norm_num) (by norm_num) small7_pair_29_chk
 
 /-- Pure kernel `decide` checks for the 4 blocks covering ALL primes `r ∈ [31, 2099]`:
 - Block 1 `[31, 400]`: exact 1-coset `δ ≤ 46 / 10`
@@ -1112,59 +1313,74 @@ lemma maxSub_le_scaled1000 {M : ℕ} (hM_pos : 0 < M) (hM_le : M ≤ 2208) :
           | cons y ys ihM =>
             intro a; simp only [List.foldl_cons]
             exact le_trans (le_max_left a (f y)) (ihM _)
-        exact le_trans (le_max_right init (f x)) (hmono xs _)
+        exact le_trans (le_max_right init (f p)) (hmono xs _)
       · exact ih (max init (f x)) p hpxs
   rcases factorSmall_spec hM_pos hM_le with ⟨hprod, hpr, hnd⟩
   rcases expandDivTotients_spec (factorSmall M) hpr hnd with ⟨_, h2, _⟩
   rw [hprod] at h2
   have hne : M.divisors.Nonempty := ⟨1, Nat.mem_divisors.mpr ⟨one_dvd M, hM_pos.ne'⟩⟩
   unfold maxSub
-  rw [dif_pos hne]
-  apply Finset.max'_le
-  intro y hy
-  rcases Finset.mem_image.mp hy with ⟨X, hXdiv, rfl⟩
-  have hXdvd : X ∣ M := (Nat.mem_divisors.mp hXdiv).1
-  have hXpos : 0 < X := Nat.pos_of_dvd_of_pos hXdvd hM_pos
-  have hmem : (X, Nat.totient X) ∈ expandDivTotients (factorSmall M) := h2 X hXdvd
-  have hge := hfold_ge (expandDivTotients (factorSmall M))
-    (fun p => ceilDiv (1000 * ((expandDivTotients (factorSmall M)).filter
-      (fun q => decide (q.1 ≤ p.1))).foldl (fun a q => a + q.2) 0) p.1)
-    1000 (X, Nat.totient X) hmem
-  dsimp only at hge
-  rw [sum_expandDivTotients_filter_eq hM_pos hM_le X] at hge
-  have hceil : 1000 * (∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d) ≤
-      maxSubScaled1000 M * X := by
-    have h1 : 1000 * (∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d) ≤
-        ceilDiv (1000 * ∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d) X * X := by
-      unfold ceilDiv
-      have hdiv := Nat.div_add_mod (1000 * ∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d + X - 1) X
-      have hmod := Nat.mod_lt (1000 * ∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d + X - 1) hXpos
-      nlinarith
-    exact le_trans h1 (Nat.mul_le_mul_right X hge)
-  rw [div_le_div_iff₀ (by exact_mod_cast hXpos) (by norm_num)]
-  have hnat : (∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d) * 1000 ≤
-      maxSubScaled1000 M * X := by linarith
-  exact_mod_cast hnat
+  split_ifs with hne'
+  · apply Finset.max'_le
+    intro y hy
+    rcases Finset.mem_image.mp hy with ⟨X, hXdiv, rfl⟩
+    have hXdvd : X ∣ M := (Nat.mem_divisors.mp hXdiv).1
+    have hXpos : 0 < X := Nat.pos_of_dvd_of_pos hXdvd hM_pos
+    have hmem : (X, Nat.totient X) ∈ expandDivTotients (factorSmall M) := h2 X hXdvd
+    have hge := hfold_ge (expandDivTotients (factorSmall M))
+      (fun p => ceilDiv (1000 * ((expandDivTotients (factorSmall M)).filter
+        (fun q => decide (q.1 ≤ p.1))).foldl (fun a q => a + q.2) 0) p.1)
+      1000 (X, Nat.totient X) hmem
+    dsimp only at hge
+    rw [sum_expandDivTotients_filter_eq hM_pos hM_le X] at hge
+    have hceil : 1000 * (∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d) ≤
+        maxSubScaled1000 M * X :=
+      le_trans (le_ceilDiv_mul hXpos) (Nat.mul_le_mul_right X hge)
+    rw [div_le_div_iff₀ (by exact_mod_cast hXpos) (by norm_num)]
+    have hnat : (∑ d ∈ M.divisors.filter (· ≤ X), Nat.totient d) * 1000 ≤
+        maxSubScaled1000 M * X := by linarith
+    exact_mod_cast hnat
+  · exact absurd hne hne'
 
-lemma check_block1_31_400 :
-    ((List.range 401).filter (fun r => decide (31 ≤ r) && fastPrime r)).all
-      (fun r => checkDickson1c r 46 10) = true := by decide
+lemma check_block1a_31_210 :
+    allRangePow2 (fun r =>
+      if decide (r ≤ 210) && fastPrime r then checkDickson1c r 46 10 else true) 8 31 = true := by decide
+
+lemma check_block1b_211_400 :
+    allRangePow2 (fun r =>
+      if decide (r ≤ 400) && fastPrime r then checkDickson1c r 46 10 else true) 8 211 = true := by decide
 
 lemma check_block2_401_600 :
-    ((List.range 601).filter (fun r => decide (401 ≤ r) && fastPrime r)).all
-      (fun r => checkDickson1c r 48 10) = true := by decide
+    allRangePow2 (fun r =>
+      if decide (r ≤ 600) && fastPrime r then checkDickson1c r 48 10 else true) 8 401 = true := by decide
 
 lemma check_block3_601_1000 :
-    ((List.range 1001).filter (fun r => decide (601 ≤ r) && fastPrime r)).all
-      (fun r =>
+    allRangePow2 (fun r =>
+      if decide (r ≤ 1000) && fastPrime r then
         decide (maxSubScaled1000 (r - 1) + maxSubScaled1000 (r + 1) + 2134 ≤ 6900) &&
-        decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 6900)) = true := by decide
+        decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 6900)
+      else true) 9 601 = true := by decide
 
-lemma check_block4_1001_2099 :
-    ((List.range 2100).filter (fun r => decide (1001 ≤ r) && fastPrime r)).all
-      (fun r =>
+lemma check_block4a_1001_1360 :
+    allRangePow2 (fun r =>
+      if decide (r ≤ 1360) && fastPrime r then
         decide (maxSubScaled1000 (r - 1) + maxSubScaled1000 (r + 1) + 2134 ≤ 7700) &&
-        decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 7700)) = true := by decide
+        decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 7700)
+      else true) 9 1001 = true := by decide
+
+lemma check_block4b_1361_1720 :
+    allRangePow2 (fun r =>
+      if decide (r ≤ 1720) && fastPrime r then
+        decide (maxSubScaled1000 (r - 1) + maxSubScaled1000 (r + 1) + 2134 ≤ 7700) &&
+        decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 7700)
+      else true) 9 1361 = true := by decide
+
+lemma check_block4c_1721_2099 :
+    allRangePow2 (fun r =>
+      if decide (r ≤ 2099) && fastPrime r then
+        decide (maxSubScaled1000 (r - 1) + maxSubScaled1000 (r + 1) + 2134 ≤ 7700) &&
+        decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 7700)
+      else true) 9 1721 = true := by decide
 
 /-- **Complete Theorem A Case 2 (ALL primes `7 ≤ r < p`, ZERO GAP!):**
 For EVERY prime `r ≥ 7`, EVERY prime `p > r`, and EVERY finite group `T` with `HasDicksonOrders T r`:
@@ -1177,13 +1393,14 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
     have hPi : 0 < Pi_p p := by
       unfold Pi_p eulerProd
       exact Finset.prod_pos (fun q hq => by
-        have : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hq).2.two_le
+        have h2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hq).2.two_le
+        have hden : (0 : ℝ) < (q : ℝ) - 1 := by linarith
         positivity)
     have hS : 0 ≤ S_p p := Finset.sum_nonneg (fun _ _ => by positivity)
     have hp1 : (0 : ℝ) < (p : ℝ) - 1 := by
-      have : (7 : ℝ) < (p : ℝ) := by exact_mod_cast (show 7 < p by omega); linarith
+      have : (7 : ℝ) < (p : ℝ) := by exact_mod_cast (show 7 < p by omega)
+      linarith
     positivity
-  -- Helper: combine `sunDefect T ≤ d` and `Pi_p p * (S_p p + 1/(p-1)) < m` when `d * m ≤ 1`
   have hcomb : ∀ d m : ℝ, (sunDefect T : ℝ) ≤ d → Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) < m →
       d * m ≤ 1 → (sunDefect T : ℝ) * Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) < 1 := by
     intro d m hd hm hdm
@@ -1195,75 +1412,95 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
       _ ≤ 1 := hdm
   by_cases hp2100 : 2100 ≤ p
   · exact theoremA_case2_analytic_tail hr hr7 hp hrp hp2100 hD
-  · -- Now `p < 2100`, hence `7 ≤ r < 2100`! Split by block of `r`:
-    by_cases hr31 : r < 31
-    · -- `r ∈ {7, 11, 13, 17, 19, 23, 29}`!
-      have hsmall : r = 7 ∨ r = 11 ∨ r = 13 ∨ r = 17 ∨ r = 19 ∨ r = 23 ∨ r = 29 := by
-        interval_cases r <;> norm_num at hr ⊢
+  · by_cases hr31 : r < 31
+    · have hsmall : r = 7 ∨ r = 11 ∨ r = 13 ∨ r = 17 ∨ r = 19 ∨ r = 23 ∨ r = 29 := by
+        interval_cases r <;> first | simp | (norm_num at hr)
       rcases hsmall with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · -- r = 7: p ≥ 11, δ ≤ 14/10, M < 59/100 -> 1.4 * 0.59 = 0.826 ≤ 1
-        have hp11 : 11 ≤ p := by
-          by_contra hlt; interval_cases p <;> norm_num at hp hrp
+      · have hp11 : 11 ≤ p := by
+          by_contra hlt
+          have : 8 ≤ p ∧ p ≤ 10 := by omega
+          interval_cases p <;> norm_num at hp
+        have hdQ : sunDefect T ≤ (14 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_7
         have hd : (sunDefect T : ℝ) ≤ 14 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_7
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (14 / 10) (59 / 100) hd (menon_numeric_lt_59_100 hp hp11) (by norm_num)
-      · -- r = 11: p ≥ 13, δ ≤ 16/10, M < 59/100 -> 1.6 * 0.59 = 0.944 ≤ 1
-        have hp11 : 11 ≤ p := by omega
+      · have hp11 : 11 ≤ p := by omega
+        have hdQ : sunDefect T ≤ (16 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_11
         have hd : (sunDefect T : ℝ) ≤ 16 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_11
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (16 / 10) (59 / 100) hd (menon_numeric_lt_59_100 hp hp11) (by norm_num)
-      · -- r = 13: p ≥ 17, δ ≤ 14/10, M < 47/100 -> 1.4 * 0.47 = 0.658 ≤ 1
-        have hp17 : 17 ≤ p := by
-          by_contra hlt; interval_cases p <;> norm_num at hp hrp
+      · have hp17 : 17 ≤ p := by
+          by_contra hlt
+          have : 14 ≤ p ∧ p ≤ 16 := by omega
+          interval_cases p <;> norm_num at hp
+        have hdQ : sunDefect T ≤ (14 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_13
         have hd : (sunDefect T : ℝ) ≤ 14 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_13
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (14 / 10) (47 / 100) hd (menon_numeric_lt_47_100 hp hp17) (by norm_num)
-      · -- r = 17: p ≥ 19, δ ≤ 17/10, M < 47/100 -> 1.7 * 0.47 = 0.799 ≤ 1
-        have hp17 : 17 ≤ p := by omega
+      · have hp17 : 17 ≤ p := by omega
+        have hdQ : sunDefect T ≤ (17 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_17
         have hd : (sunDefect T : ℝ) ≤ 17 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_17
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (17 / 10) (47 / 100) hd (menon_numeric_lt_47_100 hp hp17) (by norm_num)
-      · -- r = 19: p ≥ 23, δ ≤ 19/10, M < 47/100 -> 1.9 * 0.47 = 0.893 ≤ 1
-        have hp17 : 17 ≤ p := by omega
+      · have hp17 : 17 ≤ p := by omega
+        have hdQ : sunDefect T ≤ (19 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_19
         have hd : (sunDefect T : ℝ) ≤ 19 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_19
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (19 / 10) (47 / 100) hd (menon_numeric_lt_47_100 hp hp17) (by norm_num)
-      · -- r = 23: p ≥ 29, δ ≤ 15/10, M < 47/100 -> 1.5 * 0.47 = 0.705 ≤ 1
-        have hp17 : 17 ≤ p := by omega
+      · have hp17 : 17 ≤ p := by omega
+        have hdQ : sunDefect T ≤ (15 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_23
         have hd : (sunDefect T : ℝ) ≤ 15 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_23
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (15 / 10) (47 / 100) hd (menon_numeric_lt_47_100 hp hp17) (by norm_num)
-      · -- r = 29: p ≥ 31, δ ≤ 17/10, M < 47/100 -> 1.7 * 0.47 = 0.799 ≤ 1
-        have hp17 : 17 ≤ p := by omega
+      · have hp17 : 17 ≤ p := by omega
+        have hdQ : sunDefect T ≤ (17 : ℚ) / (10 : ℚ) :=
+          sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_29
         have hd : (sunDefect T : ℝ) ≤ 17 / 10 := by
-          exact_mod_cast sunDefect_dickson_small_2c hr hr7 hD (by norm_num) (by norm_num) small7_pair_29
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (17 / 10) (47 / 100) hd (menon_numeric_lt_47_100 hp hp17) (by norm_num)
-    · push_neg at hr31
+    · push Not at hr31
       by_cases hr400 : r ≤ 400
-      · -- Block 1: `31 ≤ r ≤ 400`, `p ≥ 37`! `δ ≤ 46/10`, `M < 191/1000` -> `4.6 * 0.191 = 0.8786 ≤ 1`
-        have hp37 : 37 ≤ p := by
-          by_contra hlt; interval_cases p <;> norm_num at hp hrp hr31
-        have hchk := List.all_eq_true.mp check_block1_31_400 r
-          (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-            Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr31, (fastPrime_iff (by omega)).mpr hr⟩⟩)
+      · have hp37 : 37 ≤ p := by
+          by_contra hlt
+          have : 32 ≤ p ∧ p ≤ 36 := by omega
+          interval_cases p <;> norm_num at hp
+        have hchk : checkDickson1c r 46 10 = true := by
+          by_cases hr210 : r ≤ 210
+          · have h := allRangePow2_sound 8 31 check_block1a_31_210 r hr31 (by omega)
+            have hcond : (decide (r ≤ 210) && fastPrime r) = true :=
+              Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr210, (fastPrime_iff (by omega)).mpr hr⟩
+            rwa [if_pos hcond] at h
+          · have h := allRangePow2_sound 8 211 check_block1b_211_400 r (by omega) (by omega)
+            have hcond : (decide (r ≤ 400) && fastPrime r) = true :=
+              Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr400, (fastPrime_iff (by omega)).mpr hr⟩
+            rwa [if_pos hcond] at h
+        have hdQ : sunDefect T ≤ (46 : ℚ) / (10 : ℚ) :=
+          sunDefect_le_of_checkDickson1c hr hr31 (by omega) (by norm_num) (by norm_num) hD hchk
         have hd : (sunDefect T : ℝ) ≤ 46 / 10 := by
-          exact_mod_cast sunDefect_le_of_checkDickson1c hr hr31 (by omega)
-            (by norm_num) (by norm_num) hD hchk
+          have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
         exact hcomb (46 / 10) (191 / 1000) hd (menon_numeric_lt_191_1000 hp hp37) (by norm_num)
       · by_cases hr600 : r ≤ 600
-        · -- Block 2: `401 ≤ r ≤ 600`, `p ≥ 401`! `δ ≤ 48/10`, `M < 191/1000` -> `4.8 * 0.191 = 0.9168 ≤ 1`
-          have hchk := List.all_eq_true.mp check_block2_401_600 r
-            (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-              Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hr⟩⟩)
+        · have hchk : checkDickson1c r 48 10 = true := by
+            have h := allRangePow2_sound 8 401 check_block2_401_600 r (by omega) (by omega)
+            have hcond : (decide (r ≤ 600) && fastPrime r) = true :=
+              Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr600, (fastPrime_iff (by omega)).mpr hr⟩
+            rwa [if_pos hcond] at h
+          have hdQ : sunDefect T ≤ (48 : ℚ) / (10 : ℚ) :=
+            sunDefect_le_of_checkDickson1c hr hr31 hr600 (by norm_num) (by norm_num) hD hchk
           have hd : (sunDefect T : ℝ) ≤ 48 / 10 := by
-            exact_mod_cast sunDefect_le_of_checkDickson1c hr hr31 hr600
-              (by norm_num) (by norm_num) hD hchk
+            have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
           exact hcomb (48 / 10) (191 / 1000) hd (menon_numeric_lt_191_1000 hp (by omega)) (by norm_num)
         · by_cases hr1000 : r ≤ 1000
-          · -- Block 3: `601 ≤ r ≤ 1000`, `p ≥ 601`! `δ ≤ 69/10`, `M < M_ana 601 ≤ 139/1000` -> `0.9591 ≤ 1`
-            have hchk := List.all_eq_true.mp check_block3_601_1000 r
-              (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-                Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hr⟩⟩)
+          · have hchk := allRangePow2_sound 9 601 check_block3_601_1000 r (by omega) (by omega)
+            have hcond : (decide (r ≤ 1000) && fastPrime r) = true :=
+              Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr1000, (fastPrime_iff (by omega)).mpr hr⟩
+            rw [if_pos hcond] at hchk
             rcases Bool.and_eq_true_iff.mp hchk with ⟨hc1, hc2⟩
             have h1 := of_decide_eq_true hc1
             have h2 := of_decide_eq_true hc2
@@ -1272,9 +1509,8 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
             have hm2 := maxSub_le_scaled1000 (show 0 < r + 1 by omega) (by omega)
             have hmh := maxSub_le_scaled1000 (show 0 < (r - 1) / 2 by omega) (by omega)
             have h73 : 73 / (r : ℚ) ≤ (ceilDiv 73000 r : ℚ) / 1000 := by
-              have hdiv : 73000 / (r : ℝ) ≤ (ceilDiv 73000 r : ℝ) := div_le_ceilDiv_real hr.pos
-              have hQ : (73000 : ℚ) / (r : ℚ) ≤ (ceilDiv 73000 r : ℚ) := by exact_mod_cast hdiv
-              linarith
+              have hQ : ((73000 : ℕ) : ℚ) / (r : ℚ) ≤ (ceilDiv 73000 r : ℚ) := div_le_ceilDiv_rat hr.pos
+              push_cast at hQ; rw [div_eq_mul_inv] at hQ ⊢; linarith
             have hdQ : sunDefect T ≤ 69 / 10 := by
               refine le_trans hsub (max_le ?_ ?_)
               · have h1Q : (maxSubScaled1000 (r - 1) : ℚ) + (maxSubScaled1000 (r + 1) : ℚ) + 2134 ≤ 6900 := by
@@ -1285,14 +1521,28 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
                 linarith
             have hMp : Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) < 139 / 1000 := by
               have ha := Pi_mul_S_le_M_ana hp (by omega)
-              have hb := M_ana_le_of_le (lo := 601) (by norm_num) (by exact_mod_cast (show 601 ≤ p by omega))
+              have hb := M_ana_le_of_le (lo := 601) (by norm_num) (by exact_mod_cast (show 601 ≤ p by omega) : (601 : ℝ) ≤ (p : ℝ))
               have hc := M_ana_anchor_bounds.2.2.1
               linarith
-            exact hcomb (69 / 10) (139 / 1000) (by exact_mod_cast hdQ) hMp (by norm_num)
-          · -- Block 4: `1001 ≤ r < p < 2100`! `δ ≤ 77/10`, `M < M_ana 1001 ≤ 92/1000` -> `0.7084 ≤ 1`
-            have hchk := List.all_eq_true.mp check_block4_1001_2099 r
-              (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-                Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hr⟩⟩)
+            have hd : (sunDefect T : ℝ) ≤ 69 / 10 := by
+              have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
+            exact hcomb (69 / 10) (139 / 1000) hd hMp (by norm_num)
+          · have hchk : (decide (maxSubScaled1000 (r - 1) + maxSubScaled1000 (r + 1) + 2134 ≤ 7700) &&
+                decide (2000 + ceilDiv 73000 r + maxSubScaled1000 ((r - 1) / 2) ≤ 7700)) = true := by
+              by_cases hr1360 : r ≤ 1360
+              · have h := allRangePow2_sound 9 1001 check_block4a_1001_1360 r (by omega) (by omega)
+                have hcond : (decide (r ≤ 1360) && fastPrime r) = true :=
+                  Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr1360, (fastPrime_iff (by omega)).mpr hr⟩
+                rwa [if_pos hcond] at h
+              · by_cases hr1720 : r ≤ 1720
+                · have h := allRangePow2_sound 9 1361 check_block4b_1361_1720 r (by omega) (by omega)
+                  have hcond : (decide (r ≤ 1720) && fastPrime r) = true :=
+                    Bool.and_eq_true_iff.mpr ⟨decide_eq_true hr1720, (fastPrime_iff (by omega)).mpr hr⟩
+                  rwa [if_pos hcond] at h
+                · have h := allRangePow2_sound 9 1721 check_block4c_1721_2099 r (by omega) (by omega)
+                  have hcond : (decide (r ≤ 2099) && fastPrime r) = true :=
+                    Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hr⟩
+                  rwa [if_pos hcond] at h
             rcases Bool.and_eq_true_iff.mp hchk with ⟨hc1, hc2⟩
             have h1 := of_decide_eq_true hc1
             have h2 := of_decide_eq_true hc2
@@ -1301,9 +1551,8 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
             have hm2 := maxSub_le_scaled1000 (show 0 < r + 1 by omega) (by omega)
             have hmh := maxSub_le_scaled1000 (show 0 < (r - 1) / 2 by omega) (by omega)
             have h73 : 73 / (r : ℚ) ≤ (ceilDiv 73000 r : ℚ) / 1000 := by
-              have hdiv : 73000 / (r : ℝ) ≤ (ceilDiv 73000 r : ℝ) := div_le_ceilDiv_real hr.pos
-              have hQ : (73000 : ℚ) / (r : ℚ) ≤ (ceilDiv 73000 r : ℚ) := by exact_mod_cast hdiv
-              linarith
+              have hQ : ((73000 : ℕ) : ℚ) / (r : ℚ) ≤ (ceilDiv 73000 r : ℚ) := div_le_ceilDiv_rat hr.pos
+              push_cast at hQ; rw [div_eq_mul_inv] at hQ ⊢; linarith
             have hdQ : sunDefect T ≤ 77 / 10 := by
               refine le_trans hsub (max_le ?_ ?_)
               · have h1Q : (maxSubScaled1000 (r - 1) : ℚ) + (maxSubScaled1000 (r + 1) : ℚ) + 2134 ≤ 7700 := by
@@ -1314,10 +1563,12 @@ theorem theoremA_case2_all_primes {T : Type*} [Group T] [Fintype T] {r p : ℕ}
                 linarith
             have hMp : Pi_p p * (S_p p + 1 / ((p : ℝ) - 1)) < 92 / 1000 := by
               have ha := Pi_mul_S_le_M_ana hp (by omega)
-              have hb := M_ana_le_of_le (lo := 1001) (by norm_num) (by exact_mod_cast (show 1001 ≤ p by omega))
+              have hb := M_ana_le_of_le (lo := 1001) (by norm_num) (by exact_mod_cast (show 1001 ≤ p by omega) : (1001 : ℝ) ≤ (p : ℝ))
               have hc := M_ana_anchor_bounds.2.2.2.1
               linarith
-            exact hcomb (77 / 10) (92 / 1000) (by exact_mod_cast hdQ) hMp (by norm_num)
+            have hd : (sunDefect T : ℝ) ≤ 77 / 10 := by
+              have h' := (Rat.cast_le (K := ℝ)).mpr hdQ; push_cast at h'; exact h'
+            exact hcomb (77 / 10) (92 / 1000) hd hMp (by norm_num)
 
 end TheoremA_Case2_AllPrimes
 
@@ -1454,7 +1705,7 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
       have hsq : (1 : ℝ) < Real.sqrt (q : ℝ) := (Real.lt_sqrt (by norm_num)).mpr (by linarith)
       have hinv_pos : 0 < (Real.sqrt (q : ℝ))⁻¹ := inv_pos.mpr (by linarith)
       have hinv_lt1 : (Real.sqrt (q : ℝ))⁻¹ < 1 := inv_lt_one_of_one_lt₀ hsq
-      exact one_le_inv₀ (by linarith) |>.mpr (by linarith)
+      exact (one_le_inv₀ (by linarith)).mpr (by linarith)
     -- Bound on `S6`: each `q ∈ S6` satisfies `(1 - 1/√q)⁻¹ ≤ ub6 q`, product `≤ 50`!
     have hS6_le : ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤ 50 := by
       have hsub1 : ∏ q ∈ (n.factorial / 2).primeFactors ∩ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ ≤
@@ -1487,8 +1738,9 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
         have h11' := hb 11 (331 / 100) (by norm_num) (by norm_num) (by norm_num)
         have h13' := hb 13 (360 / 100) (by norm_num) (by norm_num) (by norm_num)
         have hS6_expand : ∏ q ∈ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹ =
-            (1 - (Real.sqrt 2)⁻¹)⁻¹ * (1 - (Real.sqrt 3)⁻¹)⁻¹ * (1 - (Real.sqrt 5)⁻¹)⁻¹ *
-            (1 - (Real.sqrt 7)⁻¹)⁻¹ * (1 - (Real.sqrt 11)⁻¹)⁻¹ * (1 - (Real.sqrt 13)⁻¹)⁻¹ := by
+            ((1 - (Real.sqrt 2)⁻¹)⁻¹ * (1 - (Real.sqrt 3)⁻¹)⁻¹ *
+            ((1 - (Real.sqrt 5)⁻¹)⁻¹ * (1 - (Real.sqrt 7)⁻¹)⁻¹)) *
+            ((1 - (Real.sqrt 11)⁻¹)⁻¹ * (1 - (Real.sqrt 13)⁻¹)⁻¹) := by
           simp only [S6, Finset.prod_insert, Finset.prod_singleton, Finset.mem_insert,
             Finset.mem_singleton, OfNat.ofNat_ne_ofNat, or_self, not_false_eq_true,
             Nat.cast_ofNat]
@@ -1538,7 +1790,7 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
         have hq17 : 17 ≤ q := by
           by_contra hlt
           have hmem : q ∈ S6 := by
-            interval_cases q <;> norm_num [S6] at hqp ⊢
+            interval_cases q <;> first | simp [S6] | (norm_num at hqp)
           exact hqnotS6 hmem
         have hsq : (4 : ℝ) ≤ Real.sqrt (q : ℝ) :=
           (Real.le_sqrt (by norm_num) (by positivity)).mpr (by exact_mod_cast (show 16 ≤ q by omega))
@@ -1590,6 +1842,7 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
     rw [hlhs]
     have hR : (100000000 : ℝ) * (16 : ℝ) ^ k ≤ (9 : ℝ) ^ k * ((k.factorial / 2 : ℕ) : ℝ) := by exact_mod_cast hB_nat
     have hdiv := (div_le_iff₀ h9pos).mpr hR
+    rw [mul_div_assoc] at hdiv
     linarith
   calc ∑ m ∈ D_prim, ((m : ℝ)⁻¹)
       ≤ (Real.sqrt ((k.factorial / 2 : ℕ) : ℝ))⁻¹ * ∑ d ∈ (n.factorial / 2).divisors, (Real.sqrt (d : ℝ))⁻¹ := h1
@@ -1607,7 +1860,7 @@ def r4Num (q : ℕ) : ℕ :=
 lemma r4_bound {q : ℕ} (hq : q.Prime) (hq28 : q ≤ 28) :
     ((q : ℝ) ^ (-(1 : ℝ) / 4)) ≤ (r4Num q : ℝ) / 100 := by
   have hsmall : q = 2 ∨ q = 3 ∨ q = 5 ∨ q = 7 ∨ q = 11 ∨ q = 13 ∨ q = 17 ∨ q = 19 ∨ q = 23 := by
-    interval_cases q <;> norm_num at hq ⊢
+    interval_cases q <;> first | simp | (norm_num at hq)
   have hgen : ∀ (a b : ℕ), 0 < a → 0 < b → (100 : ℝ) ^ (4 : ℕ) ≤ (a : ℝ) * (b : ℝ) ^ (4 : ℕ) →
       ((a : ℝ) ^ (-(1 : ℝ) / 4)) ≤ (b : ℝ) / 100 := by
     intro a b ha hb hineq
@@ -1619,11 +1872,12 @@ lemma r4_bound {q : ℕ} (hq : q.Prime) (hq28 : q ≤ 28) :
     have h1 : (100 : ℝ) ≤ ((a : ℝ) * (b : ℝ) ^ (4 : ℕ)) ^ ((1 : ℝ) / 4) := by
       have h := Real.rpow_le_rpow (by positivity) hineq (show (0 : ℝ) ≤ 1 / 4 by norm_num)
       rw [← Real.rpow_natCast (100 : ℝ) 4, ← Real.rpow_mul (by norm_num)] at h
-      norm_num at h; exact h
+      norm_num [Real.rpow_one] at h; exact h
     rw [Real.mul_rpow haR.le (by positivity), ← Real.rpow_natCast (b : ℝ) 4,
         ← Real.rpow_mul hbR.le] at h1
-    norm_num at h1
-    linarith
+    norm_num [Real.rpow_one] at h1
+    rw [mul_comm] at h1
+    exact h1
   rcases hsmall with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     exact hgen _ _ (by norm_num) (by norm_num) (by norm_num [r4Num])
 
@@ -1641,19 +1895,65 @@ def truncGeom1000 (r v : ℕ) : ℕ :=
   let sNum := (List.range (v + 1)).foldl (fun acc j => acc + r ^ j * 100 ^ (v - j)) 0
   ceilDiv (1000 * sNum) (100 ^ v)
 
+/-- Certified `⌊(k! / 2)^(3/4)⌋` lower bounds for `k ∈ {9, 10, 11, 12, 13, 14}` (avoids `Nat.sqrt` in kernel `decide`). -/
+def b34LB (k : ℕ) : ℕ :=
+  if k = 9 then 8791
+  else if k = 10 then 49436
+  else if k = 11 then 298603
+  else if k = 12 then 1925219
+  else if k = 13 then 13180677
+  else 95396791
+
+lemma b34LB_spec {k : ℕ} (hk9 : 9 ≤ k) (hk14 : k ≤ 14) :
+    0 < b34LB k ∧ (b34LB k) ^ 4 ≤ (k.factorial / 2) ^ 3 := by
+  interval_cases k <;> decide
+
 def rPrim17_28_scaled (n : ℕ) : ℕ :=
   let ps := primesUpTo (n + 1)
   let prod1000 := ps.foldl (fun acc q => ceilDiv (acc * truncGeom1000 (r4Num q) (valAltFact n q)) 1000) 1000
-  let B := Nat.factorial ((n + 1) / 2) / 2
-  let B34 := Nat.sqrt (Nat.sqrt (B ^ 3))
+  let B34 := b34LB ((n + 1) / 2)
   ceilDiv (prod1000 * 1000) B34
 
 /-- Exact `R_prim` scaled bound for `11 ≤ n ≤ 256`! -/
 def largestPrimeLe (n : ℕ) : ℕ :=
   (primesUpTo (n + 1)).foldl max 2
 
+/-- Linear-time `O(k)` binomial coefficient (avoids exponential Pascal recursion in kernel `decide`). -/
+def fastChooseAux (n : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | k + 1 => fastChooseAux n k * (n - k) / (k + 1)
+
+private lemma choose_succ_mul (n k : ℕ) :
+    Nat.choose n (k + 1) * (k + 1) = Nat.choose n k * (n - k) := by
+  induction n generalizing k with
+  | zero => simp [Nat.choose]
+  | succ n ih =>
+    cases k with
+    | zero => simp [Nat.choose]
+    | succ k =>
+      have h1 := ih k
+      have h2 := ih (k + 1)
+      simp only [Nat.choose]
+      by_cases hkn : k + 1 ≤ n
+      · have hsub1 : n + 1 - (k + 1) = n - k := by omega
+        have hsub2 : n - k = (n - (k + 1)) + 1 := by omega
+        rw [hsub1]
+        have h3 : (Nat.choose n (k + 1) + Nat.choose n (k + 2)) * (k + 2) =
+            Nat.choose n (k + 1) * (k + 1) + Nat.choose n (k + 1) + Nat.choose n (k + 2) * (k + 2) := by ring
+        rw [h3, h1, h2, hsub2]; ring
+      · have hzero1 : Nat.choose n (k + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+        have hzero2 : Nat.choose n (k + 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+        have hsub : n + 1 - (k + 1) = 0 := by omega
+        rw [hzero1, hzero2, hsub]; simp
+
+lemma fastChooseAux_eq_choose (n k : ℕ) : fastChooseAux n k = Nat.choose n k := by
+  induction k with
+  | zero => simp [fastChooseAux]
+  | succ k ih =>
+    simp only [fastChooseAux, ih, ← choose_succ_mul, Nat.mul_div_cancel _ (Nat.succ_pos k)]
+
 def rIntScaled (n p : ℕ) : ℕ :=
-  (List.range (n - p)).foldl (fun acc j => acc + ceilDiv fpScale (Nat.choose n (j + 1))) 0
+  (List.range (n - p)).foldl (fun acc j => acc + ceilDiv fpScale (fastChooseAux n (j + 1))) 0
 
 def rPrimScaled (n p : ℕ) : ℕ :=
   if p + 3 ≤ n then 0
@@ -1665,32 +1965,131 @@ def rPrimScaled (n p : ℕ) : ℕ :=
   else if n ≤ 28 then rPrim17_28_scaled n
   else 5000
 
-lemma check_B1_11_to_256 :
-    ((List.range 257).filter (fun n => decide (11 ≤ n))).all (fun n =>
-      let p := largestPrimeLe n
-      decide (piScaled p * (sScaled p + rIntScaled n p + rPrimScaled n p + ceilDiv fpScale (p - 1)) <
-        fpScale * fpScale)) = true := by decide
+def checkB1At (n : ℕ) : Bool :=
+  let p := largestPrimeLe n
+  decide (piScaled p * (sScaled p + rIntScaled n p + rPrimScaled n p + ceilDiv fpScale (p - 1)) <
+    fpScale * fpScale)
+
+lemma check_B1_11_to_74 :
+    allRangePow2 (fun n => if decide (n ≤ 74) then checkB1At n else true) 6 11 = true := by decide
+
+lemma check_B1_75_to_138 :
+    allRangePow2 (fun n => if decide (n ≤ 138) then checkB1At n else true) 6 75 = true := by decide
+
+lemma check_B1_139_to_202 :
+    allRangePow2 (fun n => if decide (n ≤ 202) then checkB1At n else true) 6 139 = true := by decide
+
+lemma check_B1_203_to_256 :
+    allRangePow2 (fun n => if decide (n ≤ 256) then checkB1At n else true) 6 203 = true := by decide
+
+/-- Fast structural-recursion integer sqrt lower bound and log₂ upper bound for `16 ≤ q ≤ 257`
+(avoids well-founded `Nat.sqrt`/`Nat.log` in kernel `decide`). -/
+def sqrtLB (q : ℕ) : ℕ :=
+  ((List.range 17).filter (fun s => decide (s * s ≤ q))).foldl max 1
+
+lemma sqrtLB_spec {q : ℕ} (hq : 1 ≤ q) :
+    0 < sqrtLB q ∧ (sqrtLB q) ^ 2 ≤ q := by
+  have hfold : ∀ (L : List ℕ) (init : ℕ),
+      (0 < init ∧ init * init ≤ q) → (∀ s ∈ L, s * s ≤ q) →
+      0 < L.foldl max init ∧ L.foldl max init * L.foldl max init ≤ q := by
+    intro L
+    induction L with
+    | nil => intro init hi _; exact hi
+    | cons x xs ih =>
+      intro init hi hL
+      simp only [List.foldl_cons]
+      have hx : x * x ≤ q := hL x List.mem_cons_self
+      have hmax : 0 < max init x ∧ max init x * max init x ≤ q := by
+        rcases le_total init x with h | h
+        · rw [max_eq_right h]; exact ⟨lt_of_lt_of_le hi.1 h, hx⟩
+        · rw [max_eq_left h]; exact hi
+      exact ih (max init x) hmax (fun s hs => hL s (List.mem_cons_of_mem x hs))
+  have h := hfold ((List.range 17).filter (fun s => decide (s * s ≤ q))) 1
+    ⟨Nat.zero_lt_one, by omega⟩
+    (fun s hs => of_decide_eq_true (List.mem_filter.mp hs).2)
+  exact ⟨h.1, by rw [sq]; exact h.2⟩
+
+def log2UB (q : ℕ) : ℕ :=
+  if q < 32 then 4 else if q < 64 then 5 else if q < 128 then 6 else if q < 256 then 7 else 8
+
+lemma log2_le_log2UB {q : ℕ} (hq1 : 1 ≤ q) (hq : q ≤ 511) : Nat.log 2 q ≤ log2UB q := by
+  have hle : ∀ k : ℕ, q < 2 ^ (k + 1) → Nat.log 2 q ≤ k := by
+    intro k hqk
+    by_contra hgt
+    have hk1 : k + 1 ≤ Nat.log 2 q := by omega
+    have hpow : 2 ^ (k + 1) ≤ 2 ^ Nat.log 2 q := Nat.pow_le_pow_right (by norm_num) hk1
+    have hself : 2 ^ Nat.log 2 q ≤ q := Nat.pow_log_le_self 2 (by omega)
+    omega
+  unfold log2UB
+  split_ifs <;> apply hle <;> omega
 
 /-- Pure kernel `decide` check for Theorem B2 (`11 ≤ p ≤ 251`):
 both Case a (`q = p - 1`, `p ≥ 17`) and Case c (`q ≥ 25` for `p ∈ {11, 13}`, `q ≥ p + 1` for `p ≥ 17`). -/
 def rPSL2aScaled (q : ℕ) : ℕ :=
-  let sq := Nat.sqrt q
+  let sq := sqrtLB q
   ceilDiv (2 * fpScale) (q * (q - 1)) + ceilDiv (2 * fpScale) (q * sq) +
-    ceilDiv ((Nat.log 2 q + 1) * fpScale) (q * q)
+    ceilDiv ((log2UB q + 1) * fpScale) (q * q)
 
 def rPSL2cScaled (q : ℕ) : ℕ :=
   ceilDiv fpScale (q + 1) + rPSL2aScaled q
 
 lemma check_B2_a_17_to_251 :
-    ((List.range 257).filter (fun p => decide (17 ≤ p) && fastPrime p)).all (fun p =>
-      decide (piScaled p * (sScaled p + rPSL2aScaled (p - 1) + ceilDiv fpScale (p - 1)) <
-        fpScale * fpScale)) = true := by decide
+    allRangePow2 (fun p =>
+      if decide (p ≤ 256) && fastPrime p then
+        decide (piScaled p * (sScaled p + rPSL2aScaled (p - 1) + ceilDiv fpScale (p - 1)) <
+          fpScale * fpScale)
+      else true) 8 17 = true := by decide
 
 lemma check_B2_c_11_to_251 :
-    ((List.range 257).filter (fun p => decide (11 ≤ p) && fastPrime p)).all (fun p =>
-      let q := if p ≤ 13 then 25 else p + 1
-      decide (piScaled p * (sScaled p + rPSL2cScaled q + ceilDiv fpScale (p - 1)) <
-        fpScale * fpScale)) = true := by decide
+    allRangePow2 (fun p =>
+      if decide (p ≤ 256) && fastPrime p then
+        let q := if p ≤ 13 then 25 else p + 1
+        decide (piScaled p * (sScaled p + rPSL2cScaled q + ceilDiv fpScale (p - 1)) <
+          fpScale * fpScale)
+      else true) 8 11 = true := by decide
+
+/-- Elementary inductive proof of Legendre's recurrence:
+`(n!).factorization q = n / q + ((n / q)!).factorization q`. -/
+private lemma factorization_factorial_rec {q : ℕ} (hq : q.Prime) (n : ℕ) :
+    n.factorial.factorization q = n / q + (n / q).factorial.factorization q := by
+  induction n with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.factorial_succ, Nat.factorization_mul (Nat.succ_ne_zero m) (Nat.factorial_ne_zero m)]
+    simp only [Finsupp.coe_add, Pi.add_apply, ih]
+    by_cases hqdiv : q ∣ m + 1
+    · rcases hqdiv with ⟨k, hk⟩
+      have hk_pos : 0 < k := by
+        rcases Nat.eq_zero_or_pos k with rfl | h
+        · omega
+        · exact h
+      have hdiv_succ : (m + 1) / q = k := by
+        rw [hk, Nat.mul_div_cancel_left k hq.pos]
+      have hdiv_m : m / q = k - 1 := by
+        have hm : m = q * (k - 1) + (q - 1) := by
+          have : q * k = q * (k - 1) + q := by rw [← Nat.mul_succ, Nat.sub_add_cancel hk_pos]
+          omega
+        rw [hm, Nat.mul_add_div hq.pos, Nat.div_eq_of_lt (by omega : q - 1 < q), add_zero]
+      have hfac_m1 : (m + 1).factorization q = 1 + k.factorization q := by
+        rw [hk, Nat.factorization_mul hq.ne_zero hk_pos.ne']
+        simp [hq.factorization_self]
+      have hfac_k : k.factorial.factorization q = k.factorization q + (k - 1).factorial.factorization q := by
+        have hkeq : k = (k - 1) + 1 := (Nat.sub_add_cancel hk_pos).symm
+        conv_lhs => rw [hkeq, Nat.factorial_succ]
+        rw [Nat.factorization_mul (Nat.succ_ne_zero _) (Nat.factorial_ne_zero _)]
+        simp [← hkeq]
+      rw [hdiv_succ, hdiv_m, hfac_m1, hfac_k]
+      omega
+    · have hdiv_eq : (m + 1) / q = m / q := by
+        have hmod := Nat.div_add_mod m q
+        have hlt := Nat.mod_lt m hq.pos
+        have hne : m % q + 1 ≠ q := by
+          intro heq; apply hqdiv; exact ⟨m / q + 1, by omega⟩
+        have hlt' : m % q + 1 < q := by omega
+        have hm1 : m + 1 = q * (m / q) + (m % q + 1) := by omega
+        rw [hm1, Nat.mul_add_div hq.pos, Nat.div_eq_of_lt hlt', add_zero]
+      have hfac0 : (m + 1).factorization q = 0 := Nat.factorization_eq_zero_of_not_dvd hqdiv
+      rw [hdiv_eq, hfac0, zero_add]
 
 /-- Soundness of `legendreValAux`: equals `(n !).factorization q` for prime `q`. -/
 lemma legendreValAux_eq_factorization {q : ℕ} (hq : q.Prime) :
@@ -1706,35 +2105,12 @@ lemma legendreValAux_eq_factorization {q : ℕ} (hq : q.Prime) :
     unfold legendreValAux
     split_ifs with hlt
     · symm
-      rw [Nat.Prime.factorization_factorial hq]
-      have hlog : Nat.log q n = 0 := Nat.log_eq_zero_iff.mpr (Or.inr hlt)
-      simp [hlog]
-    · push_neg at hlt
+      have hnd : ¬ q ∣ n.factorial := fun hd => by
+        have := hq.dvd_factorial.mp hd; omega
+      exact Nat.factorization_eq_zero_of_not_dvd hnd
+    · push Not at hlt
       have hdiv_lt : n / q < n := Nat.div_lt_self (lt_of_lt_of_le hq.pos hlt) hq.one_lt
-      rw [ih (n / q) (by omega)]
-      -- Standard Legendre recurrence `(n !).factorization q = n / q + ((n / q)!).factorization q`!
-      rw [Nat.Prime.factorization_factorial hq, Nat.Prime.factorization_factorial hq]
-      have hlog_eq : Nat.log q n = Nat.log q (n / q) + 1 := Nat.log_of_one_lt_of_le hq.one_lt hlt
-      rw [hlog_eq]
-      have hIco : Finset.Ico 1 (Nat.log q (n / q) + 1 + 1) =
-          insert 1 ((Finset.Ico 1 (Nat.log q (n / q) + 1)).image (· + 1)) := by
-        ext x
-        simp only [Finset.mem_Ico, Finset.mem_insert, Finset.mem_image]
-        constructor
-        · rintro ⟨hx1, hx2⟩
-          by_cases hx : x = 1
-          · exact Or.inl hx
-          · right; exact ⟨x - 1, ⟨by omega, by omega⟩, by omega⟩
-        · rintro (rfl | ⟨y, ⟨hy1, hy2⟩, rfl⟩)
-          · omega
-          · omega
-      rw [hIco, Finset.sum_insert (by simp only [Finset.mem_image, Finset.mem_Ico]; omega)]
-      rw [Finset.sum_image (fun a _ b _ h => by omega)]
-      simp only [pow_one]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [pow_succ', Nat.div_div_eq_div_mul]
+      rw [ih (n / q) (by omega), ← factorization_factorial_rec hq n]
 
 /-- Soundness of `rPrim17_28_scaled n`: for `17 ≤ n ≤ 28`, any `D_prim` of divisors of `n! / 2`
 all `≥ ⌊(n + 1)/2⌋! / 2` satisfies `∑_{m ∈ D_prim} 1/m ≤ rPrim17_28_scaled n / fpScale`! -/
@@ -1748,25 +2124,15 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
   have hB_pos : 0 < B := by
     have h2 : 2 ∣ ((n + 1) / 2).factorial := Nat.prime_two.dvd_factorial.mpr (by omega)
     exact Nat.div_pos (Nat.le_of_dvd (Nat.factorial_pos _) h2) (by norm_num)
-  set B34 := Nat.sqrt (Nat.sqrt (B ^ 3))
-  have hB34_pos : 0 < B34 := by
-    have hB1 : 1 ≤ B := hB_pos
-    have : 1 ≤ B ^ 3 := one_le_pow₀ hB1
-    have h1 : 1 ≤ Nat.sqrt (B ^ 3) := Nat.le_sqrt.mpr (by simpa using this)
-    exact Nat.le_sqrt.mpr (by simpa using h1)
+  set B34 := b34LB ((n + 1) / 2)
+  have hB34_spec := b34LB_spec (show 9 ≤ (n + 1) / 2 by omega) (show (n + 1) / 2 ≤ 14 by omega)
+  have hB34_pos : 0 < B34 := hB34_spec.1
   have hB34_le : (B34 : ℝ) ≤ (B : ℝ) ^ ((3 : ℝ) / 4) := by
-    have h1 : B34 ^ 2 ≤ Nat.sqrt (B ^ 3) := by rw [sq]; exact Nat.sqrt_le (Nat.sqrt (B ^ 3))
-    have h2 : (B34 ^ 2) ^ 2 ≤ (Nat.sqrt (B ^ 3)) ^ 2 := Nat.pow_le_pow_left h1 2
-    have h3 : (Nat.sqrt (B ^ 3)) ^ 2 ≤ B ^ 3 := by rw [sq]; exact Nat.sqrt_le (B ^ 3)
-    have h4 : (B34 : ℝ) ^ (4 : ℕ) ≤ (B : ℝ) ^ (3 : ℕ) := by
-      have : B34 ^ 4 ≤ B ^ 3 := by
-        calc B34 ^ 4 = (B34 ^ 2) ^ 2 := by ring
-          _ ≤ B ^ 3 := le_trans h2 h3
-      exact_mod_cast this
+    have h4 : (B34 : ℝ) ^ (4 : ℕ) ≤ (B : ℝ) ^ (3 : ℕ) := by exact_mod_cast hB34_spec.2
     have h5 := Real.rpow_le_rpow (by positivity) h4 (show (0 : ℝ) ≤ 1 / 4 by norm_num)
     rw [← Real.rpow_natCast (B34 : ℝ) 4, ← Real.rpow_mul (Nat.cast_nonneg B34),
         ← Real.rpow_natCast (B : ℝ) 3, ← Real.rpow_mul (Nat.cast_nonneg B)] at h5
-    norm_num at h5; exact h5
+    norm_num [Real.rpow_one] at h5; exact h5
   -- Step 1: `∑_{m ∈ D_prim} m⁻¹ ≤ B34⁻¹ * ∑_{d ∣ n!/2} d^(-1/4)`
   have hstep1 : ∑ m ∈ D_prim, ((m : ℝ)⁻¹) ≤
       (B34 : ℝ)⁻¹ * ∑ d ∈ (n.factorial / 2).divisors, ((d : ℝ) ^ (-(1 : ℝ) / 4)) := by
@@ -1805,8 +2171,12 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
       by_cases hq2 : q = 2
       · subst hq2
         have h4 : 4 ∣ n.factorial := by
-          have h4_le : 4 ≤ n := by omega
-          exact dvd_trans (by norm_num : 4 ∣ 4!) (Nat.factorial_dvd_factorial h4_le)
+          have h4_aux : ∀ m : ℕ, 4 ≤ m → 4 ∣ m.factorial := by
+            intro m hm
+            induction m, hm using Nat.le_induction with
+            | base => norm_num [Nat.factorial]
+            | succ k _ ih => rw [Nat.factorial_succ]; exact dvd_mul_of_dvd_right ih _
+          exact h4_aux n (by omega)
         rcases h4 with ⟨t, ht⟩
         exact ⟨t, by omega⟩
       · have hcop : Nat.Coprime q 2 := (Nat.coprime_primes hqp Nat.prime_two).mpr hq2
@@ -1845,30 +2215,30 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
     have hsum_eq : ∑ j ∈ Finset.range (v + 1), ((r : ℝ) / 100) ^ j =
         (((List.range (v + 1)).foldl (fun acc j => acc + r ^ j * 100 ^ (v - j)) 0 : ℕ) : ℝ) /
         ((100 ^ v : ℕ) : ℝ) := by
-      rw [hfold, zero_add, ← Finset.sum_toFinset _ List.nodup_range]
+      rw [hfold, zero_add, ← sum_toFinset_eq_map_sum (List.range (v + 1)) (fun j => r ^ j * 100 ^ (v - j)) List.nodup_range]
       have hto : (List.range (v + 1)).toFinset = Finset.range (v + 1) := by ext x; simp
       rw [hto, Nat.cast_sum, Finset.sum_div]
       apply Finset.sum_congr rfl
       intro j hj
       have hjv : j ≤ v := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [div_pow, Nat.cast_mul, Nat.cast_pow, Nat.cast_pow, Nat.cast_pow]
+      rw [div_pow]; push_cast
       have h100 : (100 : ℝ) ^ v = (100 : ℝ) ^ j * (100 : ℝ) ^ (v - j) := by
         rw [← pow_add, Nat.add_sub_of_le hjv]
       rw [h100]
-      field_simp [show (100 : ℝ) ≠ 0 by norm_num]
+      exact (mul_div_mul_right ((r : ℝ) ^ j) ((100 : ℝ) ^ j) (pow_ne_zero (v - j) (by norm_num))).symm
     rw [hsum_eq]
     unfold truncGeom1000
     have hpos : 0 < 100 ^ v := pow_pos (by norm_num) v
     have hdiv := div_le_ceilDiv_real (a := 1000 * (List.range (v + 1)).foldl
       (fun acc j => acc + r ^ j * 100 ^ (v - j)) 0) hpos
-    push_cast at hdiv
+    push_cast at hdiv ⊢
     rw [div_le_div_iff₀ (by positivity) (by norm_num)]
     rw [div_le_iff₀ (by positivity)] at hdiv
     linarith
   -- Step 4: Product foldl upper bound (scaled by 1000)
   have hprod_bound : ∀ (L : List ℕ) (init : ℕ) (x : ℝ), 0 ≤ x → x ≤ (init : ℝ) / 1000 →
       x * (L.map (fun q => (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000)).prod ≤
-      (L.foldl (fun acc q => ceilDiv (acc * truncGeom1000 (r4Num q) (valAltFact n q)) 1000) init : ℝ) / 1000 := by
+      (L.foldl (fun (acc q : ℕ) => ceilDiv (acc * truncGeom1000 (r4Num q) (valAltFact n q)) 1000) init : ℝ) / 1000 := by
     intro L; induction L with
     | nil => intro init x _ hx; simpa using hx
     | cons q qs ih =>
@@ -1877,9 +2247,10 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
       have hstep : x * ((f : ℝ) / 1000) ≤ (ceilDiv (init * f) 1000 : ℝ) / 1000 := by
         have h1 : x * ((f : ℝ) / 1000) ≤ ((init : ℝ) / 1000) * ((f : ℝ) / 1000) :=
           mul_le_mul_of_nonneg_right hx (by positivity)
+        have h1' : ((init : ℝ) / 1000) * ((f : ℝ) / 1000) = ((init : ℝ) * (f : ℝ) / 1000) / 1000 := by ring
         have h2 := div_le_ceilDiv_real (a := init * f) (b := 1000) (by norm_num)
         push_cast at h2
-        calc x * ((f : ℝ) / 1000) ≤ (((init * f : ℝ) / 1000)) / 1000 := by linarith
+        calc x * ((f : ℝ) / 1000) ≤ ((init : ℝ) * (f : ℝ) / 1000) / 1000 := h1' ▸ h1
           _ ≤ (ceilDiv (init * f) 1000 : ℝ) / 1000 := div_le_div_of_nonneg_right h2 (by norm_num)
       simp only [List.map_cons, List.prod_cons, List.foldl_cons]
       rw [← mul_assoc]
@@ -1896,9 +2267,9 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
           · intro _ _; exact Finset.sum_nonneg (fun _ _ => by positivity)
           · intro q hq; rw [hfac_val q hq]; exact hgeom_le (r4Num q) (valAltFact n q)
       _ = ((primesUpTo (n + 1)).map (fun q => (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000)).prod := by
-          rw [hpf_eq, ← Finset.prod_toFinset _ (primesUpTo_nodup (n + 1))]
+          rw [hpf_eq, ← prod_toFinset_eq_map_prod (primesUpTo (n + 1)) (fun q => (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000) (primesUpTo_nodup (n + 1))]
       _ ≤ (prod1000 : ℝ) / 1000 := by
-          rw [← one_mul ((primesUpTo (n + 1)).map _).prod]
+          rw [← one_mul ((primesUpTo (n + 1)).map (fun q => (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000)).prod]
           exact hprod_bound (primesUpTo (n + 1)) 1000 1 zero_le_one (by norm_num)
   have hstep4 : (B34 : ℝ)⁻¹ * ((prod1000 : ℝ) / 1000) ≤ (rPrim17_28_scaled n : ℝ) / (fpScale : ℝ) := by
     unfold rPrim17_28_scaled
@@ -1906,7 +2277,7 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
     push_cast at hdiv
     have hB34R : (0 : ℝ) < (B34 : ℝ) := by exact_mod_cast hB34_pos
     have h1 : (B34 : ℝ)⁻¹ * ((prod1000 : ℝ) / 1000) = ((prod1000 : ℝ) * 1000 / (B34 : ℝ)) / (fpScale : ℝ) := by
-      unfold fpScale; field_simp [hB34R.ne']
+      unfold fpScale; push_cast; rw [inv_eq_one_div]; field_simp [hB34R.ne']; try ring
     rw [h1]
     exact div_le_div_of_nonneg_right hdiv (by norm_num [fpScale])
   exact le_trans hstep1 (le_trans (mul_le_mul_of_nonneg_left (le_trans hstep2 hstep3) (by positivity)) hstep4)
@@ -1978,8 +2349,19 @@ theorem theoremB1_all_n {n p : ℕ} (hn11 : 11 ≤ n) (hp : p.Prime) (hpn : p �
     exact theoremB1_analytic_tail hp hp257 hpn hn2p hRp
   · -- Finite window `11 ≤ n ≤ 256`!
     have hp_eq : largestPrimeLe n = p := largestPrimeLe_spec (by omega) (by omega) hp hpn hpmax
-    have hchk := List.all_eq_true.mp check_B1_11_to_256 n
-      (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega), decide_eq_true hn11⟩)
+    have hchk : checkB1At n = true := by
+      by_cases h74 : n ≤ 74
+      · have h := allRangePow2_sound 6 11 check_B1_11_to_74 n hn11 (by omega)
+        rwa [if_pos (decide_eq_true h74)] at h
+      · by_cases h138 : n ≤ 138
+        · have h := allRangePow2_sound 6 75 check_B1_75_to_138 n (by omega) (by omega)
+          rwa [if_pos (decide_eq_true h138)] at h
+        · by_cases h202 : n ≤ 202
+          · have h := allRangePow2_sound 6 139 check_B1_139_to_202 n (by omega) (by omega)
+            rwa [if_pos (decide_eq_true h202)] at h
+          · have h := allRangePow2_sound 6 203 check_B1_203_to_256 n (by omega) (by omega)
+            rwa [if_pos (decide_eq_true (by omega))] at h
+    unfold checkB1At at hchk
     dsimp only at hchk
     rw [hp_eq] at hchk
     have hnat_chk := of_decide_eq_true hchk
@@ -1989,13 +2371,14 @@ theorem theoremB1_all_n {n p : ℕ} (hn11 : 11 ≤ n) (hp : p.Prime) (hpn : p �
     have hRint_le : ∑ k ∈ Finset.Icc 1 (n - p), ((Nat.choose n k : ℝ)⁻¹) ≤
         (rIntScaled n p : ℝ) / (fpScale : ℝ) := by
       have hfold : ∀ (L : List ℕ) (init : ℕ),
-          L.foldl (fun acc j => acc + ceilDiv fpScale (Nat.choose n (j + 1))) init =
-          init + (L.map (fun j => ceilDiv fpScale (Nat.choose n (j + 1)))).sum := by
+          L.foldl (fun acc j => acc + ceilDiv fpScale (fastChooseAux n (j + 1))) init =
+          init + (L.map (fun j => ceilDiv fpScale (fastChooseAux n (j + 1)))).sum := by
         intro L; induction L with
         | nil => intro init; simp
         | cons x xs ih => intro init; simp [ih, add_assoc]
       unfold rIntScaled
-      rw [hfold, zero_add, ← Finset.sum_toFinset _ List.nodup_range]
+      rw [hfold, zero_add, ← sum_toFinset_eq_map_sum (List.range (n - p))
+        (fun j => ceilDiv fpScale (fastChooseAux n (j + 1))) List.nodup_range]
       have hto : (List.range (n - p)).toFinset = Finset.range (n - p) := by ext x; simp
       rw [hto, Nat.cast_sum, Finset.sum_div]
       -- Biject `Icc 1 (n - p)` with `range (n - p)` via `j ↦ j + 1`
@@ -2011,11 +2394,12 @@ theorem theoremB1_all_n {n p : ℕ} (hn11 : 11 ≤ n) (hp : p.Prime) (hpn : p �
       rw [hbij]
       apply Finset.sum_le_sum
       intro j hj
+      rw [fastChooseAux_eq_choose]
       have hjle : j + 1 ≤ n := by have := Finset.mem_range.mp hj; omega
       have hpos : 0 < Nat.choose n (j + 1) := Nat.choose_pos hjle
       have hdiv := div_le_ceilDiv_real (a := fpScale) hpos
       have heq : ((Nat.choose n (j + 1) : ℝ)⁻¹) = ((fpScale : ℝ) / (Nat.choose n (j + 1) : ℝ)) / (fpScale : ℝ) := by
-        field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]
+        field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]; try ring
       rw [heq]
       exact div_le_div_of_nonneg_right hdiv (by norm_num [fpScale])
     -- Bound `R_prim ≤ rPrimScaled n p / fpScale`
@@ -2026,38 +2410,49 @@ theorem theoremB1_all_n {n p : ℕ} (hn11 : 11 ≤ n) (hp : p.Prime) (hpn : p �
       · have h := h11 h11'
         have hc1 := div_le_ceilDiv_real (a := fpScale) (b := 2520) (by norm_num)
         have hc2 := div_le_ceilDiv_real (a := fpScale) (b := 362880) (by norm_num)
-        push_cast; unfold fpScale at hc1 hc2 ⊢; linarith
+        unfold fpScale at hc1 hc2 ⊢
+        push_cast at hc1 hc2 ⊢
+        rw [add_div]
+        linarith
       · have h := h12 h12'
         have hc1 := div_le_ceilDiv_real (a := fpScale) (b := 2520) (by norm_num)
-        unfold fpScale at hc1 ⊢; linarith
+        unfold fpScale at hc1 ⊢
+        push_cast at hc1 ⊢
+        linarith
       · have h := h13 h13'
         have hc1 := div_le_ceilDiv_real (a := fpScale) (b := 554400) (by norm_num)
         have hc2 := div_le_ceilDiv_real (a := fpScale) (b := 39916800) (by norm_num)
-        push_cast; unfold fpScale at hc1 hc2 ⊢; linarith
+        unfold fpScale at hc1 hc2 ⊢
+        push_cast at hc1 hc2 ⊢
+        rw [add_div]
+        linarith
       · have h := h14 h14'
         have hc1 := div_le_ceilDiv_real (a := fpScale) (b := 39916800) (by norm_num)
-        unfold fpScale at hc1 ⊢; linarith
+        unfold fpScale at hc1 ⊢
+        push_cast at hc1 ⊢
+        linarith
       · rw [h15 h15', Finset.sum_empty]; norm_num
       · have hn17 : 17 ≤ n := by
           by_contra hlt
-          -- Only `n = 16` is left (`11..15` handled above), where `p = 13` so `p + 3 = 16 ≤ n`, contradicting `¬ hJ`!
           have hn16 : n = 16 := by omega
           subst hn16
           have hp13 : 13 ≤ p := hpmax 13 (by norm_num) (by norm_num)
           have hp16 : p ≤ 13 := by
-            by_contra hgt; interval_cases p <;> norm_num at hp hpn
+            by_contra hgt
+            have : 14 ≤ p ∧ p ≤ 16 := by omega
+            interval_cases p <;> norm_num at hp
           omega
         exact R_prim_le_17_28_scaled hn17 h28' (hBochert_dvd hn17) (hBochert_ge hn17)
       · have hn29 : 29 ≤ n := by omega
         have h := R_prim_An_le_five_thousandths hn29 (hBochert_dvd (by omega)) (hBochert_ge (by omega))
-        unfold fpScale; norm_num at h ⊢; linarith
+        unfold fpScale; push_cast; linarith
     have hp11 : 11 ≤ p := hpmax 11 (by norm_num) hn11
     have hcomb := prod_lt_of_scaled
       (extra := (∑ k ∈ Finset.Icc 1 (n - p), ((Nat.choose n k : ℝ)⁻¹)) + (∑ m ∈ D_prim, ((m : ℝ)⁻¹)))
       (extraS := rIntScaled n p + rPrimScaled n p)
       (boundNum := 1) (boundDen := 1)
       hp (by omega) (by omega) (by norm_num)
-      (by push_cast; linarith) hnat_chk'
+      (by push_cast; rw [add_div]; linarith) hnat_chk'
     have hreassoc : Pi_p p * (S_p p + (∑ k ∈ Finset.Icc 1 (n - p), ((Nat.choose n k : ℝ)⁻¹)) +
         (∑ m ∈ D_prim, ((m : ℝ)⁻¹)) + 1 / ((p : ℝ) - 1)) =
         Pi_p p * (S_p p + ((∑ k ∈ Finset.Icc 1 (n - p), ((Nat.choose n k : ℝ)⁻¹)) +
@@ -2066,32 +2461,32 @@ theorem theoremB1_all_n {n p : ℕ} (hn11 : 11 ≤ n) (hp : p.Prime) (hpn : p �
     simpa only [Nat.cast_one, div_one] using hcomb
 
 /-- Monotonicity of the `PSL₂(q)` non-Borel reciprocal bound `f(q) = 2/(q*(q-1)) + 2/(q*√q) + log₂(q)/q^2`
-for `q ≥ q₀ ≥ 16`: bounded above by `rPSL2aScaled q₀ / fpScale`. -/
-lemma psl2_extra_le_scaled {q q₀ : ℕ} (hq₀ : 16 ≤ q₀) (hqq : q₀ ≤ q) :
+for `q ≥ q₀ ≥ 16` (`q₀ ≤ 511`): bounded above by `rPSL2aScaled q₀ / fpScale`. -/
+lemma psl2_extra_le_scaled {q q₀ : ℕ} (hq₀ : 16 ≤ q₀) (hq₀_le : q₀ ≤ 511) (hqq : q₀ ≤ q) :
     2 / ((q : ℝ) * ((q : ℝ) - 1)) + 2 / ((q : ℝ) * Real.sqrt (q : ℝ)) +
       ((Nat.log 2 q : ℝ)) / ((q : ℝ) ^ 2) ≤
     (rPSL2aScaled q₀ : ℝ) / (fpScale : ℝ) := by
   have hq₀R : (16 : ℝ) ≤ (q₀ : ℝ) := by exact_mod_cast hq₀
   have hqqR : (q₀ : ℝ) ≤ (q : ℝ) := by exact_mod_cast hqq
-  have hsq0_pos : 0 < Nat.sqrt q₀ := Nat.le_sqrt.mpr (by omega)
+  have hsq_spec := sqrtLB_spec (show 1 ≤ q₀ by omega)
+  have hsq0_pos : 0 < sqrtLB q₀ := hsq_spec.1
   have h1 : 2 / ((q : ℝ) * ((q : ℝ) - 1)) ≤ 2 / ((q₀ : ℝ) * ((q₀ : ℝ) - 1)) :=
     div_le_div_of_nonneg_left (by norm_num) (by nlinarith) (by nlinarith)
-  have h2 : 2 / ((q : ℝ) * Real.sqrt (q : ℝ)) ≤ 2 / ((q₀ : ℝ) * ((Nat.sqrt q₀ : ℕ) : ℝ)) := by
-    have hsq_le : ((Nat.sqrt q₀ : ℕ) : ℝ) ≤ Real.sqrt (q : ℝ) := by
+  have h2 : 2 / ((q : ℝ) * Real.sqrt (q : ℝ)) ≤ 2 / ((q₀ : ℝ) * ((sqrtLB q₀ : ℕ) : ℝ)) := by
+    have hsq_le : ((sqrtLB q₀ : ℕ) : ℝ) ≤ Real.sqrt (q : ℝ) := by
       rw [Real.le_sqrt (Nat.cast_nonneg _) (by linarith)]
-      have : (Nat.sqrt q₀) ^ 2 ≤ q₀ := by rw [sq]; exact Nat.sqrt_le q₀
-      exact le_trans (by exact_mod_cast this) hqqR
+      exact le_trans (by exact_mod_cast hsq_spec.2) hqqR
     apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
     exact mul_le_mul hqqR hsq_le (Nat.cast_nonneg _) (by linarith)
-  have h3 : ((Nat.log 2 q : ℝ)) / ((q : ℝ) ^ 2) ≤ (((Nat.log 2 q₀ + 1 : ℕ) : ℝ)) / ((q₀ : ℝ) ^ 2) := by
+  have h3 : ((Nat.log 2 q : ℝ)) / ((q : ℝ) ^ 2) ≤ (((log2UB q₀ + 1 : ℕ) : ℝ)) / ((q₀ : ℝ) ^ 2) := by
     set a := Nat.log 2 q₀
     set b := Nat.log 2 q
-    have hab : a ≤ b := Nat.log_mono_right hqq
+    have hab : a ≤ b := Nat.le_log_of_pow_le (by norm_num) (le_trans (Nat.pow_log_le_self 2 (by omega)) hqq)
+    have ha_ub : a ≤ log2UB q₀ := log2_le_log2UB (by omega) hq₀_le
     have hnat : b * q₀ ^ 2 ≤ (a + 1) * q ^ 2 := by
       by_cases hle1 : b ≤ a + 1
       · exact Nat.mul_le_mul hle1 (Nat.pow_le_pow_left hqq 2)
-      · -- `b ≥ a + 2`: `q₀ < 2^(a+1)` and `2^b ≤ q`, so `q₀ * 2^(b - a - 1) ≤ q`!
-        set d := b - a
+      · set d := b - a
         have hd2 : 2 ≤ d := by omega
         have hq₀_lt : q₀ < 2 ^ (a + 1) := Nat.lt_pow_succ_log_self (by norm_num) q₀
         have h2b_le : 2 ^ b ≤ q := Nat.pow_log_le_self 2 (by omega)
@@ -2125,9 +2520,10 @@ lemma psl2_extra_le_scaled {q q₀ : ℕ} (hq₀ : 16 ≤ q₀) (hqq : q₀ ≤ 
         calc b * q₀ ^ 2 ≤ ((a + 1) * 4 ^ (d - 1)) * q₀ ^ 2 := Nat.mul_le_mul_right _ hb_le
           _ = (a + 1) * (q₀ ^ 2 * 4 ^ (d - 1)) := by ring
           _ ≤ (a + 1) * q ^ 2 := Nat.mul_le_mul_left (a + 1) hsq_le
+    have hnat2 : b * q₀ ^ 2 ≤ (log2UB q₀ + 1) * q ^ 2 :=
+      le_trans hnat (Nat.mul_le_mul_right _ (by omega))
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    exact_mod_cast hnat
-  -- Bound each of the three terms at `q₀` by its `ceilDiv` in `rPSL2aScaled q₀`
+    exact_mod_cast hnat2
   have hc1 : 2 / ((q₀ : ℝ) * ((q₀ : ℝ) - 1)) ≤
       (ceilDiv (2 * fpScale) (q₀ * (q₀ - 1)) : ℝ) / (fpScale : ℝ) := by
     have hpos : 0 < q₀ * (q₀ - 1) := Nat.mul_pos (by omega) (by omega)
@@ -2135,29 +2531,30 @@ lemma psl2_extra_le_scaled {q q₀ : ℕ} (hq₀ : 16 ≤ q₀) (hqq : q₀ ≤ 
     have heq : 2 / ((q₀ : ℝ) * ((q₀ : ℝ) - 1)) =
         (((2 * fpScale : ℕ) : ℝ) / ((q₀ * (q₀ - 1) : ℕ) : ℝ)) / (fpScale : ℝ) := by
       push_cast [Nat.cast_sub (show 1 ≤ q₀ by omega)]
-      field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]
+      field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]; try ring
     rw [heq]
     exact div_le_div_of_nonneg_right hd (by norm_num [fpScale])
-  have hc2 : 2 / ((q₀ : ℝ) * ((Nat.sqrt q₀ : ℕ) : ℝ)) ≤
-      (ceilDiv (2 * fpScale) (q₀ * Nat.sqrt q₀) : ℝ) / (fpScale : ℝ) := by
-    have hpos : 0 < q₀ * Nat.sqrt q₀ := Nat.mul_pos (by omega) hsq0_pos
+  have hc2 : 2 / ((q₀ : ℝ) * ((sqrtLB q₀ : ℕ) : ℝ)) ≤
+      (ceilDiv (2 * fpScale) (q₀ * sqrtLB q₀) : ℝ) / (fpScale : ℝ) := by
+    have hpos : 0 < q₀ * sqrtLB q₀ := Nat.mul_pos (by omega) hsq0_pos
     have hd := div_le_ceilDiv_real (a := 2 * fpScale) hpos
-    have heq : 2 / ((q₀ : ℝ) * ((Nat.sqrt q₀ : ℕ) : ℝ)) =
-        (((2 * fpScale : ℕ) : ℝ) / ((q₀ * Nat.sqrt q₀ : ℕ) : ℝ)) / (fpScale : ℝ) := by
-      push_cast; field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]
+    have heq : 2 / ((q₀ : ℝ) * ((sqrtLB q₀ : ℕ) : ℝ)) =
+        (((2 * fpScale : ℕ) : ℝ) / ((q₀ * sqrtLB q₀ : ℕ) : ℝ)) / (fpScale : ℝ) := by
+      push_cast; field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]; try ring
     rw [heq]
     exact div_le_div_of_nonneg_right hd (by norm_num [fpScale])
-  have hc3 : (((Nat.log 2 q₀ + 1 : ℕ) : ℝ)) / ((q₀ : ℝ) ^ 2) ≤
-      (ceilDiv ((Nat.log 2 q₀ + 1) * fpScale) (q₀ * q₀) : ℝ) / (fpScale : ℝ) := by
+  have hc3 : (((log2UB q₀ + 1 : ℕ) : ℝ)) / ((q₀ : ℝ) ^ 2) ≤
+      (ceilDiv ((log2UB q₀ + 1) * fpScale) (q₀ * q₀) : ℝ) / (fpScale : ℝ) := by
     have hpos : 0 < q₀ * q₀ := Nat.mul_pos (by omega) (by omega)
-    have hd := div_le_ceilDiv_real (a := (Nat.log 2 q₀ + 1) * fpScale) hpos
-    have heq : (((Nat.log 2 q₀ + 1 : ℕ) : ℝ)) / ((q₀ : ℝ) ^ 2) =
-        ((((Nat.log 2 q₀ + 1) * fpScale : ℕ) : ℝ) / ((q₀ * q₀ : ℕ) : ℝ)) / (fpScale : ℝ) := by
-      push_cast; rw [sq]; field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]
+    have hd := div_le_ceilDiv_real (a := (log2UB q₀ + 1) * fpScale) hpos
+    have heq : (((log2UB q₀ + 1 : ℕ) : ℝ)) / ((q₀ : ℝ) ^ 2) =
+        ((((log2UB q₀ + 1) * fpScale : ℕ) : ℝ) / ((q₀ * q₀ : ℕ) : ℝ)) / (fpScale : ℝ) := by
+      push_cast; rw [sq]; field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]; try ring
     rw [heq]
     exact div_le_div_of_nonneg_right hd (by norm_num [fpScale])
   unfold rPSL2aScaled
   push_cast
+  rw [add_div, add_div]
   linarith
 
 /-- **Complete Theorem B2 Numeric Closure (ALL prime powers `q ≥ 7` with `P^+(q(q^2 - 1)) ≥ 11`):**
@@ -2181,7 +2578,8 @@ theorem theoremB2_all_q {p q : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hqp : p - 
   have hPi_pos : 0 < Pi_p p := by
     unfold Pi_p eulerProd
     exact Finset.prod_pos (fun r hr => by
-      have : (2 : ℝ) ≤ (r : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hr).2.two_le
+      have h2 : (2 : ℝ) ≤ (r : ℝ) := by exact_mod_cast (Finset.mem_filter.mp hr).2.two_le
+      have hden : (0 : ℝ) < (r : ℝ) - 1 := by linarith
       positivity)
   rcases hcase with ⟨rfl, hR⟩ | ⟨hp17, hqeq, hR⟩ | ⟨hqmin, hR⟩
   · -- Case `q = p`: Theorem A Case 1!
@@ -2194,11 +2592,12 @@ theorem theoremB2_all_q {p q : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hqp : p - 
     · apply theoremB2_analytic_tail hp hp257 hqp
       have : (0 : ℝ) ≤ 1 / ((q : ℝ) + 1) := by positivity
       linarith
-    · have hchk := List.all_eq_true.mp check_B2_a_17_to_251 p
-        (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-          Bool.and_eq_true_iff.mpr ⟨decide_eq_true hp17, (fastPrime_iff (by omega)).mpr hp⟩⟩)
+    · have hchk := allRangePow2_sound 8 17 check_B2_a_17_to_251 p hp17 (by omega)
+      have hcond : (decide (p ≤ 256) && fastPrime p) = true :=
+        Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hp⟩
+      rw [if_pos hcond] at hchk
       have hR_le : R ≤ (rPSL2aScaled (p - 1) : ℝ) / (fpScale : ℝ) :=
-        le_trans hR (hqeq ▸ psl2_extra_le_scaled (show 16 ≤ p - 1 by omega) (le_refl (p - 1)))
+        le_trans hR (psl2_extra_le_scaled (show 16 ≤ p - 1 by omega) (by omega) (le_of_eq hqeq.symm))
       have hnat : piScaled p * (sScaled p + rPSL2aScaled (p - 1) + ceilDiv fpScale (p - 1)) * 1 <
           1 * fpScale * fpScale := by
         have := of_decide_eq_true hchk; linarith
@@ -2213,22 +2612,27 @@ theorem theoremB2_all_q {p q : ℕ} (hp : p.Prime) (hp11 : 11 ≤ p) (hqp : p - 
         dsimp [q₀]; split_ifs with h13
         · norm_num
         · have : 17 ≤ p := by
-            by_contra hlt; interval_cases p <;> norm_num at hp hp11 h13
+            by_contra hlt
+            have : 14 ≤ p ∧ p ≤ 16 := by omega
+            interval_cases p <;> norm_num at hp
           omega
-      have hchk := List.all_eq_true.mp check_B2_c_11_to_251 p
-        (List.mem_filter.mpr ⟨List.mem_range.mpr (by omega),
-          Bool.and_eq_true_iff.mpr ⟨decide_eq_true hp11, (fastPrime_iff (by omega)).mpr hp⟩⟩)
+      have hq₀_le : q₀ ≤ 511 := by
+        dsimp [q₀]; split_ifs <;> omega
+      have hchk := allRangePow2_sound 8 11 check_B2_c_11_to_251 p hp11 (by omega)
+      have hcond : (decide (p ≤ 256) && fastPrime p) = true :=
+        Bool.and_eq_true_iff.mpr ⟨decide_eq_true (by omega), (fastPrime_iff (by omega)).mpr hp⟩
+      rw [if_pos hcond] at hchk
       dsimp only at hchk
       have h1 : 1 / ((q : ℝ) + 1) ≤ (ceilDiv fpScale (q₀ + 1) : ℝ) / (fpScale : ℝ) := by
         have hle : 1 / ((q : ℝ) + 1) ≤ 1 / ((q₀ : ℝ) + 1) :=
           div_le_div_of_nonneg_left zero_le_one (by positivity) (by
             have : (q₀ : ℝ) ≤ (q : ℝ) := Nat.cast_le.mpr hqmin; linarith)
         have heq : 1 / ((q₀ : ℝ) + 1) = ((fpScale : ℝ) / ((q₀ + 1 : ℕ) : ℝ)) / (fpScale : ℝ) := by
-          push_cast; field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]
+          push_cast; field_simp [show (fpScale : ℝ) ≠ 0 by norm_num [fpScale]]; try ring
         exact le_trans hle (heq ▸ div_le_div_of_nonneg_right (div_le_ceilDiv_real (by omega)) (by norm_num [fpScale]))
-      have h2 := psl2_extra_le_scaled hq₀16 hqmin
+      have h2 := psl2_extra_le_scaled hq₀16 hq₀_le hqmin
       have hR_le : R ≤ (rPSL2cScaled q₀ : ℝ) / (fpScale : ℝ) := by
-        unfold rPSL2cScaled; push_cast; linarith
+        unfold rPSL2cScaled; push_cast; rw [add_div]; linarith
       have hnat : piScaled p * (sScaled p + rPSL2cScaled q₀ + ceilDiv fpScale (p - 1)) * 1 <
           1 * fpScale * fpScale := by
         have := of_decide_eq_true hchk; linarith
