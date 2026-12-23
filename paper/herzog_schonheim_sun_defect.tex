@@ -33,6 +33,7 @@
 \newcommand{\ord}{\operatorname{ord}}
 \newcommand{\lcm}{\operatorname{lcm}}
 \newcommand{\MaxInd}{\operatorname{MaxInd}}
+\newcommand{\leanid}[1]{{\small\texttt{#1}}}
 
 \title[Sun Defect Submultiplicativity and the Herzog--Sch\"onheim Conjecture]{Sun Defect Submultiplicativity, Non-Solvable Menon Engines,\\
 and the Herzog--Sch\"onheim Conjecture for Unrestricted\\
@@ -220,8 +221,9 @@ Assume that $J := \{i \in I : F \not\le H_i\}$ is nonempty.
 Together, Engines~1 and~2 unlock two wide, genuinely new infinite classes of non-solvable
 groups for the Herzog--Sch\"onheim Conjecture.
 
-\begin{theorem}[Breakthrough Theorem~A: Unrestricted Solvable-Radical Elimination; Zero CFSG]
+\begin{theorem}[Breakthrough Theorem~A: Solvable-Radical Elimination; Zero CFSG]
 \label{thm:A}
+\leavevmode
 \begin{enumerate}
   \item Let $r \ge 7$ be \emph{any} prime. Every finite group $G$ whose unique nonabelian
   composition factor is $\PSL_2(r)$ (with multiplicity~$1$) --- with \emph{arbitrary}
@@ -235,9 +237,9 @@ groups for the Herzog--Sch\"onheim Conjecture.
 \end{enumerate}
 \end{theorem}
 
-\begin{theorem}[Breakthrough Theorems~B1, B2, B3: Homogeneous Powers, Wreath Products, and
-Quasisimple Covers]
+\begin{theorem}[Breakthrough Theorems~B1--B3: Homogeneous Powers and Covers]
 \label{thm:B}
+\leavevmode
 \begin{enumerate}
   \item \emph{(Theorem~B1: Alternating groups, zero CFSG.)} Let $n \ge 11$. Every finite
   group $G$ with $P^+(|G|) \le n$ whose nonabelian composition factors are all isomorphic to
@@ -248,12 +250,13 @@ Quasisimple Covers]
   $\PSL_2(q)$ (arbitrary multiplicity, with arbitrary smooth solvable factors) is HS.
   \item \emph{(Theorem~B3: Monoid theorem, $C_2$-extensions, and quasisimple covers.)}
   Every finite group whose composition factors are all copies of $S$ (for any of the $18$
-  $\{2,3,5,7\}$-simple groups $S$: $A_5, A_6, U_4(2), \PSL_2(7), \PSL_2(8), U_3(3), A_7,
-  A_8, A_9, A_{10}, \PSL_2(49), \PSL_3(4), U_3(5), U_4(3), S_4(7), S_6(2), O_8^+(2), J_2$),
+  $\{2,3,5,7\}$-simple groups $S$: $A_5$, $A_6$, $U_4(2)$, $\PSL_2(7)$, $\PSL_2(8)$,
+  $U_3(3)$, $A_7$, $A_8$, $A_9$, $A_{10}$, $\PSL_2(49)$, $\PSL_3(4)$, $U_3(5)$, $U_4(3)$,
+  $S_4(7)$, $S_6(2)$, $O_8^+(2)$, $J_2$),
   as well as all iterated extensions and direct products of quasisimple covers over these
-  $18$ groups (including $\SL_2(5)^r, (2.A_6)^r, \SL_2(7)^r$), and all finite groups whose
+  $18$ groups (including $\SL_2(5)^r$, $(2.A_6)^r$, $\SL_2(7)^r$), and all finite groups whose
   composition factors lie in $\{A_5, A_6\}$ together with at most one $C_2$ factor anywhere in
-  the series (including $S_5, S_6, A_5 \wr C_2, S_5 \times A_6$), is HS.
+  the series (including $S_5$, $S_6$, $A_5 \wr C_2$, $S_5 \times A_6$), is HS.
 \end{enumerate}
 \end{theorem}
 
@@ -264,10 +267,10 @@ theorem in this paper has been formally verified in Lean~4 (\texttt{v4.36.0} wit
 \texttt{v4.36.0}). The library compiles cleanly with zero \texttt{sorry}, zero
 \texttt{native\_decide} (\texttt{Lean.ofReduceBool}), and zero custom axioms; all $39$
 audited headline theorems in \texttt{CheckAxioms.lean} depend solely on Lean's three standard
-foundations \texttt{[propext, Classical.choice, Quot.sound]}. In particular, at $r = 7$,
-Theorem~\ref{thm:A}(1) is formalized \emph{100\% unconditionally} with $\PSL_2(7)$ built from
-scratch as $\SL_2(\F_7)/\{\pm I\}$ (including formal proofs of simplicity, subgroup orders,
-subgroup indices, and $|\Aut(\PSL_2(7))| \le 336$).
+axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). In particular,
+at $r = 7$, Theorem~\ref{thm:A}(1) is formalized \emph{100\% unconditionally} with
+$\PSL_2(7)$ built from scratch as $\SL_2(\F_7)/\{\pm I\}$ (including formal proofs of
+simplicity, subgroup orders, subgroup indices, and $|\Aut(\PSL_2(7))| \le 336$).
 
 %==============================================================================
 \section{Engine~1: Submultiplicativity, Exact $\delta(A_5)$, and Unboundedness}
@@ -360,14 +363,18 @@ $I'(x', y')$, and exchanging sums again gives
 \end{align*}
 where $I''(z_0) := \{i \in I : u_i(p) + v_i(p) \le z_0\}$. Applying the induction hypothesis
 on $P_0$ to each restricted index set $I''(z_0)$ bounds the inner double sum from below by
-$\sum_{z' \in \Omega(P_0, a' + b')} W_{a' + b'}(z')\, \mathbf{1}_{\exists i \in I''(z_0),\, u'_i + v'_i \le z'}$,
+\[
+  \sum_{z' \in \Omega(P_0, a' + b')} W_{a' + b'}(z')\,
+  \mathbf{1}_{\exists i \in I''(z_0),\, u'_i + v'_i \le z'},
+\]
 which reassembles identically into the right-hand side on $P = \{p\} \sqcup P_0$.
 \end{proof}
 
 \begin{remark}
-This exchange-of-summation argument (formalized verbatim in \texttt{truncGeom\_conv\_le} via
-\texttt{Finset.sum\_comm}) reduces the entire multi-prime convolution inequality to the
-elementary one-element witness identity $q^{a - u_{i_0}} \cdot q^{b - v_{i_0}} = q^{(a+b) - (u_{i_0} + v_{i_0})}$,
+This exchange-of-summation argument (formalized verbatim in \leanid{truncGeom\_conv\_le} via
+\leanid{Finset.sum\_comm}) reduces the entire multi-prime convolution inequality to the
+elementary one-element witness identity
+$q^{a - u_{i_0}} \cdot q^{b - v_{i_0}} = q^{(a+b) - (u_{i_0} + v_{i_0})}$,
 avoiding all measure theory and all decomposition of general monotone set functions.
 \end{remark}
 
@@ -424,8 +431,8 @@ either empty or a coset of $H_1 \cap H_2$, whose order divides $\gcd(|H_1|, |H_2
 Hence $|g_1 H_1 \cap g_2 H_2| \le \gcd(|H_1|, |H_2|)$, yielding the elementary union bounds:
 \begin{align}
   |g_1 H_1 \cup g_2 H_2| &\;\ge\; |H_1| + |H_2| - \gcd(|H_1|, |H_2|), \label{eq:2coset}\\
-  |g_1 H_1 \cup g_2 H_2 \cup g_3 H_3| &\;\ge\; (|H_2| + |H_3| - \gcd(|H_2|, |H_3|))
-    + (|H_1| - \gcd(|H_1|, |H_2|) - \gcd(|H_1|, |H_3|)). \label{eq:3coset}
+  |g_1 H_1 \cup g_2 H_2 \cup g_3 H_3| &\;\ge\; \bigl(|H_2| + |H_3| - \gcd(|H_2|, |H_3|)\bigr) \notag\\
+    &\qquad + \bigl(|H_1| - \gcd(|H_1|, |H_2|) - \gcd(|H_1|, |H_3|)\bigr). \label{eq:3coset}
 \end{align}
 For any finite set $A$ of positive integers, let $\Phi(A) := \sum_{d \mid a\text{ for some }a \in A}\varphi(d)$.
 When $A = \{a, b\}$ has two elements, inclusion--exclusion on divisor sets gives
@@ -472,8 +479,8 @@ elements $(0\,1\,2\,3\,4)^2$ and $(0\,1\,2\,3\,4)^2(1\,3)(2\,4) = (0\,2\,1)$ of 
 coset already lie in $H_5 \cup H_3$! Thus $U_{A_5}(\mathcal{S}) = 7$, giving
 $\delta(A_5) \ge 8/7$, hence $\delta(A_5) = 8/7$.
 
-Similarly, for $\PSL_2(7)$ (simple of order $168$), every proper subgroup has order in
-$\{1, 2, 3, 4, 6, 7, 8, 12, 21, 24\}$ (for order $14$, any subgroup of order $14$ would be
+Similarly, for $\PSL_2(7)$ (simple of order $168$), every proper subgroup order lies in
+$\{1, 2, 3, 4, 6, 7, 8, \allowbreak 12, 21, 24\}$ (for order $14$, any subgroup of order $14$ would be
 dihedral $D_{14}$ containing an involution inverting an element of order~$7$, impossible in
 $\PSL_2(7)$ since a traceless matrix in $\SL_2(\F_7)$ has determinant $+1$ and no
 eigenvector over $\F_7$, as $-1$ is a non-square modulo~$7$). Evaluating the antichain
@@ -561,14 +568,14 @@ family of Lemma~\ref{lem:prime-triple} in $A_{r_j}$, whose subgroup orders are s
 $\{p_j, q_j, r_j\}$. Because these prime triples are pairwise coprime across distinct $j$,
 taking the Cartesian product coset family $\mathcal{S} = \prod_{j=1}^t \mathcal{S}_j$
 multiplies both $L$ and $U$ exactly (\texttt{sunRatio\_prod\_of\_coprime\_orders}):
-\[
+\begin{align*}
   \delta(G)
-  \;\ge\; \frac{L_G(\mathcal{S})}{U_G(\mathcal{S})}
-  \;=\; \prod_{j=1}^t \frac{L_{A_{r_j}}(\mathcal{S}_j)}{U_{A_{r_j}}(\mathcal{S}_j)}
-  \;\ge\; \prod_{j=1}^t \left(1 + \frac{1}{p_j + q_j + r_j - 3}\right)
+  &\;\ge\; \frac{L_G(\mathcal{S})}{U_G(\mathcal{S})}
+  \;=\; \prod_{j=1}^t \frac{L_{A_{r_j}}(\mathcal{S}_j)}{U_{A_{r_j}}(\mathcal{S}_j)} \\
+  &\;\ge\; \prod_{j=1}^t \left(1 + \frac{1}{p_j + q_j + r_j - 3}\right)
   \;\ge\; 1 + \sum_{j=1}^t \frac{1}{p_j + q_j + r_j - 3}
   \;>\; B. \qedhere
-\]
+\end{align*}
 \end{proof}
 
 %==============================================================================
@@ -864,6 +871,7 @@ Notice that for any $X \ge 1$ (not necessarily dividing $M$), replacing $X$ by t
 divisor $X_0 \mid M$ with $X_0 \le X$ shows $\sum_{d \mid M,\, d \le X} \varphi(d) \le \mathrm{maxSub}(M)\cdot X$.
 
 \begin{lemma}[Elimination of $q = 2$ and Odd-Part Pair Bound]\label{lem:oddpart}
+\leavevmode
 \begin{enumerate}
   \item For every prime power $q^e$, $\mathrm{maxSub}(q^e) = 1$.
   \item For coprime $a, b \ge 1$, $\mathrm{maxSub}(ab) \le \mathrm{maxSub}(a)\cdot h(b)$.
@@ -926,8 +934,8 @@ In particular, for every prime $r \ge 73$,
 Let $\mathcal{E} = \{d : d \mid 24 \text{ or } d \mid 60\}$. Direct check gives
 $\sum_{d \in \mathcal{E}} \varphi(d) = 72$ and
 $\max_{X \ge 1} \frac{1}{X}\sum_{d \in \mathcal{E},\, d \le X} \varphi(d) = \frac{32}{15}$
-(attained at $X = 15$). Apply the 1-coset bound on
-$\mathrm{ords} = \mathrm{div}(r(r-1)/2) \cup \mathrm{div}(r-1) \cup \mathrm{div}(r+1) \cup \mathcal{E}$:
+(attained at $X = 15$). Apply the 1-coset bound to
+$\mathrm{ords} = \mathrm{div}(r(r-1)/2) \cup \mathrm{div}(r-1) \cup \allowbreak \mathrm{div}(r+1) \cup \mathcal{E}$:
 \begin{itemize}
   \item If $X < r$, no multiple of $r$ is $\le X$, so every $d \in \mathrm{ords}$ with $d \le X$
   divides $r-1$, $r+1$, or lies in $\mathcal{E}$, yielding ratio
@@ -962,14 +970,15 @@ Multiplying yields the zero-derivative scaled decay
 \end{equation}
 
 \begin{corollary}[Analytic Tails]\label{cor:analytic-tails}
+\leavevmode
 \begin{enumerate}
   \item \emph{(Theorem~A Case~2 tail, $p \ge 2100$.)} For every prime $r \ge 7$, every prime
   $p > r$ with $p \ge 2100$, and every $T$ with Dickson's subgroup orders at $r$,
-  \[
+  \begin{align*}
     \delta(T)\cdot \Pi_p\!\left(S_p + \frac{1}{p - 1}\right)
-    \;\le\; 19.22 \cdot M_{\mathrm{ana}}(2100) \cdot \left(\frac{p}{2100}\right)^{1/4 - 11/20}
-    \;\le\; 19.22 \cdot 0.0506 \;=\; 0.9725 \;<\; 1.
-  \]
+    &\;\le\; 19.22 \cdot M_{\mathrm{ana}}(2100) \cdot \left(\frac{p}{2100}\right)^{1/4 - 11/20} \\
+    &\;\le\; 19.22 \cdot 0.0506 \;=\; 0.9725 \;<\; 1.
+  \end{align*}
   (Note that for $7 \le r < 73$, \eqref{eq:dickson-subadd} and Lemma~\ref{lem:oddpart}
   likewise give $\delta(T) \le 2 + \frac{73}{7} + 3\cdot 37^{1/4} - 1 < 18.83 < 19.22$.)
   \item \emph{(Menon, Case~1, B1, and B2 tail, $p \ge 257$.)} For every prime $p \ge 257$,
@@ -1240,9 +1249,9 @@ $[G:H] = 2[N:H]$), again contradicting coprime exclusion
 
 Finally, Table~\ref{tab:18-monoid} displays the exact kernel-verified monoid densities
 $\bigl(\prod_{q \in P} \frac{q}{q-1}\bigr)\cdot \mu(D) \le 1$ for the remaining $17$
-$\{2,3,5,7\}$-simple groups (\texttt{monoid\_table\_all\_17\_7smooth\_verified}). Since the
+$\{2,3,5,7\}$-simple groups (\leanid{monoid\_table\_all\_17\_\allowbreak{}7smooth\_verified}). Since the
 index-divisibility property is preserved under arbitrary group extensions
-(\texttt{builtFrom\_proper\_index\_div}) and quasisimple covers (Lemma~\ref{lem:quasisimple}),
+(\leanid{builtFrom\_proper\_\allowbreak{}index\_div}) and quasisimple covers (Lemma~\ref{lem:quasisimple}),
 Theorem~\ref{thm:B}(3) follows immediately.
 
 \begin{table}[t]
@@ -1251,8 +1260,8 @@ Theorem~\ref{thm:B}(3) follows immediately.
 $\{2,3,5,7\}$-simple groups other than $A_5$ (all verified in Lean~4 by \texttt{decide};
 $A_5$ is closed via coprime exclusion).}
 \label{tab:18-monoid}
-\footnotesize
-\setlength{\tabcolsep}{3pt}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}llll|llll@{}}
 \toprule
 Group $S$ & $P$ & Minimal $D$ & $\Pi(P)\mu(D)$ & Group $S$ & $P$ & Minimal $D$ & $\Pi(P)\mu(D)$ \\
@@ -1279,45 +1288,48 @@ The entire theory is formalized in Lean~4 (\texttt{v4.36.0} with Mathlib~\texttt
 in the public repository \texttt{abdulrahimiqbal/herzog-schonheim-sun-defect}, organized
 into six modules:
 \begin{enumerate}
-  \item \texttt{HerzogSchonheim/SunDefect.lean}: Finite Sun defect via $\Z/|G|\Z$,
+  \item \leanid{HerzogSchonheim/SunDefect.lean}: Finite Sun defect via $\Z/|G|\Z$,
   Lemma~\ref{lem:trunc-geom-conv}, Theorem~\ref{thm:engine1} (submultiplicativity, 3-line
   Sun proof, exact $\delta(A_5) = 8/7$, and unboundedness via prime-triple stitching and a
   self-contained proof of Euler's $\sum 1/p = \infty$).
-  \item \texttt{HerzogSchonheim/NonSolvableMenon.lean}: Scott's lemma, minimal normal
+  \item \leanid{HerzogSchonheim/NonSolvableMenon.lean}: Scott's lemma, minimal normal
   decomposition, Theorem~\ref{thm:local-div}, exponent-vector weight space, fibre-clamping
   dictionary, Theorem~\ref{thm:engine2} (general criterion, 5-line Automorphism Lemma, and
   non-solvable $p = 7$ chamber-charging theorem).
-  \item \texttt{HerzogSchonheim/MonoidAndQuasisimple.lean}: Theorem~\ref{thm:monoid},
+  \item \leanid{HerzogSchonheim/MonoidAndQuasisimple.lean}: Theorem~\ref{thm:monoid},
   coprime-exclusion for $A_5$, Lemma~\ref{lem:quasisimple}, from-scratch construction and
   simplicity proof of $\PSL_2(7) = \SL_2(\F_7)/\{\pm I\}$ (including subgroup orders,
   indices, $\delta(\PSL_2(7)) \le 9/7$, and $|\Aut(\PSL_2(7))| \le 336$), concrete subgroup
   indices of $A_5$ and $A_6$, iterated extensions, $C_2$-extensions, and
   Table~\ref{tab:18-monoid}.
-  \item \texttt{HerzogSchonheim/AnalyticBounds.lean}: Lemma~\ref{lem:ord-lb},
+  \item \leanid{HerzogSchonheim/AnalyticBounds.lean}: Lemma~\ref{lem:ord-lb},
   Propositions~\ref{prop:ingA}--\ref{prop:ingC}, zero-derivative decay~\eqref{eq:Mana-decay},
   and Corollary~\ref{cor:analytic-tails} (including the square-root Bochert Rankin tail for
   Theorem~B1 and the subfield tail for Theorem~B2).
-  \item \texttt{HerzogSchonheim/FiniteCertificates.lean}: Sound pure-$\N$ fixed-point
-  checkers (scale $10^6$) for $\Pi_p$, $S_p$, and truncated order bounds $\ord_p(q) \ge \mathrm{ordCap}(q, p, 12)$,
+  \item \leanid{HerzogSchonheim/FiniteCertificates.lean}: Sound pure-$\N$ fixed-point
+  checkers (scale $10^6$) for $\Pi_p$, $S_p$, and truncated order bounds
+  $\ord_p(q) \ge \mathrm{ordCap}(q, p, 12)$,
   plus an exact 14-prime factorization and divisor-totient generator for all $n \le 2208$
   (using $47^2 = 2209$). Every finite bound is checked purely inside Lean's kernel via
   \texttt{decide} with \emph{zero} \texttt{native\_decide}.
-  \item \texttt{HerzogSchonheim/MainTheorems.lean}: Self-contained proof of Menon's solvable
-  theorem (\texttt{solvable\_isHS}), unconditional Theorem~A at $r = 7$
-  (\texttt{theoremA\_PSL2\_7\_unconditional}), general Theorem~A for all primes $r \ge 7$
-  (\texttt{theoremA\_PSL2\_r\_all\_primes}), $A_5$ elimination
-  (\texttt{theoremA\_A5\_no\_nonuniversal\_ge\_11}, \texttt{theoremA\_A5\_extensions\_isHS}),
-  unconditional $\PSL_2(7)$ homogeneous powers (\texttt{theoremB\_PSL2\_7\_homogeneous\_powers}),
-  Theorem~B1 (\texttt{theoremB1\_An\_homogeneous\_powers}), and Theorem~B2
-  (\texttt{theoremB2\_PSL2q\_homogeneous\_powers}).
+  \item \leanid{HerzogSchonheim/MainTheorems.lean}: Self-contained proof of Menon's solvable
+  theorem (\leanid{solvable\_isHS}), unconditional Theorem~A at $r = 7$
+  (\leanid{theoremA\_PSL2\_7\_\allowbreak{}unconditional}), general Theorem~A for all primes $r \ge 7$
+  (\leanid{theoremA\_PSL2\_r\_\allowbreak{}all\_primes}), $A_5$ elimination
+  (\leanid{theoremA\_A5\_no\_\allowbreak{}nonuniversal\_ge\_11} and
+  \leanid{theoremA\_A5\_\allowbreak{}extensions\_isHS}),
+  unconditional $\PSL_2(7)$ homogeneous powers
+  (\leanid{theoremB\_PSL2\_7\_\allowbreak{}homogeneous\_powers}),
+  Theorem~B1 (\leanid{theoremB1\_An\_\allowbreak{}homogeneous\_powers}), and Theorem~B2
+  (\leanid{theoremB2\_PSL2q\_\allowbreak{}homogeneous\_powers}).
 \end{enumerate}
 
-The audit script \texttt{CheckAxioms.lean} runs \texttt{\#print axioms} on $39$ headline
+The audit script \leanid{CheckAxioms.lean} runs \texttt{\#print axioms} on $39$ headline
 theorems across all six modules and verifies in continuous integration that every single
-theorem depends \emph{exclusively} on \texttt{[propext, Classical.choice, Quot.sound]} with
-zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, and zero custom axioms. An
-independent Python audit script \texttt{scripts/verify\_all.py} cross-checks all rational
-and numerical certificates in CI.
+theorem depends \emph{exclusively} on \leanid{propext}, \leanid{Classical.choice}, and
+\leanid{Quot.sound}, with zero \leanid{sorryAx}, zero \leanid{Lean.ofReduceBool}, and zero
+custom axioms. An independent Python audit script \leanid{scripts/verify\_all.py}
+cross-checks all rational and numerical certificates in CI.
 
 \begin{thebibliography}{99}
 

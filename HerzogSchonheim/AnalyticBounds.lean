@@ -1115,7 +1115,7 @@ theorem Pi_le_elem_mertens {p : ℕ} (hp : 250 < p) :
   have htail_le : ∏ q ∈ T, ((q : ℝ) / ((q : ℝ) - 1)) ≤
       Real.exp (∑ q ∈ T, ((q : ℝ)⁻¹ + 1 / ((q : ℝ) * ((q : ℝ) - 1)))) := by
     rw [Real.exp_sum]
-    apply Finset.prod_le_prod
+    apply finset_prod_le_prod_nonneg
     · intro q hq
       have hq2 : (2 : ℝ) ≤ (q : ℝ) := by
         exact_mod_cast (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).2.two_le
@@ -1965,7 +1965,7 @@ lemma hFunc_odd_pow_four_le {M : ℕ} (hM : 0 < M) (hodd : Odd M) :
     conv_lhs => rw [hnat]
     push_cast; rfl
   rw [hMprod, ← Finset.prod_mul_distrib]
-  apply Finset.prod_le_prod
+  apply finset_prod_le_prod_nonneg
   · intro q hq
     have hqp := (Nat.mem_primeFactors.mp hq).1
     have : (1 : ℚ) ≤ (q : ℚ) := by exact_mod_cast hqp.one_lt.le
@@ -2817,7 +2817,7 @@ lemma R_prim_An_analytic_le {n : ℕ} (hn : 257 ≤ n) {D_prim : Finset ℕ}
       norm_num at this; exact this
     calc ∏ q ∈ (n ! / 2).primeFactors, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹
         ≤ ∏ _q ∈ (n ! / 2).primeFactors, (4 : ℝ) :=
-          Finset.prod_le_prod (fun q hq => by
+          finset_prod_le_prod_nonneg (fun q hq => by
             have hq2 : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast (Nat.mem_primeFactors.mp hq).1.two_le
             have : (1 : ℝ) < Real.sqrt (q : ℝ) := (Real.lt_sqrt (by norm_num)).mpr (by linarith)
             have : (Real.sqrt (q : ℝ))⁻¹ < 1 := inv_lt_one_of_one_lt₀ this

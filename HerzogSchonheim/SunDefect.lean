@@ -771,6 +771,21 @@ lemma finsupp_finset_sum_apply {α β γ : Type*} [AddCommMonoid β]
   | empty => simp
   | insert x s hx ih => simp [Finset.sum_insert hx, Finsupp.add_apply, ih]
 
+lemma finset_prod_le_prod_nonneg {ι α : Type*} [CommSemiring α] [LinearOrder α] [IsStrictOrderedRing α]
+    {s : Finset ι} {f g : ι → α} (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
+    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.prod_insert ha]
+    have hfa : 0 ≤ f a := hf a (Finset.mem_insert_self a s)
+    have hga : 0 ≤ g a := le_trans hfa (hfg a (Finset.mem_insert_self a s))
+    have hfs : ∀ i ∈ s, 0 ≤ f i := fun i hi => hf i (Finset.mem_insert_of_mem hi)
+    have hfgs : ∀ i ∈ s, f i ≤ g i := fun i hi => hfg i (Finset.mem_insert_of_mem hi)
+    exact mul_le_mul (hfg a (Finset.mem_insert_self a s)) (ih hfs hfgs)
+      (Finset.prod_nonneg hfs) hga
+
 /-- Divisor-totient dictionary: parameterize divisors of `M` by `P.pi (fun p => range (v_p(M) + 1))`. -/
 lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
     (hPprime : ∀ p ∈ P, p.Prime) (hPsub : M.primeFactors ⊆ P)
@@ -897,8 +912,8 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
             (hPprime a.1 a.2).factorization]
           by_cases ha : a = ⟨p, hp⟩
           · subst ha; simp
-          · have hne : a.1 ≠ p := fun h => ha (Subtype.ext h)
-            simp [ha, Finsupp.single_eq_of_ne hne]
+          · have hne : p ≠ a.1 := fun h => ha (Subtype.ext h.symm)
+            rw [Finsupp.single_eq_of_ne hne, mul_zero, if_neg ha]
         rw [Finset.sum_congr rfl hsingle]
         simp
       rw [hfac]
@@ -1070,13 +1085,14 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
                       (hPprime a.1 a.2).factorization]
                     by_cases ha' : a = ⟨p, hp⟩
                     · subst ha'; simp
-                    · simp [ha', Finsupp.single_eq_of_ne (fun h' => ha' (Subtype.ext h'))]
+                    · rw [Finsupp.single_eq_of_ne (fun h' : p = a.1 => ha' (Subtype.ext h'.symm)),
+                        mul_zero, if_neg ha']
                   rw [Finset.sum_congr rfl hsingle]; simp [hle p hp]
                 · have hzero : ∀ a ∈ P.attach, (a.1 ^ (em a.1 - w a.1 a.2)).factorization p = 0 := by
                     intro a _
                     rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
-                      (hPprime a.1 a.2).factorization]
-                    simp [Finsupp.single_eq_of_ne (fun h' => hp (h' ▸ a.2))]
+                      (hPprime a.1 a.2).factorization,
+                      Finsupp.single_eq_of_ne (fun h' : p = a.1 => hp (h'.symm ▸ a.2)), mul_zero]
                   rw [Finset.sum_eq_zero hzero]; exact Nat.zero_le _
               refine ⟨hdvd_gen (b i) hb0 eb y (fun p hp => ?_),
                       hdvd_gen (a i) ha0 ea x (fun p hp => ?_)⟩
@@ -1090,6 +1106,7 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
                 have hale : (a i).factorization p ≤ ea p :=
                   (Nat.factorization_le_iff_dvd ha0 (Nat.ne_of_gt hq)).mpr (ha i hi) p
                 omega
+          rw [mul_ite, mul_zero]
           change (if ∃ i ∈ I,
               (∏ p ∈ P.attach, p.1 ^ (eb p.1 - y p.1 p.2)) ∣ b i ∧
               (∏ p ∈ P.attach, p.1 ^ (ea p.1 - x p.1 p.2)) ∣ a i
@@ -1150,7 +1167,8 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
               (hPprime x.1 x.2).factorization]
             by_cases hx' : x = ⟨p, hp⟩
             · subst hx'; simp
-            · simp [hx', Finsupp.single_eq_of_ne (fun h' => hx' (Subtype.ext h'))]
+            · rw [Finsupp.single_eq_of_ne (fun h' : p = x.1 => hx' (Subtype.ext h'.symm)),
+                mul_zero, if_neg hx']
           rw [Finset.sum_congr rfl hsingle]
           simp only [Finset.sum_ite_eq', Finset.mem_attach, ↓reduceIte]
           have hle := h p hp
@@ -1163,8 +1181,8 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
         · have hzero : ∀ x ∈ P.attach, (x.1 ^ (ea x.1 + eb x.1 - z x.1 x.2)).factorization p = 0 := by
             intro x _
             rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
-              (hPprime x.1 x.2).factorization]
-            simp [Finsupp.single_eq_of_ne (fun h' => hp (h' ▸ x.2))]
+              (hPprime x.1 x.2).factorization,
+              Finsupp.single_eq_of_ne (fun h' : p = x.1 => hp (h'.symm ▸ x.2)), mul_zero]
           rw [Finset.sum_eq_zero hzero]
           exact Nat.zero_le _
     by_cases hc : ∃ i ∈ I, ∀ p (hp : p ∈ P), u i p + v i p ≤ z p hp
@@ -1234,7 +1252,7 @@ theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] [Fintype N] [Fintype (G ⧸
       unfold unionCard
       refine Finset.card_le_card_of_injOn (fun n : N => g₀ * (n : G)) ?_ ?_
       · intro n hn
-        simp only [unionSet, Finset.mem_filter, Finset.mem_univ, true_and, Sy, Finset.mem_image] at hn ⊢
+        simp only [Finset.mem_coe, unionSet, Finset.mem_filter, Finset.mem_univ, true_and, Sy, Finset.mem_image] at hn ⊢
         rcases hn with ⟨q, ⟨p, hpIy, rfl⟩, ⟨k, hk, hkn⟩⟩
         have hpS : p ∈ S := (Finset.mem_filter.mp hpIy).1
         have hex_x : ∃ x : G, x ∈ p.1 • (p.2 : Set G) ∧ π x = π g₀ := (Finset.mem_filter.mp hpIy).2
@@ -1499,9 +1517,12 @@ theorem sunDefect_solvable [Group.IsSolvable G] : sunDefect G = 1 := by
       by_cases hab : commutator H = ⊥
       · have hcomm : ∀ x y : H, x * y = y * x := by
           intro x y
-          have hmem : ⁅x, y⁆ ∈ (⊥ : Subgroup H) := hab ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top x) (Subgroup.mem_top y)
-          rw [Subgroup.mem_bot, commutatorElement_eq_one_iff] at hmem
-          exact hmem
+          have hmem : commutatorElement x y ∈ (⊥ : Subgroup H) :=
+            hab ▸ Subgroup.commutator_mem_commutator (Subgroup.mem_top x) (Subgroup.mem_top y)
+          rw [Subgroup.mem_bot, commutatorElement_def] at hmem
+          calc x * y = (x * y * x⁻¹ * y⁻¹) * (y * x) := by group
+            _ = 1 * (y * x) := by rw [hmem]
+            _ = y * x := one_mul _
         obtain ⟨p, hp, hpdvd⟩ := Nat.exists_prime_and_dvd (Nat.ne_of_gt (hcard.symm ▸ hn1))
         haveI : Fact p.Prime := ⟨hp⟩
         obtain ⟨x, hxord⟩ := exists_prime_orderOf_dvd_card p hpdvd
@@ -1529,14 +1550,14 @@ theorem sunDefect_solvable [Group.IsSolvable G] : sunDefect G = 1 := by
         let D : Subgroup H := commutator H
         have hDne : D ≠ ⊤ := by
           intro htop
-          have hder : ∀ k : ℕ, derivedSeries H k = ⊤ := by
+          have hder : ∀ k : ℕ, Subgroup.derivedSeries H k = ⊤ := by
             intro k
             induction k with
             | zero => rfl
             | succ k ihk =>
-              rw [derivedSeries_succ, ihk]
+              rw [Subgroup.derivedSeries_succ, ihk]
               exact htop
-          obtain ⟨k, hk⟩ := solvable_iff_derivedSeries_eq_bot.mp (inferInstance : Group.IsSolvable H)
+          obtain ⟨k, hk⟩ := (inferInstance : Group.IsSolvable H).solvable
           have : (⊤ : Subgroup H) = ⊥ := (hder k).symm.trans hk
           exact bot_ne_top this.symm
         letI : Fintype D := Fintype.ofFinite D
@@ -1960,7 +1981,8 @@ lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5
     Nat.card H ∈ ({1, 2, 3, 4, 5, 6, 10, 12} : Finset ℕ) := by
   have hcardA5 : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
     have h := card_alternatingGroup_fin 5 (by norm_num)
-    simp [Nat.factorial] at h
+    have h5f : (5 : ℕ).factorial = 120 := by decide
+    rw [h5f] at h
     omega
   have hdvd : Nat.card H ∣ 60 := by
     rw [← hcardA5, ← Nat.card_eq_fintype_card]
@@ -1983,10 +2005,11 @@ lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5
         simp [hg]
       have hmem : g • (QuotientGroup.mk 1 : alternatingGroup (Fin 5) ⧸ H) = QuotientGroup.mk 1 := hfix
       change QuotientGroup.mk (g * 1) = QuotientGroup.mk 1 at hmem
-      rwa [mul_one, QuotientGroup.eq_one_iff] at hmem
+      rw [mul_one] at hmem
+      simpa using H.inv_mem (QuotientGroup.eq.mp hmem)
     haveI := alternatingGroup.isSimpleGroup (α := Fin 5) (by rw [Nat.card_fin])
     have hker_bot : φ.ker = ⊥ :=
-      (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
+      (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker).resolve_right hker_ne
     have hinj : Function.Injective φ := (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
     have hdvd_perm : Nat.card (alternatingGroup (Fin 5)) ∣
         Nat.card (Equiv.Perm (alternatingGroup (Fin 5) ⧸ H)) := by
@@ -2563,15 +2586,13 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
     · rw [dif_pos h]
       let i : Fin p := ⟨x.1, h⟩
       have hx : fα i = x := Fin.ext rfl
-      rw [← hx, embedCycle_apply_mem]
+      conv_lhs => rw [← hx]
+      rw [embedCycle_apply_mem]
       apply Fin.ext
       haveI : NeZero p := ⟨Nat.ne_of_gt hp_pos⟩
-      simp [fα, i, Fin.val_add, Nat.add_mod]
-      by_cases h1 : x.1 + 1 < p
-      · rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt (by omega : 1 % p < p)]
-        simp [Nat.mod_eq_of_lt (by omega : 1 < p), Nat.mod_eq_of_lt h1]
-      · have hxeq : x.1 + 1 = p := by omega
-        simp [hxeq, Nat.mod_eq_of_lt (by omega : 1 < p)]
+      have h1p : ((1 : Fin p) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
+      change (i + 1).1 = (x.1 + 1) % p
+      rw [Fin.val_add, h1p]
     · rw [dif_neg h]
       apply embedCycle_apply_not_mem
       intro i hi
@@ -2587,52 +2608,71 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
     by_cases h1 : x.1 < 2 * d
     · rw [dif_pos h1]
       let i : Fin q := ⟨x.1, by omega⟩
-      have hx : fβ i = x := Fin.ext (by simp [fβ, fβ_fun, i, show x.1 < 2 * d + 1 by omega])
-      rw [← hx, embedCycle_apply_mem]
+      have hx : fβ i = x := Fin.ext (by
+        change (fβ_fun i).1 = x.1
+        dsimp only [fβ_fun, i]
+        rw [dif_pos (by omega)])
+      conv_lhs => rw [← hx]
+      rw [embedCycle_apply_mem]
       apply Fin.ext
+      have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
       have hsucc : (i + 1).1 = x.1 + 1 := by
-        simp [i, Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < q), Nat.mod_eq_of_lt (by omega : x.1 + 1 < q)]
-      simp [fβ, fβ_fun, hsucc, show x.1 + 1 < 2 * d + 1 by omega]
+        rw [Fin.val_add, h1q]; exact Nat.mod_eq_of_lt (by omega)
+      change (fβ_fun (i + 1)).1 = x.1 + 1
+      dsimp only [fβ_fun]
+      rw [hsucc, dif_pos (by omega)]
     · rw [dif_neg h1]
       by_cases h2 : x.1 = 2 * d
       · rw [dif_pos h2]
         let i : Fin q := ⟨2 * d, by omega⟩
-        have hx : fβ i = x := Fin.ext (by simp [fβ, fβ_fun, i, h2])
-        rw [← hx, embedCycle_apply_mem]
+        have hx : fβ i = x := Fin.ext (by
+          change (fβ_fun i).1 = x.1
+          dsimp only [fβ_fun, i]
+          rw [dif_pos (by omega)]; omega)
+        conv_lhs => rw [← hx]
+        rw [embedCycle_apply_mem]
         apply Fin.ext
+        have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
         have hsucc : (i + 1).1 = 2 * d + 1 := by
-          simp [i, Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < q), Nat.mod_eq_of_lt (by omega : 2 * d + 1 < q)]
-        simp [fβ, fβ_fun, hsucc]
+          rw [Fin.val_add, h1q]; exact Nat.mod_eq_of_lt (by omega)
+        change (fβ_fun (i + 1)).1 = p
+        dsimp only [fβ_fun]
+        rw [hsucc, dif_neg (by omega)]; omega
       · rw [dif_neg h2]
         by_cases h3 : p ≤ x.1 ∧ x.1 + 1 < r
         · rw [dif_pos h3]
           let i : Fin q := ⟨2 * d + 1 + (x.1 - p), by omega⟩
           have hx : fβ i = x := Fin.ext (by
-            simp only [fβ, Function.Embedding.coeFn_mk, fβ_fun, i,
-              show ¬ (2 * d + 1 + (x.1 - p) < 2 * d + 1) by omega, ↓reduceDIte]
-            omega)
-          rw [← hx, embedCycle_apply_mem]
+            change (fβ_fun i).1 = x.1
+            dsimp only [fβ_fun, i]
+            rw [dif_neg (by omega)]; omega)
+          conv_lhs => rw [← hx]
+          rw [embedCycle_apply_mem]
           apply Fin.ext
+          have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
           have hsucc : (i + 1).1 = 2 * d + 1 + (x.1 - p) + 1 := by
-            simp [i, Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < q),
-              Nat.mod_eq_of_lt (by omega : 2 * d + 1 + (x.1 - p) + 1 < q)]
-          simp only [fβ, Function.Embedding.coeFn_mk, fβ_fun, hsucc,
-            show ¬ (2 * d + 1 + (x.1 - p) + 1 < 2 * d + 1) by omega, ↓reduceDIte]
-          omega
+            rw [Fin.val_add, h1q]; exact Nat.mod_eq_of_lt (by omega)
+          change (fβ_fun (i + 1)).1 = x.1 + 1
+          dsimp only [fβ_fun]
+          rw [hsucc, dif_neg (by omega)]; omega
         · rw [dif_neg h3]
           by_cases h4 : x.1 + 1 = r
           · rw [dif_pos h4]
             let i : Fin q := ⟨q - 1, by omega⟩
             have hx : fβ i = x := Fin.ext (by
-              simp only [fβ, Function.Embedding.coeFn_mk, fβ_fun, i,
-                show ¬ (q - 1 < 2 * d + 1) by omega, ↓reduceDIte]
-              omega)
-            rw [← hx, embedCycle_apply_mem]
+              change (fβ_fun i).1 = x.1
+              dsimp only [fβ_fun, i]
+              rw [dif_neg (by omega)]; omega)
+            conv_lhs => rw [← hx]
+            rw [embedCycle_apply_mem]
             apply Fin.ext
+            have h1q : ((1 : Fin q) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
             have hsucc : (i + 1).1 = 0 := by
-              simp [i, Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < q),
-                show q - 1 + 1 = q by omega]
-            simp [fβ, fβ_fun, hsucc]
+              rw [Fin.val_add, h1q]; change (q - 1 + 1) % q = 0
+              rw [show q - 1 + 1 = q by omega, Nat.mod_self]
+            change (fβ_fun (i + 1)).1 = 0
+            dsimp only [fβ_fun]
+            rw [hsucc, dif_pos (by omega)]
           · rw [dif_neg h4]
             apply embedCycle_apply_not_mem
             intro i hi
@@ -2647,12 +2687,12 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
     obtain ⟨i, rfl⟩ := hfγ_surj x
     rw [embedCycle_apply_mem, Equiv.Perm.mul_apply, hβ_eval, hα_eval]
     have hi_succ : (i + 1).1 = if i.1 + 1 < r then i.1 + 1 else 0 := by
-      simp only [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < r)]
+      have h1r : ((1 : Fin r) : ℕ) = 1 := Nat.mod_eq_of_lt (by omega)
+      rw [Fin.val_add, h1r]
       split_ifs with hlt
       · exact Nat.mod_eq_of_lt hlt
       · have heq : i.1 + 1 = r := by omega
         rw [heq, Nat.mod_self]
-    apply Fin.ext
     simp only [fγ, Function.Embedding.coeFn_mk, fγ_fun, hi_succ]
     -- Case split on the 4 segments of `i.1`
     by_cases c1 : i.1 < d
@@ -2747,9 +2787,9 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
   have hord_αp : orderOf αp = p := orderOf_embedCycle hp_pos fα
   have hord_βp : orderOf βp = q := orderOf_embedCycle hq_pos fβ
   have hord_γp : orderOf γp = r := orderOf_embedCycle hr_pos fγ
-  have hα_mem : αp ∈ alternatingGroup (Fin r) := mem_alternatingGroup_of_odd_order (hord_αp ▸ hp_odd)
-  have hβ_mem : βp ∈ alternatingGroup (Fin r) := mem_alternatingGroup_of_odd_order (hord_βp ▸ hq_odd)
-  have hγ_mem : γp ∈ alternatingGroup (Fin r) := mem_alternatingGroup_of_odd_order (hord_γp ▸ hr_odd)
+  have hα_mem : αp ∈ alternatingGroup (Fin r) := mem_alternatingGroup_of_odd_order (by rw [hord_αp]; exact hp_odd)
+  have hβ_mem : βp ∈ alternatingGroup (Fin r) := mem_alternatingGroup_of_odd_order (by rw [hord_βp]; exact hq_odd)
+  have hγ_mem : γp ∈ alternatingGroup (Fin r) := mem_alternatingGroup_of_odd_order (by rw [hord_γp]; exact hr_odd)
   let α : alternatingGroup (Fin r) := ⟨αp, hα_mem⟩
   let β : alternatingGroup (Fin r) := ⟨βp, hβ_mem⟩
   let γ : alternatingGroup (Fin r) := ⟨γp, hγ_mem⟩
@@ -2832,7 +2872,9 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
         hp.divisors, hq.divisors, hr.divisors]
       ext x
       simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
-      tauto
+      constructor
+      · rintro ((rfl | rfl) | (rfl | rfl) | (rfl | rfl)) <;> simp
+      · rintro (rfl | rfl | rfl | rfl) <;> simp
     rw [sunLHS, hdivs]
     have h1p : (1 : ℕ) ∉ ({p, q, r} : Finset ℕ) := by simp; omega
     have hpqr : p ∉ ({q, r} : Finset ℕ) := by simp; omega
@@ -2864,8 +2906,8 @@ lemma harmonic_two_pow_ge (m : ℕ) :
       rw [Finset.disjoint_left]; intro k h1 h2
       simp only [Finset.mem_Icc] at h1 h2; omega
     rw [hsplit, Finset.sum_union hdisj]
-    have hblock : (1 : ℝ) / 2 ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / (k : ℝ) := by
-      have hterm : ∀ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)),
+    have hblock : (1 : ℝ) / 2 ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1 : ℕ) (2 ^ (m + 1)), (1 : ℝ) / (k : ℝ) := by
+      have hterm : ∀ k ∈ Finset.Icc (2 ^ m + 1 : ℕ) (2 ^ (m + 1)),
           (1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) ≤ (1 : ℝ) / (k : ℝ) := by
         intro k hk
         simp only [Finset.mem_Icc] at hk
@@ -2873,13 +2915,13 @@ lemma harmonic_two_pow_ge (m : ℕ) :
       calc (1 : ℝ) / 2
           = ((2 ^ m : ℕ) : ℝ) * ((1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ)) := by
             push_cast [pow_succ]; field_simp
-        _ = ∑ _ ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) := by
+        _ = ∑ _ ∈ Finset.Icc (2 ^ m + 1 : ℕ) (2 ^ (m + 1)), (1 : ℝ) / ((2 ^ (m + 1) : ℕ) : ℝ) := by
             rw [Finset.sum_const, nsmul_eq_mul]
             congr 1
-            have : (Finset.Icc (2 ^ m + 1) (2 ^ (m + 1))).card = 2 ^ m := by
+            have : (Finset.Icc (2 ^ m + 1 : ℕ) (2 ^ (m + 1))).card = 2 ^ m := by
               rw [Nat.card_Icc, pow_succ]; omega
             rw [this]
-        _ ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1) (2 ^ (m + 1)), (1 : ℝ) / (k : ℝ) := Finset.sum_le_sum hterm
+        _ ≤ ∑ k ∈ Finset.Icc (2 ^ m + 1 : ℕ) (2 ^ (m + 1)), (1 : ℝ) / (k : ℝ) := Finset.sum_le_sum hterm
     push_cast
     linarith
 
@@ -2973,8 +3015,8 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
           = ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (emb k p.1 p.2) :=
             Finset.sum_congr rfl (fun k hk => (hemb_val k hk).symm)
         _ = ∑ f ∈ (Finset.Icc (1 : ℕ) (2 ^ m)).image emb,
-              ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) :=
-            (Finset.sum_image (fun a ha b hb h => hemb_inj ha hb h)).symm
+              ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) := by
+            rw [Finset.sum_image (fun a ha b hb h => hemb_inj ha hb h)]
         _ ≤ ∑ f ∈ P.pi (fun _ => Finset.range (m + 1)),
               ∏ p ∈ P.attach, ((1 : ℝ) / (p.1 : ℝ)) ^ (f p.1 p.2) := by
             apply Finset.sum_le_sum_of_subset_of_nonneg
@@ -2991,11 +3033,11 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
     calc ∑ k ∈ Finset.Icc (1 : ℕ) (2 ^ m), (1 : ℝ) / (k : ℝ)
         ≤ ∏ p ∈ P, ∑ e ∈ Finset.range (m + 1), ((1 : ℝ) / (p : ℝ)) ^ e := hprod_eq_box ▸ hprod_ge_box
       _ ≤ ∏ p ∈ P, (1 - (1 : ℝ) / (p : ℝ))⁻¹ :=
-          Finset.prod_le_prod (fun p _ => Finset.sum_nonneg (fun _ _ => pow_nonneg (by positivity) _)) hgeom
+          finset_prod_le_prod_nonneg (fun p _ => Finset.sum_nonneg (fun _ _ => pow_nonneg (by positivity) _)) hgeom
   -- Step 2: `∏_{p ∈ P} (1 - 1/p)⁻¹ ≤ Real.exp (2 * ∑_{p ∈ P} 1/p)`
-  have hprod_le_exp : ∏ p ∈ P, (1 - (1 : ℝ) / p)⁻¹ ≤ Real.exp (2 * ∑ p ∈ P, (1 : ℝ) / p) := by
+  have hprod_le_exp : ∏ p ∈ P, (1 - (1 : ℝ) / (p : ℝ))⁻¹ ≤ Real.exp (2 * ∑ p ∈ P, (1 : ℝ) / (p : ℝ)) := by
     rw [Finset.mul_sum, Real.exp_sum]
-    apply Finset.prod_le_prod
+    apply finset_prod_le_prod_nonneg
     · intro p hp
       have hp2 : (2 : ℝ) ≤ p := Nat.cast_le.mpr (Finset.mem_filter.mp hp).2.two_le
       have : (0 : ℝ) < 1 - 1 / (p : ℝ) := by
@@ -3097,10 +3139,9 @@ lemma exists_group_of_prime_triples (T : List (ℕ × ℕ × ℕ))
     refine ⟨PUnit, inferInstance, inferInstance, {(1, ⊤)}, Finset.singleton_nonempty _, ?_, ?_⟩
     · intro x _ p hp hpdvd
       have hc : Nat.card x.2 = 1 := by
-        have := Subgroup.card_subgroup_dvd_card x.2
-        rw [Nat.card_eq_fintype_card (α := PUnit)] at this
-        simp at this
-        exact this
+        have h1 : Nat.card x.2 ∣ Nat.card PUnit := Subgroup.card_subgroup_dvd_card x.2
+        rw [Nat.card_eq_fintype_card (α := PUnit), Fintype.card_punit] at h1
+        exact Nat.eq_one_of_dvd_one h1
       rw [hc] at hpdvd
       exact absurd (Nat.eq_one_of_dvd_one hpdvd) hp.ne_one
     · change (1 : ℚ) ≤ (sunLHS PUnit {(1, ⊤)} : ℚ) / (unionCard PUnit {(1, ⊤)} : ℚ)
@@ -3458,8 +3499,8 @@ theorem sunDefect_unbounded (B : ℚ) :
     have hcomb_r : (∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℝ) / (p : ℝ)) ≤
         5 / 2 + 18 * ((allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum : ℝ) := by
       have hcast := (Rat.cast_le (K := ℝ)).mpr hcomb_q
-      push_cast at hcast
-      exact hcast
+      rw [Rat.cast_sum, Rat.cast_add, Rat.cast_mul] at hcast
+      simpa only [Rat.cast_div, Rat.cast_one, Rat.cast_natCast, Rat.cast_ofNat] using hcast
     have hgt_r : (max B 0 : ℝ) <
         ((allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum : ℝ) := by
       have hmax_cast : (max B 0 : ℚ) = max B 0 := rfl

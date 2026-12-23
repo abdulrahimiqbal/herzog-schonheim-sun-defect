@@ -2132,7 +2132,8 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
               rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, (hPprime a.1 a.2).factorization]
               by_cases ha : a = ⟨q, hq⟩
               · subst ha; simp
-              · simp [ha, Finsupp.single_eq_of_ne (fun h' => ha (Subtype.ext h'))]
+              · rw [Finsupp.single_eq_of_ne (fun h' : q = a.1 => ha (Subtype.ext h'.symm)),
+                  mul_zero, if_neg ha]
             rw [Finset.sum_congr rfl hsingle]
             simp only [Finset.sum_ite_eq', Finset.mem_attach, ↓reduceIte]
             have hfacM : e q = p.2.index.factorization q + (Nat.card p.2).factorization q := by
@@ -2142,8 +2143,8 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
             omega
           · have hzero : ∀ a ∈ P.attach, (a.1 ^ (e a.1 - x a.1 a.2)).factorization q = 0 := by
               intro a _
-              rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, (hPprime a.1 a.2).factorization]
-              simp [Finsupp.single_eq_of_ne (fun h' => hq (h' ▸ a.2))]
+              rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul, (hPprime a.1 a.2).factorization,
+                Finsupp.single_eq_of_ne (fun h' : q = a.1 => hq (h'.symm ▸ a.2)), mul_zero]
             rw [Finset.sum_eq_zero hzero]; exact Nat.zero_le _
         · intro q hq
           have hcard0 : Nat.card p.2 ≠ 0 := Nat.ne_of_gt Nat.card_pos
@@ -2620,7 +2621,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
   let C : Subgroup G := α.ker
   -- Step 1: `C ⊓ M = R`, because `Z(T) = ⊥` (since `T` is nonabelian simple)!
   have hTcenter : Subgroup.center T = ⊥ := by
-    rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal (Subgroup.center T) inferInstance with hbot | htop
+    rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal (Subgroup.center T) with hbot | htop
     · exact hbot
     · exfalso; apply hTnonab
       exact ⟨⟨fun a b => (Subgroup.mem_center_iff.mp (htop.symm ▸ Subgroup.mem_top b) a).symm⟩⟩

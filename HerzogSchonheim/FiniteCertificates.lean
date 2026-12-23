@@ -1548,7 +1548,7 @@ lemma R_prim_An_le_five_thousandths {n : ℕ} (hn : 29 ≤ n) {D_prim : Finset �
         norm_num at this; exact this
       calc ∏ q ∈ (n ! / 2).primeFactors \ S6, (1 - (Real.sqrt (q : ℝ))⁻¹)⁻¹
           ≤ ∏ _q ∈ (n ! / 2).primeFactors \ S6, (4 / 3 : ℝ) :=
-            Finset.prod_le_prod (fun q hq => by
+            finset_prod_le_prod_nonneg (fun q hq => by
               exact le_trans zero_le_one (hfac_ge1 q (Finset.mem_sdiff.mp hq).1)) hfac43
         _ = (4 / 3 : ℝ) ^ ((n ! / 2).primeFactors \ S6).card := by simp
         _ ≤ (4 / 3 : ℝ) ^ k := pow_le_pow_right₀ (by norm_num) hcard
@@ -1889,7 +1889,7 @@ lemma R_prim_le_17_28_scaled {n : ℕ} (hn17 : 17 ≤ n) (hn28 : n ≤ 28) {D_pr
     calc ∏ q ∈ (n ! / 2).primeFactors,
           ∑ j ∈ Finset.range ((n ! / 2).factorization q + 1), ((r4Num q : ℝ) / 100) ^ j
         ≤ ∏ q ∈ (n ! / 2).primeFactors, (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000 := by
-          apply Finset.prod_le_prod
+          apply finset_prod_le_prod_nonneg
           · intro _ _; exact Finset.sum_nonneg (fun _ _ => by positivity)
           · intro q hq; rw [hfac_val q hq]; exact hgeom_le (r4Num q) (valAltFact n q)
       _ = ((primesUpTo (n + 1)).map (fun q => (truncGeom1000 (r4Num q) (valAltFact n q) : ℝ) / 1000)).prod := by
