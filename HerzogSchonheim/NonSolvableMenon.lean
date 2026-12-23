@@ -2078,7 +2078,10 @@ private lemma setWeight_pi_pred (s : Finset ℕ) (hs : ∀ q ∈ s, 2 ≤ q) (pr
       (fun k => by simp only [f1]; split_ifs <;> positivity)
       (fun k => by simp only [f1]; split_ifs <;> [exact le_rfl; positivity])
       (summable_geometric_of_lt_one (by positivity) (by rw [inv_lt_one_iff₀]; right; exact_mod_cast (by omega : 1 < p)))
-    have hf2_sum : Summable f2 := summable_setWeight hs₀ _
+    have hf2_sum : Summable f2 := Summable.of_nonneg_of_le
+      (fun a' => by simp only [f2]; split_ifs <;> [exact vecWeight_nonneg _ _; exact le_rfl])
+      (fun a' => by simp only [f2]; split_ifs <;> [exact le_rfl; exact vecWeight_nonneg _ _])
+      (summable_vecWeight s₀ hs₀).1
     have hfprod_sum : Summable (fun z : ℕ × (↑s₀ → ℕ) => f1 z.1 * f2 z.2) :=
       Summable.mul_of_nonneg hf1_sum hf2_sum
         (fun _ => by simp only [f1]; split_ifs <;> positivity)
