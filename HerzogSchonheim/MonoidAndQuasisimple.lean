@@ -329,7 +329,7 @@ theorem no_distinct_partition_smooth_235_div_5_or_6 {G : Type*} [Group G] [Finty
     -- Total weight `≤ W(↑v(5)) = (15/4) * (1/5) = 3/4 < 1`, contradiction!
     rcases hpow5 with ⟨i₀, h2z, h3z⟩
     have hi₀_eq : (Q.sub i₀).index = 5 ^ ((Q.sub i₀).index.factorization 5) := by
-      have h1 := (Nat.factorization_prod_pow_eq_self (Subgroup.index_ne_zero_of_finite (H := Q.sub i₀))).symm
+      have h1 := (Nat.prod_factorization_pow_eq_self (Subgroup.index_ne_zero_of_finite (H := Q.sub i₀))).symm
       rw [Finsupp.prod, Nat.support_factorization] at h1
       rw [h1]
       have hsub : (Q.sub i₀).index.primeFactors ⊆ ({2, 3, 5} : Finset ℕ) := hsmooth i₀
@@ -544,8 +544,8 @@ section ConcreteSimpleGroups
 lemma alternatingGroup_five_proper_index_div (H : Subgroup (alternatingGroup (Fin 5))) (hH : H ≠ ⊤) :
     H.index.primeFactors ⊆ ({2, 3, 5} : Finset ℕ) ∧ (5 ∣ H.index ∨ 6 ∣ H.index) := by
   have hcard : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
-    have h := alternatingGroup.card_of_two_le (α := Fin 5) (by norm_num)
-    simp only [Fintype.card_fin] at h; omega
+    have h := card_alternatingGroup_fin 5 (by norm_num)
+    norm_num at h; omega
   have hlag : H.index * Nat.card H = 60 := by
     rw [← hcard, ← Nat.card_eq_fintype_card]; exact Subgroup.index_mul_card H
   have hord := alternatingGroup_five_proper_orders H hH
@@ -556,19 +556,39 @@ lemma alternatingGroup_five_proper_index_div (H : Subgroup (alternatingGroup (Fi
   · simp only [Finset.mem_insert, Finset.mem_singleton] at hord
     rcases hord with h | h | h | h | h | h | h | h <;> rw [h] at hlag <;> omega
 
+private abbrev a5GenAP : Equiv.Perm (Fin 5) := Equiv.swap 0 1 * Equiv.swap 2 3
+private abbrev a5GenBP : Equiv.Perm (Fin 5) := c[1, 2, 4]
+private lemma a5GenAP_sign : Equiv.Perm.sign a5GenAP = 1 := by decide
+private lemma a5GenBP_sign : Equiv.Perm.sign a5GenBP = 1 := by decide
+private lemma a5GenAP_ord : a5GenAP ^ 2 = 1 ∧ a5GenAP ≠ 1 := by decide
+private lemma a5GenBP_ord : a5GenBP ^ 3 = 1 ∧ a5GenBP ≠ 1 := by decide
+private lemma a5GenABP_ord : (a5GenAP * a5GenBP) ^ 5 = 1 ∧ a5GenAP * a5GenBP ≠ 1 := by decide
+private lemma a5_goodPairs_card :
+    (((Finset.univ.filter (fun x : Equiv.Perm (Fin 5) =>
+        Equiv.Perm.sign x = 1 ∧ x ^ 2 = 1 ∧ x ≠ 1)) ×ˢ
+      (Finset.univ.filter (fun y : Equiv.Perm (Fin 5) =>
+        Equiv.Perm.sign y = 1 ∧ y ^ 3 = 1 ∧ y ≠ 1))).filter
+      (fun p => (p.1 * p.2) ^ 5 = 1 ∧ p.1 * p.2 ≠ 1)).card = 120 := by decide
+
+private abbrev a5Comm1 : Equiv.Perm (Fin 5) := c[0, 1, 2]
+private abbrev a5Comm2 : Equiv.Perm (Fin 5) := c[0, 1, 3]
+private lemma a5Comm1_sign : Equiv.Perm.sign a5Comm1 = 1 := by decide
+private lemma a5Comm2_sign : Equiv.Perm.sign a5Comm2 = 1 := by decide
+private lemma a5Comm_ne : a5Comm1 * a5Comm2 ≠ a5Comm2 * a5Comm1 := by decide
+
 /-- `|MulAut (alternatingGroup (Fin 5))| ≤ 120`, so no prime `p ≥ 7` divides `|MulAut A₅|`! -/
 theorem card_aut_A5_le_120 : Fintype.card (MulAut (alternatingGroup (Fin 5))) ≤ 120 := by
   classical
-  -- Generating pair `(a₀, b₀)` of orders `(2, 3)` with `a₀ * b₀` of order `5`:
-  let a₀p : Equiv.Perm (Fin 5) := Equiv.swap 0 1 * Equiv.swap 2 3
-  let b₀p : Equiv.Perm (Fin 5) := c[1, 2, 4]
-  have ha₀m : a₀p ∈ alternatingGroup (Fin 5) := by decide
-  have hb₀m : b₀p ∈ alternatingGroup (Fin 5) := by decide
-  let a₀ : alternatingGroup (Fin 5) := ⟨a₀p, ha₀m⟩
-  let b₀ : alternatingGroup (Fin 5) := ⟨b₀p, hb₀m⟩
-  have hord_a : a₀ ^ 2 = 1 ∧ a₀ ≠ 1 := by decide
-  have hord_b : b₀ ^ 3 = 1 ∧ b₀ ≠ 1 := by decide
-  have hord_ab : (a₀ * b₀) ^ 5 = 1 ∧ a₀ * b₀ ≠ 1 := by decide
+  have ha₀m : a5GenAP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5GenAP_sign
+  have hb₀m : a5GenBP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5GenBP_sign
+  let a₀ : alternatingGroup (Fin 5) := ⟨a5GenAP, ha₀m⟩
+  let b₀ : alternatingGroup (Fin 5) := ⟨a5GenBP, hb₀m⟩
+  have hord_a : a₀ ^ 2 = 1 ∧ a₀ ≠ 1 :=
+    ⟨Subtype.ext a5GenAP_ord.1, fun h => a5GenAP_ord.2 (congrArg Subtype.val h)⟩
+  have hord_b : b₀ ^ 3 = 1 ∧ b₀ ≠ 1 :=
+    ⟨Subtype.ext a5GenBP_ord.1, fun h => a5GenBP_ord.2 (congrArg Subtype.val h)⟩
+  have hord_ab : (a₀ * b₀) ^ 5 = 1 ∧ a₀ * b₀ ≠ 1 :=
+    ⟨Subtype.ext a5GenABP_ord.1, fun h => a5GenABP_ord.2 (congrArg Subtype.val h)⟩
   -- `⟨a₀, b₀⟩ = ⊤` (contains elements of orders `2, 3, 5` -> order div by `30` -> by `alternatingGroup_five_proper_orders` must be `⊤`!)
   have hgen : Subgroup.closure ({a₀, b₀} : Set (alternatingGroup (Fin 5))) = ⊤ := by
     by_contra hne
@@ -591,16 +611,19 @@ theorem card_aut_A5_le_120 : Fintype.card (MulAut (alternatingGroup (Fin 5))) �
     have hord := alternatingGroup_five_proper_orders K hne
     simp only [Finset.mem_insert, Finset.mem_singleton] at hord
     rcases hord with h | h | h | h | h | h | h | h <;> rw [h] at hd2 hd3 hd5 <;> omega
-  -- Map `φ ↦ (φ a₀, φ b₀)` injects `MulAut A₅` into `Pairs = {(x, y) | x^2=1 ∧ x≠1 ∧ y^3=1 ∧ y≠1 ∧ (xy)^5=1 ∧ xy≠1}`!
-  let Pairs := (Finset.univ.filter (fun x : alternatingGroup (Fin 5) => x ^ 2 = 1 ∧ x ≠ 1)) ×ˢ
-               (Finset.univ.filter (fun y : alternatingGroup (Fin 5) => y ^ 3 = 1 ∧ y ≠ 1))
-  let GoodPairs := Pairs.filter (fun p => (p.1 * p.2) ^ 5 = 1 ∧ p.1 * p.2 ≠ 1)
-  have hGood_card : GoodPairs.card = 120 := by decide
-  let f : MulAut (alternatingGroup (Fin 5)) → alternatingGroup (Fin 5) × alternatingGroup (Fin 5) :=
-    fun φ => (φ a₀, φ b₀)
+  let GoodPairs :=
+    ((Finset.univ.filter (fun x : Equiv.Perm (Fin 5) =>
+        Equiv.Perm.sign x = 1 ∧ x ^ 2 = 1 ∧ x ≠ 1)) ×ˢ
+      (Finset.univ.filter (fun y : Equiv.Perm (Fin 5) =>
+        Equiv.Perm.sign y = 1 ∧ y ^ 3 = 1 ∧ y ≠ 1))).filter
+      (fun p => (p.1 * p.2) ^ 5 = 1 ∧ p.1 * p.2 ≠ 1)
+  let f : MulAut (alternatingGroup (Fin 5)) → Equiv.Perm (Fin 5) × Equiv.Perm (Fin 5) :=
+    fun φ => ((φ a₀).1, (φ b₀).1)
   have hfinj : Function.Injective f := by
     intro φ₁ φ₂ heq
-    rcases Prod.mk.inj heq with ⟨ha, hb⟩
+    rcases Prod.mk.inj heq with ⟨ha', hb'⟩
+    have ha : φ₁ a₀ = φ₂ a₀ := Subtype.ext ha'
+    have hb : φ₁ b₀ = φ₂ b₀ := Subtype.ext hb'
     ext x
     have hmem : x ∈ Subgroup.closure ({a₀, b₀} : Set (alternatingGroup (Fin 5))) := hgen.symm ▸ Subgroup.mem_top x
     refine Subgroup.closure_induction (p := fun z _ => φ₁ z = φ₂ z) ?_ (by simp)
@@ -610,15 +633,19 @@ theorem card_aut_A5_le_120 : Fintype.card (MulAut (alternatingGroup (Fin 5))) �
     · exact hb
   have hfmem : ∀ φ : MulAut (alternatingGroup (Fin 5)), f φ ∈ GoodPairs := by
     intro φ
-    simp only [GoodPairs, Pairs, f, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
-    refine ⟨⟨⟨by rw [← map_pow, hord_a.1, map_one], fun h => hord_a.2 (φ.injective (by simpa using h))⟩,
-             ⟨by rw [← map_pow, hord_b.1, map_one], fun h => hord_b.2 (φ.injective (by simpa using h))⟩⟩,
-            by rw [← map_mul, ← map_pow, hord_ab.1, map_one],
-            fun h => hord_ab.2 (φ.injective (by rw [map_mul, map_one]; exact h))⟩
+    simp only [GoodPairs, f, Finset.mem_filter, Finset.mem_product, Finset.mem_univ, true_and]
+    refine ⟨⟨⟨Equiv.Perm.mem_alternatingGroup.mp (φ a₀).2,
+              by exact congrArg Subtype.val (by rw [← map_pow, hord_a.1, map_one] : (φ a₀) ^ 2 = 1),
+              fun h => hord_a.2 (φ.injective (by rw [map_one]; exact Subtype.ext h))⟩,
+             ⟨Equiv.Perm.mem_alternatingGroup.mp (φ b₀).2,
+              by exact congrArg Subtype.val (by rw [← map_pow, hord_b.1, map_one] : (φ b₀) ^ 3 = 1),
+              fun h => hord_b.2 (φ.injective (by rw [map_one]; exact Subtype.ext h))⟩⟩,
+            by exact congrArg Subtype.val (by rw [← map_mul, ← map_pow, hord_ab.1, map_one] : (φ a₀ * φ b₀) ^ 5 = 1),
+            fun h => hord_ab.2 (φ.injective (by rw [map_mul, map_one]; exact Subtype.ext h))⟩
   calc Fintype.card (MulAut (alternatingGroup (Fin 5)))
       = (Finset.univ : Finset (MulAut (alternatingGroup (Fin 5)))).card := Finset.card_univ.symm
     _ ≤ GoodPairs.card := Finset.card_le_card_of_injOn f (fun φ _ => hfmem φ) (fun a _ b _ h => hfinj h)
-    _ = 120 := hGood_card
+    _ = 120 := a5_goodPairs_card
 
 lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
     ¬ p ∣ Fintype.card (MulAut (alternatingGroup (Fin 5))) := by
@@ -630,25 +657,23 @@ lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
         map_one' := by ext x; simp
         map_mul' := fun g₁ g₂ => by ext x; simp [mul_assoc] }
     have hker : inn.ker = ⊥ := by
-      rcases alternatingGroup.isSimpleGroup_five.eq_bot_or_eq_top_of_normal inn.ker inferInstance with h | h
+      haveI := alternatingGroup.isSimpleGroup_five
+      rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal inn.ker inferInstance with h | h
       · exact h
       · exfalso
-        have h1 : (⟨c[0, 1, 2], by decide⟩ : alternatingGroup (Fin 5)) *
-                  ⟨c[0, 1, 3], by decide⟩ ≠
-                  ⟨c[0, 1, 3], by decide⟩ * ⟨c[0, 1, 2], by decide⟩ := by decide
-        have hmem : (⟨c[0, 1, 2], by decide⟩ : alternatingGroup (Fin 5)) ∈ inn.ker := h.symm ▸ Subgroup.mem_top _
-        have hconj : MulAut.conj (⟨c[0, 1, 2], by decide⟩ : alternatingGroup (Fin 5))
-            ⟨c[0, 1, 3], by decide⟩ = ⟨c[0, 1, 3], by decide⟩ := by
+        let x₁ : alternatingGroup (Fin 5) := ⟨a5Comm1, Equiv.Perm.mem_alternatingGroup.mpr a5Comm1_sign⟩
+        let x₂ : alternatingGroup (Fin 5) := ⟨a5Comm2, Equiv.Perm.mem_alternatingGroup.mpr a5Comm2_sign⟩
+        have h1 : x₁ * x₂ ≠ x₂ * x₁ := fun h => a5Comm_ne (congrArg Subtype.val h)
+        have hmem : x₁ ∈ inn.ker := h.symm ▸ Subgroup.mem_top _
+        have hconj : MulAut.conj x₁ x₂ = x₂ := by
           rw [MonoidHom.mem_ker] at hmem; simp [inn] at hmem; rw [hmem]; rfl
         apply h1
-        calc (⟨c[0, 1, 2], by decide⟩ : alternatingGroup (Fin 5)) * ⟨c[0, 1, 3], by decide⟩
-            = MulAut.conj ⟨c[0, 1, 2], by decide⟩ ⟨c[0, 1, 3], by decide⟩ * ⟨c[0, 1, 2], by decide⟩ := by
-              simp [MulAut.conj_apply]
-          _ = ⟨c[0, 1, 3], by decide⟩ * ⟨c[0, 1, 2], by decide⟩ := by rw [hconj]
+        calc x₁ * x₂ = MulAut.conj x₁ x₂ * x₁ := by simp [MulAut.conj_apply]
+          _ = x₂ * x₁ := by rw [hconj]
     have hinj : Function.Injective inn := (MonoidHom.ker_eq_bot_iff inn).mp hker
     have hc60 : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
-      have h := alternatingGroup.card_of_two_le (α := Fin 5) (by norm_num)
-      simp only [Fintype.card_fin] at h; omega
+      have h := card_alternatingGroup_fin 5 (by norm_num)
+      norm_num at h; omega
     rw [← hc60, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
     have hr : Nat.card inn.range = Nat.card (alternatingGroup (Fin 5)) :=
       Nat.card_congr (Equiv.ofInjective inn hinj).symm
@@ -674,24 +699,25 @@ lemma prime_ge_seven_not_dvd_aut_A5 {p : ℕ} (hp : p.Prime) (hp7 : 7 ≤ p) :
 lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin 6))) (hH : H ≠ ⊤) :
     H.index.primeFactors ⊆ ({2, 3, 5} : Finset ℕ) ∧ (6 ∣ H.index ∨ 10 ∣ H.index ∨ 15 ∣ H.index) := by
   have hcard : Fintype.card (alternatingGroup (Fin 6)) = 360 := by
-    have h := alternatingGroup.card_of_two_le (α := Fin 6) (by norm_num)
-    simp only [Fintype.card_fin] at h; omega
+    have h := card_alternatingGroup_fin 6 (by norm_num)
+    norm_num at h; omega
   have hlag : H.index * Nat.card H = 360 := by
     rw [← hcard, ← Nat.card_eq_fintype_card]; exact Subgroup.index_mul_card H
   have hpos : 0 < Nat.card H := Nat.card_pos
   have hlt : Nat.card H < 360 := by
-    rw [← hcard, ← Nat.card_eq_fintype_card]; exact Subgroup.card_lt_card (lt_top_iff_ne_top.mpr hH)
+    rw [← hcard, ← Nat.card_eq_fintype_card]; exact subgroup_card_lt_card_of_ne_top hH
   have hfact : 360 ∣ (H.index).factorial := by
     let φ := MulAction.toPermHom (alternatingGroup (Fin 6)) (alternatingGroup (Fin 6) ⧸ H)
     have hker_ne : φ.ker ≠ ⊤ := by
       intro htop; apply hH; rw [eq_top_iff]; intro g _
       have hg : g ∈ φ.ker := htop.symm ▸ Subgroup.mem_top g
-      have hfix : φ g (1 : alternatingGroup (Fin 6) ⧸ H) = 1 := by rw [MonoidHom.mem_ker] at hg; simp [hg]
-      have hmem : g • (1 : alternatingGroup (Fin 6) ⧸ H) = 1 := hfix
-      rwa [show (1 : alternatingGroup (Fin 6) ⧸ H) = QuotientGroup.mk 1 from rfl,
-        QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+      have hfix : φ g (QuotientGroup.mk 1 : alternatingGroup (Fin 6) ⧸ H) = QuotientGroup.mk 1 := by
+        rw [MonoidHom.mem_ker] at hg; simp [hg]
+      have hmem : g • (QuotientGroup.mk 1 : alternatingGroup (Fin 6) ⧸ H) = QuotientGroup.mk 1 := hfix
+      rwa [QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+    haveI := alternatingGroup.isSimpleGroup_six
     have hker_bot : φ.ker = ⊥ :=
-      (alternatingGroup.isSimpleGroup_six.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
+      (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
     have hinj : Function.Injective φ := (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
     have hdvd_perm : Nat.card (alternatingGroup (Fin 6)) ∣
         Nat.card (Equiv.Perm (alternatingGroup (Fin 6) ⧸ H)) := by
@@ -1593,18 +1619,19 @@ theorem PSL2_7_proper_index_div (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
   have hlag : H.index * Nat.card H = 168 := by
     rw [← card_PSL2_7, ← Nat.card_eq_fintype_card]; exact Subgroup.index_mul_card H
   have hlt : Nat.card H < 168 := by
-    rw [← card_PSL2_7, ← Nat.card_eq_fintype_card]; exact Subgroup.card_lt_card (lt_top_iff_ne_top.mpr hH)
+    rw [← card_PSL2_7, ← Nat.card_eq_fintype_card]; exact subgroup_card_lt_card_of_ne_top hH
   have hfact : 168 ∣ (H.index).factorial := by
     let φ := MulAction.toPermHom PSL2_7 (PSL2_7 ⧸ H)
     have hker_ne : φ.ker ≠ ⊤ := by
       intro htop; apply hH; rw [eq_top_iff]; intro g _
       have hg : g ∈ φ.ker := htop.symm ▸ Subgroup.mem_top g
-      have hfix : φ g (1 : PSL2_7 ⧸ H) = 1 := by rw [MonoidHom.mem_ker] at hg; simp [hg]
-      have hmem : g • (1 : PSL2_7 ⧸ H) = 1 := hfix
-      rwa [show (1 : PSL2_7 ⧸ H) = QuotientGroup.mk 1 from rfl,
-        QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+      have hfix : φ g (QuotientGroup.mk 1 : PSL2_7 ⧸ H) = QuotientGroup.mk 1 := by
+        rw [MonoidHom.mem_ker] at hg; simp [hg]
+      have hmem : g • (QuotientGroup.mk 1 : PSL2_7 ⧸ H) = QuotientGroup.mk 1 := hfix
+      rwa [QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+    haveI := isSimpleGroup_PSL2_7
     have hker_bot : φ.ker = ⊥ :=
-      (isSimpleGroup_PSL2_7.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
+      (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
     have hinj : Function.Injective φ := (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
     have hdvd_perm : Nat.card PSL2_7 ∣ Nat.card (Equiv.Perm (PSL2_7 ⧸ H)) := by
       have h1 : Nat.card φ.range = Nat.card PSL2_7 := Nat.card_congr (Equiv.ofInjective φ hinj).symm
@@ -2010,19 +2037,125 @@ lemma PSL2_7_proper_orders (H : Subgroup PSL2_7) (hH : H ≠ ⊤) :
   rcases hdiv with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;>
     (try omega) <;> (rw [h] at hlag; rcases h78 with h7 | h8 <;> omega)
 
-/-- Elementary 2-coset upper bound `sunDefect PSL2_7 ≤ 9 / 7`! -/
+/-- Elementary 2- and 3-coset upper bound `sunDefect PSL2_7 ≤ 9 / 7` via 3-chain decomposition
+`{2, 4, 8} ∪ {3, 6, 12} ∪ {7, 21}` (only 9 antichains of size `≥ 3`)! -/
 theorem sunDefect_PSL2_7_le :
     letI : Fintype PSL2_7 := Fintype.ofFinite _
     sunDefect PSL2_7 ≤ 9 / 7 := by
   letI : Fintype PSL2_7 := Fintype.ofFinite _
-  have hcheck : ∀ A ∈ ({1, 2, 3, 4, 6, 7, 8, 12, 21, 24} : Finset ℕ).powerset,
-      3 ≤ A.card → (∀ a ∈ A, ∀ b ∈ A, a ∣ b → b = a) →
-      7 * sunOrderSum A ≤ 9 * antichainLB3 A := by decide
+  have hcheck : ∀ a ∈ ({2, 4, 8} : Finset ℕ), ∀ b ∈ ({3, 6, 12} : Finset ℕ),
+      ∀ c ∈ ({7, 21} : Finset ℕ), ¬ (a ∣ b) → ¬ (b ∣ c) →
+      7 * sunOrderSum {a, b, c} ≤ 9 * antichainLB3 {a, b, c} := by decide
   refine sunDefect_le_of_antichains {1, 2, 3, 4, 6, 7, 8, 12, 21, 24}
     PSL2_7_proper_orders (by norm_num) ?_
-  intro A hA h3 hanti
-  have h := hcheck A hA h3 hanti
-  have hq : (7 : ℚ) * (sunOrderSum A : ℚ) ≤ 9 * (antichainLB3 A : ℚ) := by exact_mod_cast h
+  intro A hAp h3 hanti
+  have hA : A ⊆ {1, 2, 3, 4, 6, 7, 8, 12, 21, 24} := Finset.mem_powerset.mp hAp
+  have h1not : 1 ∉ A := by
+    intro h1
+    have hsub : A ⊆ {1} := fun b hb => Finset.mem_singleton.mpr (hanti 1 h1 b hb (one_dvd b))
+    have := Finset.card_le_card hsub; simp at this; omega
+  have h24not : 24 ∉ A := by
+    intro h24
+    have hsub : A ⊆ {7, 21, 24} := by
+      intro b hb
+      have hb' := hA hb
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+      rcases hb' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · exact absurd hb h1not
+      · exact absurd (hanti 2 hb 24 h24 (by norm_num)) (by norm_num)
+      · exact absurd (hanti 3 hb 24 h24 (by norm_num)) (by norm_num)
+      · exact absurd (hanti 4 hb 24 h24 (by norm_num)) (by norm_num)
+      · exact absurd (hanti 6 hb 24 h24 (by norm_num)) (by norm_num)
+      · exact Or.inl rfl
+      · exact absurd (hanti 8 hb 24 h24 (by norm_num)) (by norm_num)
+      · exact absurd (hanti 12 hb 24 h24 (by norm_num)) (by norm_num)
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
+    by_cases h7 : 7 ∈ A
+    · have h21n : 21 ∉ A := fun h21 => by have := hanti 7 h7 21 h21 (by norm_num); omega
+      have hsub2 : A ⊆ {7, 24} := fun b hb => by
+        rcases Finset.mem_insert.mp (hsub hb) with rfl | hb'
+        · exact Finset.mem_insert_self _ _
+        · rcases Finset.mem_insert.mp hb' with rfl | hb''
+          · exact absurd hb h21n
+          · exact Finset.mem_insert_of_mem hb''
+      have := Finset.card_le_card hsub2
+      have : ({7, 24} : Finset ℕ).card ≤ 2 := by decide
+      omega
+    · have hsub2 : A ⊆ {21, 24} := fun b hb => by
+        rcases Finset.mem_insert.mp (hsub hb) with rfl | hb'
+        · exact absurd hb h7
+        · exact hb'
+      have := Finset.card_le_card hsub2
+      have : ({21, 24} : Finset ℕ).card ≤ 2 := by decide
+      omega
+  -- Now `A ⊆ C₁ ∪ C₂ ∪ C₃` where `C₁ = {2, 4, 8}`, `C₂ = {3, 6, 12}`, `C₃ = {7, 21}` are 3 chains!
+  let C₁ : Finset ℕ := {2, 4, 8}
+  let C₂ : Finset ℕ := {3, 6, 12}
+  let C₃ : Finset ℕ := {7, 21}
+  have hchain_le1 : ∀ (C : Finset ℕ), (∀ x ∈ C, ∀ y ∈ C, x ∣ y ∨ y ∣ x) → (A ∩ C).card ≤ 1 := by
+    intro C hC
+    rw [Finset.card_le_one]
+    intro x hx y hy
+    rcases Finset.mem_inter.mp hx with ⟨hxA, hxC⟩
+    rcases Finset.mem_inter.mp hy with ⟨hyA, hyC⟩
+    rcases hC x hxC y hyC with hxy | hyx
+    · exact (hanti x hxA y hyA hxy).symm
+    · exact hanti y hyA x hxA hyx
+  have hc1 : (A ∩ C₁).card ≤ 1 := hchain_le1 C₁ (by decide)
+  have hc2 : (A ∩ C₂).card ≤ 1 := hchain_le1 C₂ (by decide)
+  have hc3 : (A ∩ C₃).card ≤ 1 := hchain_le1 C₃ (by decide)
+  have hcov : A ⊆ (A ∩ C₁) ∪ ((A ∩ C₂) ∪ (A ∩ C₃)) := by
+    intro b hb
+    have hb' := hA hb
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hb'
+    simp only [Finset.mem_union, Finset.mem_inter, C₁, C₂, C₃, Finset.mem_insert, Finset.mem_singleton]
+    rcases hb' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact absurd hb h1not
+    · exact Or.inl ⟨hb, Or.inl rfl⟩
+    · exact Or.inr (Or.inl ⟨hb, Or.inl rfl⟩)
+    · exact Or.inl ⟨hb, Or.inr (Or.inl rfl)⟩
+    · exact Or.inr (Or.inl ⟨hb, Or.inr (Or.inl rfl)⟩)
+    · exact Or.inr (Or.inr ⟨hb, Or.inl rfl⟩)
+    · exact Or.inl ⟨hb, Or.inr (Or.inr rfl)⟩
+    · exact Or.inr (Or.inl ⟨hb, Or.inr (Or.inr rfl)⟩)
+    · exact Or.inr (Or.inr ⟨hb, Or.inr rfl⟩)
+    · exact absurd hb h24not
+  have hsum_ge : A.card ≤ (A ∩ C₁).card + (A ∩ C₂).card + (A ∩ C₃).card := by
+    calc A.card ≤ ((A ∩ C₁) ∪ ((A ∩ C₂) ∪ (A ∩ C₃))).card := Finset.card_le_card hcov
+      _ ≤ (A ∩ C₁).card + ((A ∩ C₂) ∪ (A ∩ C₃)).card := Finset.card_union_le _ _
+      _ ≤ (A ∩ C₁).card + ((A ∩ C₂).card + (A ∩ C₃).card) := Nat.add_le_add_left (Finset.card_union_le _ _) _
+      _ = (A ∩ C₁).card + (A ∩ C₂).card + (A ∩ C₃).card := by omega
+  obtain ⟨a, ha⟩ := Finset.card_eq_one.mp (by omega : (A ∩ C₁).card = 1)
+  obtain ⟨b, hb⟩ := Finset.card_eq_one.mp (by omega : (A ∩ C₂).card = 1)
+  obtain ⟨c, hc⟩ := Finset.card_eq_one.mp (by omega : (A ∩ C₃).card = 1)
+  have ha_mem : a ∈ A ∧ a ∈ C₁ := Finset.mem_inter.mp (ha ▸ Finset.mem_singleton_self a)
+  have hb_mem : b ∈ A ∧ b ∈ C₂ := Finset.mem_inter.mp (hb ▸ Finset.mem_singleton_self b)
+  have hc_mem : c ∈ A ∧ c ∈ C₃ := Finset.mem_inter.mp (hc ▸ Finset.mem_singleton_self c)
+  have hAeq : A = {a, b, c} := by
+    apply Finset.Subset.antisymm
+    · intro x hx
+      have hx' := hcov hx
+      rw [ha, hb, hc] at hx'
+      simp only [Finset.mem_union, Finset.mem_singleton, Finset.mem_insert] at hx' ⊢
+      exact hx'
+    · intro x hx
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+      rcases hx with rfl | rfl | rfl
+      · exact ha_mem.1
+      · exact hb_mem.1
+      · exact hc_mem.1
+  have hab_ne : a ≠ b := by
+    have h1 := ha_mem.2; have h2 := hb_mem.2
+    simp only [C₁, C₂, Finset.mem_insert, Finset.mem_singleton] at h1 h2; omega
+  have hbc_ne : b ≠ c := by
+    have h1 := hb_mem.2; have h2 := hc_mem.2
+    simp only [C₂, C₃, Finset.mem_insert, Finset.mem_singleton] at h1 h2; omega
+  have hndab : ¬ (a ∣ b) := fun h => hab_ne (hanti a ha_mem.1 b hb_mem.1 h).symm
+  have hndbc : ¬ (b ∣ c) := fun h => hbc_ne (hanti b hb_mem.1 c hc_mem.1 h).symm
+  rw [hAeq]
+  have hnat := hcheck a ha_mem.2 b hb_mem.2 c hc_mem.2 hndab hndbc
+  have hq : (7 : ℚ) * (sunOrderSum {a, b, c} : ℚ) ≤ 9 * (antichainLB3 {a, b, c} : ℚ) := by exact_mod_cast hnat
   linarith
 
 /-- **Unconditional Automorphism Bound for `PSL₂(7)`:**
@@ -2317,7 +2450,8 @@ lemma prime_gt_seven_not_dvd_aut_PSL2_7 {p : ℕ} (hp : p.Prime) (hp7 : 7 < p) :
     let inn : PSL2_7 →* MulAut PSL2_7 :=
       { toFun := MulAut.conj; map_one' := by ext x; simp; map_mul' := fun g₁ g₂ => by ext x; simp [mul_assoc] }
     have hker : inn.ker = ⊥ := by
-      rcases isSimpleGroup_PSL2_7.eq_bot_or_eq_top_of_normal inn.ker inferInstance with h | h
+      haveI := isSimpleGroup_PSL2_7
+      rcases IsSimpleGroup.eq_bot_or_eq_top_of_normal inn.ker inferInstance with h | h
       · exact h
       · exfalso; apply PSL2_7_nonabelian
         refine ⟨⟨fun a b => ?_⟩⟩
@@ -2424,7 +2558,7 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
     rcases hA with ⟨e⟩ | ⟨e⟩
     · have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := alternatingGroup.card_of_two_le (α := Fin 5) (by norm_num); simp at h; omega
+        have h := card_alternatingGroup_fin 5 (by norm_num); norm_num at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -2437,7 +2571,7 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
       · exact ⟨6, by decide, h6⟩
     · have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := alternatingGroup.card_of_two_le (α := Fin 6) (by norm_num); simp at h; omega
+        have h := card_alternatingGroup_fin 6 (by norm_num); norm_num at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -2473,7 +2607,7 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
     rcases hA with ⟨e⟩ | ⟨e⟩
     · have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := alternatingGroup.card_of_two_le (α := Fin 5) (by norm_num); simp at h; omega
+        have h := card_alternatingGroup_fin 5 (by norm_num); norm_num at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -2484,7 +2618,7 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
       rcases hdiv with h5 | h6 <;> [exact ⟨5, by decide, h5⟩; exact ⟨6, by decide, h6⟩]
     · have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := alternatingGroup.card_of_two_le (α := Fin 6) (by norm_num); simp at h; omega
+        have h := card_alternatingGroup_fin 6 (by norm_num); norm_num at h; omega
       refine ⟨by rw [hcard]; decide, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _

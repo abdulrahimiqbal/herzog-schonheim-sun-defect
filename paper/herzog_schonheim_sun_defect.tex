@@ -1,0 +1,1392 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\PSL}{\operatorname{PSL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\MaxInd}{\operatorname{MaxInd}}
+
+\title[Sun Defect Submultiplicativity and the Herzog--Sch\"onheim Conjecture]{Sun Defect Submultiplicativity, Non-Solvable Menon Engines,\\
+and the Herzog--Sch\"onheim Conjecture for Unrestricted\\
+Solvable-Radical and Homogeneous-Power Extensions}
+
+\author{Abdul Rahim Iqbal}
+\date{December 23, 2026}
+
+\begin{document}
+
+\begin{abstract}
+The Herzog--Sch\"onheim Conjecture (1974; Erd\H{o}s Problem~\#274; Kourovka Notebook
+Problem~21.93) asserts that in any finite coset partition $G = \bigsqcup_{i=1}^k g_i H_i$
+($k \ge 2$) of a finite group $G$, at least two cosets must have the same index $[G : H_i]$.
+In a breakthrough preprint (2026, \texttt{arXiv:2611.11002}), Menon resolved the conjecture
+for all finite solvable groups by combining Z.-W.~Sun's 2004 totient-union inequality for
+solvable groups with a cyclotomic weight-space obstruction on $O^{p'}(G)$.
+
+We introduce two new structural engines that extend Menon's framework into the non-solvable
+world without relying on the Classification of Finite Simple Groups (CFSG):
+\begin{enumerate}
+  \item \textbf{Engine~1 (Submultiplicativity of the Sun Defect).} For every finite group $G$,
+  we define the finite \emph{Sun defect} $\delta(G) \ge 1$ measuring the worst-case failure
+  of Sun's inequality. Via a six-line \emph{Finite Truncated Geometric Convolution Lemma},
+  we prove that $\delta(G) \le \delta(N)\cdot \delta(G/N)$ for every normal subgroup
+  $N \trianglelefteq G$. Immediate consequences include a three-line proof of Sun's 2004
+  theorem ($\delta(G) = 1$ for all finite solvable groups), the first exact non-solvable
+  Sun defect $\delta(A_5) = 8/7$ (and $\delta(\PSL_2(7)) \le 9/7$), and an unboundedness
+  theorem $\sup_G \delta(G) = \infty$ via consecutive-odd-prime-triple cycle stitching in
+  products of alternating groups.
+  \item \textbf{Engine~2 (Non-Solvable Menon--Goursat--Scott Cyclotomic Engine).} Combining
+  Scott's subdirect projection-kernel lemma with fibre-clamping on the exponent-vector weight
+  space, we establish a general cyclotomic obstruction for arbitrary finite groups carrying
+  both the Sun defect $\delta(G/O^{p'}(G))$ and nonabelian $p'$-index maximal subgroup
+  reciprocals $R_p(T)$, together with a five-line Automorphism Lemma and a non-solvable
+  extension of Menon's $p = 7$ chamber-charging theorem.
+\end{enumerate}
+
+Combining Engines~1 and~2 with a completely elementary, zero-CFSG, zero-measure-theory
+analytic package ($k = 5$ cyclotomic roots, discrete Abel--Mertens bound
+$\Pi_p \le 2.45\ln p$, and odd-part Dickson defect bound
+$\delta_{\mathrm{Dickson}}(r) \le \frac{32}{15} + 3((r+1)/2)^{1/4}$), we prove:
+\begin{itemize}
+  \item \textbf{Theorem~A (Unrestricted Solvable-Radical Elimination).} Every finite group
+  whose unique nonabelian composition factor is $\PSL_2(r)$ ($r \ge 7$ prime, multiplicity~$1$)
+  --- with \emph{arbitrary} solvable radical and \emph{arbitrary} solvable quotient ---
+  satisfies the Herzog--Sch\"onheim Conjecture. For unique nonabelian composition factor
+  $A_5$, every prime $p = P^+(|G|) \ge 11$ is eliminated unconditionally using $\delta(A_5) = 8/7$.
+  \item \textbf{Theorem~B (Arbitrary-Fold Homogeneous Powers, Wreath Products, and Quasisimple
+  Covers).} The Herzog--Sch\"onheim Conjecture holds (zero CFSG) for arbitrary-multiplicity
+  extensions of $A_n$ ($n \ge 11$, $P^+(|G|) \le n$) and $\PSL_2(q)$ ($q \ge 7$,
+  $q \notin \{8,9,49\}$, $P^+(|G|) \le P^+(|\PSL_2(q)|)$) by arbitrary smooth solvable groups;
+  via a six-line Monoid Index Theorem and a Quasisimple Cover Lemma, it also holds for all
+  iterated extensions, direct powers, and quasisimple covers over all $18$
+  $\{2,3,5,7\}$-simple groups, as well as all extensions built from $\{A_5, A_6\}$ with at
+  most one $C_2$ factor.
+\end{itemize}
+All structural engines, elementary analytic bounds, pure-kernel finite certificates, and
+main theorems ($39$ headline declarations) are formally verified in Lean~4
+(\texttt{v4.36.0} / Mathlib) with zero \texttt{sorry}, zero \texttt{native\_decide}, and
+only Lean's three standard axioms.
+\end{abstract}
+
+\maketitle
+
+%==============================================================================
+\section{Introduction}
+%==============================================================================
+
+In 1974, Herzog and Sch\"onheim~\cite{HerzogSchonheim1974} proposed a sweeping group-theoretic
+generalization of the Mirsky--Newman theorem on disjoint covering systems of $\Z$:
+
+\medskip
+\noindent\textbf{Herzog--Sch\"onheim Conjecture} (1974; Erd\H{o}s Problem~\#274; Kourovka
+Notebook Problem~21.93~\cite{Kourovka}). \emph{Let $G$ be a finite group and let
+$G = \bigsqcup_{i=1}^k g_i H_i$ ($k \ge 2$) be a partition of $G$ into left cosets of
+subgroups $H_1, \dots, H_k \le G$. Then the indices $[G : H_1], \dots, [G : H_k]$ cannot
+all be pairwise distinct.}
+\medskip
+
+We say that a finite group $G$ is \emph{HS} (or satisfies the Herzog--Sch\"onheim Conjecture)
+if $G$ admits no nontrivial coset partition with pairwise distinct indices.
+Early milestones established the conjecture for pyramidal and nilpotent groups
+(Berger--Felzenbaum--Fraenkel~\cite{BFF1986}), groups with few cosets or small index bounds
+(Sun~\cite{Sun2004,Sun2006}, Ginosar--Schnabel~\cite{GinosarSchnabel2011},
+Margolis--Schnabel~\cite{MargolisSchnabel2019}), and all finite simple groups
+(Garonzi--Margolis~\cite{GaronziMargolis2025}, relying on CFSG).
+
+Two remarkable developments at the end of 2026 dramatically reshaped the landscape. First,
+Menon~\cite{Menon2026} proved the conjecture for \emph{all finite solvable groups} by
+combining Z.-W.~Sun's 2004 totient-union theorem~\cite{Sun2004} for finite solvable groups
+with an exponent-vector weight-space obstruction on the residual $F = O^{p'}(G)$ at the
+largest prime divisor $p = P^+(|G|)$. Second, Owens and Hart~\cite{OwensHart2026} resolved
+the conjecture for almost simple groups and extensions of simple groups by prime-power
+groups (relying on CFSG), highlighting the fundamental obstacle to lifting Menon's method
+to general non-solvable groups with unrestricted solvable radicals or multiple nonabelian
+composition factors:
+\begin{quote}
+\emph{Menon's descent relies in two essential places on solvability: (i)~Sun's inequality
+holds with constant~$1$ on the quotient $G/O^{p'}(G)$, and (ii)~minimal normal subgroups of
+primitive quotients of $O^{p'}(G)$ are elementary abelian, yielding purely cyclotomic index
+divisors $q^{\ord_p(q)}$.}
+\end{quote}
+
+In this paper, we dismantle both obstructions simultaneously, without invoking CFSG in any of
+our core structural or infinite-family theorems.
+
+\subsection{Overview of main results}
+
+Our first contribution introduces a quantitative invariant measuring the failure of Sun's
+inequality in an arbitrary finite group $G$. For any nonempty finite family
+$\mathcal{S} = \{(g_i, H_i)\}_{i \in I}$ of left cosets in $G$, define the divisor set
+$D(\mathcal{S}) = \{d \in \N : \exists i \in I,\; d \mid |H_i|\}$ and set
+\[
+  L_G(\mathcal{S}) \;=\; \sum_{d \in D(\mathcal{S})} \varphi(d)
+  \;=\; \bigl|\{x \in \Z/|G|\Z : \exists i \in I,\; [G : H_i] \mid x\}\bigr|,
+  \qquad
+  U_G(\mathcal{S}) \;=\; \Bigl|\bigcup_{i \in I} g_i H_i\Bigr|.
+\]
+Sun's 2004 theorem~\cite{Sun2004} states that $L_G(\mathcal{S}) \le U_G(\mathcal{S})$ whenever
+$G$ is solvable. We define the \emph{Sun defect} of any finite group $G$ by
+\begin{equation}\label{eq:sun-defect-def}
+  \delta(G) \;:=\; \max_{\mathcal{S} \ne \varnothing} \frac{L_G(\mathcal{S})}{U_G(\mathcal{S})}
+  \;\in\; \Q_{\ge 1}.
+\end{equation}
+
+\begin{theorem}[Engine~1: Submultiplicativity, Exact $\delta(A_5)$, and Unboundedness; Zero CFSG]
+\label{thm:engine1}
+Let $G$ be any finite group.
+\begin{enumerate}
+  \item \emph{(Submultiplicativity.)} For every normal subgroup $N \trianglelefteq G$,
+  \[
+    \delta(G) \;\le\; \delta(N)\cdot \delta(G/N).
+  \]
+  \item \emph{(Three-line proof of Sun's 2004 Theorem.)} Since $\delta(C_p) = 1$ for every
+  prime $p$, induction along a composition series yields $\delta(G) = 1$ for every finite
+  solvable group $G$.
+  \item \emph{(First exact non-solvable Sun defect.)} $\delta(A_5) = 8/7$, and
+  $\delta(\PSL_2(7)) \le 9/7$.
+  \item \emph{(Unboundedness.)} $\sup_G \delta(G) = \infty$ as $G$ ranges over all finite
+  groups (indeed, over finite direct products of alternating groups).
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:engine1}(1) is powered by a six-line purely combinatorial identity on the
+finite truncated geometric product space (Lemma~\ref{lem:trunc-geom-conv}), eliminating all
+measure theory and all intricate case analysis from Sun's original proof while immediately
+yielding $\delta(G) \le \prod_i \delta(T_i)$ over the nonabelian composition factors $T_i$
+of an arbitrary finite group $G$.
+
+Our second contribution lifts Menon's cyclotomic weight-space engine to arbitrary non-solvable
+groups. For any prime $p$, set
+\[
+  \Pi_p \;:=\; \prod_{\substack{q < p \\ q\text{ prime}}} \frac{q}{q-1},
+  \qquad
+  S_p \;:=\; \sum_{\substack{q < p \\ q\text{ prime}}} q^{-\ord_p(q)}.
+\]
+For a finite group $G$ and prime $p = P^+(|G|)$, let $F = O^{p'}(G)$ be the smallest normal
+subgroup of $G$ whose quotient has order coprime to $p$.
+
+\begin{theorem}[Engine~2: Non-Solvable Menon--Goursat--Scott Cyclotomic Engine; Zero CFSG]
+\label{thm:engine2}
+Let $G$ be a finite group admitting a distinct-index coset partition
+$G = \bigsqcup_{i \in I} g_i H_i$, let $p = P^+(|G|) \ge 5$, and let $F = O^{p'}(G)$.
+Assume that $J := \{i \in I : F \not\le H_i\}$ is nonempty.
+\begin{enumerate}
+  \item \emph{(General criterion.)} Let $D_{\mathrm{nonab}}$ be any finite set of positive
+  $p$-smooth integers such that every $p'$-index maximal subgroup of every nonabelian
+  composition factor of $F$ has index divisible by some $m \in D_{\mathrm{nonab}}$. Then
+  \begin{equation}\label{eq:engine2-crit}
+    1 \;\le\; \delta(G/F)\cdot \Pi_p\!\left(S_p + \sum_{m \in D_{\mathrm{nonab}}} \frac{1}{m}
+      + \frac{1}{p-1}\right).
+  \end{equation}
+  \item \emph{(Five-line Automorphism Lemma.)} If $G$ has a unique nonabelian composition
+  factor $T$ (with multiplicity~$1$) and $p \nmid |\Aut(T)|$, then $F$ is solvable,
+  $\delta(G/F) \le \delta(T)$, and $G/F$ still has unique nonabelian composition factor $T$.
+  \item \emph{(Non-Solvable $p = 7$ Chamber \& Charging Theorem.)} If $p = 7$,
+  $\delta(G/F) = 1$, and every $7'$-index proper subgroup $Y < F$ satisfies
+  $8 \mid [F:Y] \lor 3^6 \mid [F:Y] \lor 5^6 \mid [F:Y]$ (in particular, whenever every
+  $7'$-index maximal subgroup of every nonabelian composition factor of $F$ has index
+  divisible by $8$), then $J = \varnothing$ (every part is universal modulo $F$).
+\end{enumerate}
+\end{theorem}
+
+Together, Engines~1 and~2 unlock two wide, genuinely new infinite classes of non-solvable
+groups for the Herzog--Sch\"onheim Conjecture.
+
+\begin{theorem}[Breakthrough Theorem~A: Unrestricted Solvable-Radical Elimination; Zero CFSG]
+\label{thm:A}
+\begin{enumerate}
+  \item Let $r \ge 7$ be \emph{any} prime. Every finite group $G$ whose unique nonabelian
+  composition factor is $\PSL_2(r)$ (with multiplicity~$1$) --- with \emph{arbitrary}
+  solvable radical $R(G)$ (arbitrary order, arbitrary primes, arbitrary derived length) and
+  \emph{arbitrary} solvable quotient --- satisfies the Herzog--Sch\"onheim Conjecture.
+  \item Let $G$ be any finite group whose unique nonabelian composition factor is $A_5$ (with
+  multiplicity~$1$). If $p = P^+(|G|) \ge 11$, then in any distinct-index coset partition of
+  $G$, every coset is universal modulo $O^{p'}(G)$. Consequently, $G$ is HS whenever every
+  $\{2,3,5,7\}$-quotient of $G$ is HS (in particular, whenever $G$ is an arbitrary
+  $\{2,3,5,7\}'$-solvable extension of $A_5$, $S_5$, or $\SL_2(5)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Breakthrough Theorems~B1, B2, B3: Homogeneous Powers, Wreath Products, and
+Quasisimple Covers]
+\label{thm:B}
+\begin{enumerate}
+  \item \emph{(Theorem~B1: Alternating groups, zero CFSG.)} Let $n \ge 11$. Every finite
+  group $G$ with $P^+(|G|) \le n$ whose nonabelian composition factors are all isomorphic to
+  $A_n$ (arbitrary multiplicity, with arbitrary $n$-smooth solvable factors) is HS.
+  \item \emph{(Theorem~B2: Projective special linear groups, zero CFSG.)} Let $q \ge 7$ be a
+  prime power with $q \notin \{8, 9, 49\}$. Every finite group $G$ with
+  $P^+(|G|) \le P^+(|\PSL_2(q)|)$ whose nonabelian composition factors are all isomorphic to
+  $\PSL_2(q)$ (arbitrary multiplicity, with arbitrary smooth solvable factors) is HS.
+  \item \emph{(Theorem~B3: Monoid theorem, $C_2$-extensions, and quasisimple covers.)}
+  Every finite group whose composition factors are all copies of $S$ (for any of the $18$
+  $\{2,3,5,7\}$-simple groups $S$: $A_5, A_6, U_4(2), \PSL_2(7), \PSL_2(8), U_3(3), A_7,
+  A_8, A_9, A_{10}, \PSL_2(49), \PSL_3(4), U_3(5), U_4(3), S_4(7), S_6(2), O_8^+(2), J_2$),
+  as well as all iterated extensions and direct products of quasisimple covers over these
+  $18$ groups (including $\SL_2(5)^r, (2.A_6)^r, \SL_2(7)^r$), and all finite groups whose
+  composition factors lie in $\{A_5, A_6\}$ together with at most one $C_2$ factor anywhere in
+  the series (including $S_5, S_6, A_5 \wr C_2, S_5 \times A_6$), is HS.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Machine verification}
+
+Every structural engine, elementary analytic bound, pure-kernel finite certificate, and main
+theorem in this paper has been formally verified in Lean~4 (\texttt{v4.36.0} with Mathlib
+\texttt{v4.36.0}). The library compiles cleanly with zero \texttt{sorry}, zero
+\texttt{native\_decide} (\texttt{Lean.ofReduceBool}), and zero custom axioms; all $39$
+audited headline theorems in \texttt{CheckAxioms.lean} depend solely on Lean's three standard
+foundations \texttt{[propext, Classical.choice, Quot.sound]}. In particular, at $r = 7$,
+Theorem~\ref{thm:A}(1) is formalized \emph{100\% unconditionally} with $\PSL_2(7)$ built from
+scratch as $\SL_2(\F_7)/\{\pm I\}$ (including formal proofs of simplicity, subgroup orders,
+subgroup indices, and $|\Aut(\PSL_2(7))| \le 336$).
+
+%==============================================================================
+\section{Engine~1: Submultiplicativity, Exact $\delta(A_5)$, and Unboundedness}
+%==============================================================================
+
+\subsection{The finite Sun defect and truncated geometric convolution}
+
+Let $G$ be a finite group of order $M = |G|$. For a nonempty finite family
+$\mathcal{S} = \{(g_i, H_i)\}_{i \in I}$ of left cosets in $G$, the standard totient identity
+$\sum_{d \mid m} \varphi(d) = m$ gives an elementary bijection between the totient sum
+$L_G(\mathcal{S})$ and residues modulo $M$:
+\[
+  L_G(\mathcal{S})
+  \;=\; \sum_{\substack{d \mid M \\ \exists i,\, d \mid |H_i|}} \varphi(d)
+  \;=\; \sum_{\substack{d \mid M \\ \exists i,\, [G:H_i] \mid (M/d)}} \varphi(d)
+  \;=\; \bigl|\{x \in \Z/M\Z : \exists i \in I,\; [G : H_i] \mid x\}\bigr|,
+\]
+since for each $d \mid M$, there are exactly $\varphi(d)$ elements $x \in \Z/M\Z$ with
+$\gcd(x, M) = M/d$, and $[G:H_i] \mid x \iff [G:H_i] \mid (M/d) \iff d \mid |H_i|$.
+
+To study the behaviour of $L_G(\mathcal{S})$ under group extensions $1 \to N \to G \to Q \to 1$,
+we recast the totient sum on a finite product space. Let $P$ be a finite set of primes
+containing all prime factors of $M$, and write $M = \prod_{q \in P} q^{e_q}$. For a single
+prime $q$ and exponent $e \ge 0$, define the \emph{truncated geometric weight}
+$w_{q,e} : \{0,1,\dots,e\} \to \N$ by
+\[
+  w_{q,e}(x) \;:=\; \begin{cases}
+    q^{e - x - 1}(q - 1) & \text{if } x < e,\\
+    1 & \text{if } x = e.
+  \end{cases}
+\]
+Note that $w_{q,e}(x) = \varphi(q^{e - x})$ for every $0 \le x \le e$, and
+$\sum_{x = u}^{e} w_{q,e}(x) = q^{e - u}$. On the box $\Omega(P, e) = \prod_{q \in P} \{0, \dots, e_q\}$
+with product weight $W_e(x) = \prod_{q \in P} w_{q, e_q}(x_q)$, mapping $x \mapsto d(x) = \prod_{q \in P} q^{e_q - x_q}$
+identifies $W_e(x) = \varphi(d(x))$, and the condition $d(x) \mid m$ becomes $x_q \ge e_q - v_q(m)$
+for every $q \in P$.
+
+\begin{lemma}[Finite Truncated Geometric Convolution Lemma]\label{lem:trunc-geom-conv}
+Let $P$ be a finite set of integers $q \ge 1$, let $a, b : P \to \N$, and let $I$ be a finite
+index set with maps $u, v : I \to \prod_{q \in P} \N$ satisfying $u_i(q) \le a_q$ and
+$v_i(q) \le b_q$ for all $i \in I$ and $q \in P$. Then
+\[
+  \sum_{x \in \Omega(P, a)} W_a(x) \cdot
+  \sum_{\substack{y \in \Omega(P, b) \\ \exists i \in I,\; x \ge u_i \text{ and } y \ge v_i}} W_b(y)
+  \;\ge\;
+  \sum_{\substack{z \in \Omega(P, a+b) \\ \exists i \in I,\; z \ge u_i + v_i}} W_{a+b}(z).
+\]
+\end{lemma}
+
+\begin{proof}
+We first establish the one-dimensional case ($|P| = 1$, integer $q \ge 1$, exponents $a, b \in \N$,
+and maps $u, v : I \to \N$ with $u_i \le a$, $v_i \le b$):
+\begin{equation}\label{eq:1d-conv}
+  \sum_{x=0}^a \sum_{y=0}^b w_{q,a}(x)\, w_{q,b}(y)\, \mathbf{1}_{\exists i \in I,\, u_i \le x \land v_i \le y}
+  \;\ge\;
+  \sum_{z=0}^{a+b} w_{q,a+b}(z)\, \mathbf{1}_{\exists i \in I,\, u_i + v_i \le z}.
+\end{equation}
+If $I = \varnothing$, both sides vanish. Otherwise choose $i_0 \in I$ minimizing $u_i + v_i$.
+Since $\exists i \in I,\; u_i + v_i \le z$ holds if and only if $z \ge u_{i_0} + v_{i_0}$,
+the right-hand side of~\eqref{eq:1d-conv} equals
+\[
+  \sum_{z = u_{i_0} + v_{i_0}}^{a + b} w_{q, a+b}(z)
+  \;=\; q^{(a+b) - (u_{i_0} + v_{i_0})}
+  \;=\; q^{a - u_{i_0}} \cdot q^{b - v_{i_0}}
+  \;=\; \left(\sum_{x = u_{i_0}}^a w_{q,a}(x)\right)\!\left(\sum_{y = v_{i_0}}^b w_{q,b}(y)\right),
+\]
+which is bounded above by the left-hand side of~\eqref{eq:1d-conv} by retaining only the
+single witness $i = i_0$ in the indicator.
+
+We now prove the general statement by induction on $|P|$. For $P = \varnothing$, both sides
+equal $\mathbf{1}_{I \ne \varnothing}$. For the induction step, write $P = \{p\} \sqcup P_0$
+and split each coordinate tuple as $x = (x_0, x')$, $y = (y_0, y')$, $z = (z_0, z')$, so that
+$W_a(x) = w_{p,a_p}(x_0)\, W_{a'}(x')$ and similarly for $W_b$ and $W_{a+b}$.
+For each fixed pair $(x', y') \in \Omega(P_0, a') \times \Omega(P_0, b')$, set
+$I'(x', y') := \{i \in I : u'_i \le x' \land v'_i \le y'\}$. Exchanging sums over $(x_0, y_0)$
+and $(x', y')$, applying~\eqref{eq:1d-conv} on coordinate $p$ to the restricted index set
+$I'(x', y')$, and exchanging sums again gives
+\begin{align*}
+  &\sum_{x \in \Omega(P, a)} \sum_{y \in \Omega(P, b)} W_a(x) W_b(y)\,
+    \mathbf{1}_{\exists i \in I,\, u_i \le x \land v_i \le y} \\
+  &\quad=\; \sum_{x', y'} W_{a'}(x') W_{b'}(y')
+    \sum_{x_0 = 0}^{a_p} \sum_{y_0 = 0}^{b_p} w_{p, a_p}(x_0) w_{p, b_p}(y_0)\,
+    \mathbf{1}_{\exists i \in I'(x', y'),\, u_i(p) \le x_0 \land v_i(p) \le y_0} \\
+  &\quad\ge\; \sum_{x', y'} W_{a'}(x') W_{b'}(y')
+    \sum_{z_0 = 0}^{a_p + b_p} w_{p, a_p + b_p}(z_0)\,
+    \mathbf{1}_{\exists i \in I'(x', y'),\, u_i(p) + v_i(p) \le z_0} \\
+  &\quad=\; \sum_{z_0 = 0}^{a_p + b_p} w_{p, a_p + b_p}(z_0)
+    \sum_{x', y'} W_{a'}(x') W_{b'}(y')\,
+    \mathbf{1}_{\exists i \in I''(z_0),\, u'_i \le x' \land v'_i \le y'},
+\end{align*}
+where $I''(z_0) := \{i \in I : u_i(p) + v_i(p) \le z_0\}$. Applying the induction hypothesis
+on $P_0$ to each restricted index set $I''(z_0)$ bounds the inner double sum from below by
+$\sum_{z' \in \Omega(P_0, a' + b')} W_{a' + b'}(z')\, \mathbf{1}_{\exists i \in I''(z_0),\, u'_i + v'_i \le z'}$,
+which reassembles identically into the right-hand side on $P = \{p\} \sqcup P_0$.
+\end{proof}
+
+\begin{remark}
+This exchange-of-summation argument (formalized verbatim in \texttt{truncGeom\_conv\_le} via
+\texttt{Finset.sum\_comm}) reduces the entire multi-prime convolution inequality to the
+elementary one-element witness identity $q^{a - u_{i_0}} \cdot q^{b - v_{i_0}} = q^{(a+b) - (u_{i_0} + v_{i_0})}$,
+avoiding all measure theory and all decomposition of general monotone set functions.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:engine1}(1) and~(2)]
+Let $N \trianglelefteq G$ and $Q = G/N$, with quotient map $\pi : G \to Q$. Take any
+nonempty finite family $\mathcal{S} = \{(g_i, H_i)\}_{i \in I}$ of cosets in $G$.
+For each $i \in I$, let $\overline{H}_i = \pi(H_i) \le Q$ and $K_i = H_i \cap N \le N$,
+so $|H_i| = |\overline{H}_i| \cdot |K_i|$ and
+$[G : H_i] = [Q : \overline{H}_i] \cdot [N : K_i]$.
+
+Partition the union $U = \bigcup_{i \in I} g_i H_i$ into $N$-fibres: for each coset $q = xN \in Q$,
+let $I_q = \{i \in I : q \in \pi(g_i)\overline{H}_i\}$. For every $i \in I_q$, the intersection
+$(g_i H_i) \cap q$ is a single left coset of $K_i$ inside $q = xN$ (after left-translating by
+$x^{-1}$, a coset of $K_i$ in $N$). Hence by definition of $\delta(N)$,
+\[
+  |U \cap q| \;\ge\; \frac{1}{\delta(N)} \sum_{\substack{d_2 \mid |N| \\ \exists i \in I_q,\; d_2 \mid |K_i|}} \varphi(d_2)
+  \;=\; \frac{1}{\delta(N)} \sum_{y \in \Omega(P, b)} W_b(y)\, \mathbf{1}_{\exists i \in I_q,\; y \ge v_i},
+\]
+where $v_i(p) = v_p([N : K_i])$. Summing over all $q \in Q$ and swapping the sums over $q$
+and $y$ gives
+\[
+  \delta(N)\, |U|
+  \;\ge\; \sum_{y \in \Omega(P, b)} W_b(y)
+    \Bigl|\bigcup_{\substack{i \in I \\ y \ge v_i}} \pi(g_i)\overline{H}_i\Bigr|.
+\]
+For each $y \in \Omega(P, b)$, applying the definition of $\delta(Q)$ to the subfamily
+$\{(\pi(g_i), \overline{H}_i) : i \in I,\; y \ge v_i\}$ in $Q$ yields
+\[
+  \delta(Q)\, \Bigl|\bigcup_{\substack{i \in I \\ y \ge v_i}} \pi(g_i)\overline{H}_i\Bigr|
+  \;\ge\; \sum_{x \in \Omega(P, a)} W_a(x)\, \mathbf{1}_{\exists i \in I,\; x \ge u_i \text{ and } y \ge v_i},
+\]
+where $u_i(p) = v_p([Q : \overline{H}_i])$. Multiplying by $\delta(Q)$ and applying
+Lemma~\ref{lem:trunc-geom-conv} (with $u_i + v_i = v_p([G : H_i])$) gives
+\[
+  \delta(N)\,\delta(Q)\, |U|
+  \;\ge\; \sum_{x, y} W_a(x) W_b(y)\, \mathbf{1}_{\exists i,\, x \ge u_i,\, y \ge v_i}
+  \;\ge\; \sum_{z \in \Omega(P, a+b)} W_{a+b}(z)\, \mathbf{1}_{\exists i,\, z \ge u_i + v_i}
+  \;=\; L_G(\mathcal{S}).
+\]
+Dividing by $|U|$ and taking the maximum over all nonempty $\mathcal{S}$ proves
+$\delta(G) \le \delta(N)\cdot \delta(G/N)$.
+
+For part~(2), if $|G| = p$ is prime, every subgroup is $\{1\}$ or $G$: if $G$ appears in
+$\mathcal{S}$ then $L_G(\mathcal{S}) = p = U_G(\mathcal{S})$; otherwise every coset is a
+singleton, so $L_G(\mathcal{S}) = 1 \le U_G(\mathcal{S})$. Thus $\delta(C_p) = 1$, and
+induction along a composition series immediately yields $\delta(G) = 1$ for every finite
+solvable group $G$.
+\end{proof}
+
+\subsection{Elementary coset bounds, exact $\delta(A_5) = 8/7$, and $\delta(\PSL_2(7)) \le 9/7$}
+
+For any two left cosets $g_1 H_1, g_2 H_2$ in a finite group $G$, their intersection is
+either empty or a coset of $H_1 \cap H_2$, whose order divides $\gcd(|H_1|, |H_2|)$.
+Hence $|g_1 H_1 \cap g_2 H_2| \le \gcd(|H_1|, |H_2|)$, yielding the elementary union bounds:
+\begin{align}
+  |g_1 H_1 \cup g_2 H_2| &\;\ge\; |H_1| + |H_2| - \gcd(|H_1|, |H_2|), \label{eq:2coset}\\
+  |g_1 H_1 \cup g_2 H_2 \cup g_3 H_3| &\;\ge\; (|H_2| + |H_3| - \gcd(|H_2|, |H_3|))
+    + (|H_1| - \gcd(|H_1|, |H_2|) - \gcd(|H_1|, |H_3|)). \label{eq:3coset}
+\end{align}
+For any finite set $A$ of positive integers, let $\Phi(A) := \sum_{d \mid a\text{ for some }a \in A}\varphi(d)$.
+When $A = \{a, b\}$ has two elements, inclusion--exclusion on divisor sets gives
+$\Phi(\{a, b\}) = a + b - \gcd(a, b)$, which by~\eqref{eq:2coset} is always $\le U_G(\mathcal{S})$.
+Consequently, \emph{any coset family with at most two divisibility-maximal subgroup orders
+satisfies Sun's inequality with constant~$1$}.
+
+More generally, let $\mathrm{ords}(G)$ contain all proper subgroup orders of $G$ and be
+divisor-closed.
+\begin{itemize}
+  \item \emph{(Antichain criterion.)} If $\Phi(A) \le \delta \cdot \mathrm{LB}_3(A)$ for every
+  divisibility antichain $A \subseteq \mathrm{ords}(G)$ with $|A| \ge 3$ (where
+  $\mathrm{LB}_3(A)$ is the maximum of the right-hand sides of~\eqref{eq:2coset}
+  and~\eqref{eq:3coset} over elements of $A$), then $\delta(G) \le \delta$.
+  \item \emph{($O(|\mathrm{ords}|^2)$ fast 2-coset pair criterion.)} For any antichain $A$
+  with $|A| \ge 3$, letting $b = \max A$ and $a = \max(A \setminus \{b\})$ gives $a < b$,
+  $a \nmid b$, and every $d$ dividing some $c \in A$ satisfies $d \le a$ or $d \mid b$.
+  Hence if $\sum_{d \in \mathrm{ords}(G),\, d \le a \text{ or } d \mid b} \varphi(d)
+  \le \delta (a + b - \gcd(a, b))$ for all pairs $a < b$ in $\mathrm{ords}(G)$ with
+  $a \nmid b$, then $\delta(G) \le \delta$.
+  \item \emph{(1-coset bound.)} If $\Phi(\{d \in \mathrm{ords}(G) : d \le X\}) \le \delta X$
+  for every $X \in \mathrm{ords}(G)$, then $\delta(G) \le \delta$.
+\end{itemize}
+
+\begin{proof}[Proof of Theorem~\ref{thm:engine1}(3)]
+Since $A_5$ is simple of order $60$, it has no subgroup of index $2$, $3$, or $4$ (else
+$A_5$ would embed in $S_4$), so every proper subgroup order of $A_5$ lies in
+$\{1, 2, 3, 4, 5, 6, 10, 12\}$. Checking all divisibility antichains $A$ of size $\ge 3$
+in this 8-element set with $\mathrm{LB}_3(A)$ yields $\Phi(A) / \mathrm{LB}_3(A) \le 8/7$
+for every antichain (only three antichains exceed $8/7$ under the 2-coset bound alone, namely
+$\{3,4,5\}$, $\{3,4,10\}$, and $\{4,5,6\}$, and all three are bounded below $8/7$ by the
+3-coset bound~\eqref{eq:3coset}). Thus $\delta(A_5) \le 8/7$.
+
+For the matching lower bound, consider the three explicit cosets in $A_5$:
+\[
+  H_5 = \langle (0\,1\,2\,3\,4)\rangle,\qquad
+  H_3 = \langle (0\,1\,2)\rangle,\qquad
+  (0\,1\,2\,3\,4)^2 \cdot \langle (1\,3)(2\,4)\rangle,
+\]
+of orders $5, 3, 2$ respectively. The divisor union is $\{1, 2, 3, 5\}$, giving
+$L_{A_5}(\mathcal{S}) = \varphi(1) + \varphi(2) + \varphi(3) + \varphi(5) = 1 + 1 + 2 + 4 = 8$.
+Meanwhile $H_5 \cap H_3 = \{1\}$, so $|H_5 \cup H_3| = 7$, and a direct check shows both
+elements $(0\,1\,2\,3\,4)^2$ and $(0\,1\,2\,3\,4)^2(1\,3)(2\,4) = (0\,2\,1)$ of the third
+coset already lie in $H_5 \cup H_3$! Thus $U_{A_5}(\mathcal{S}) = 7$, giving
+$\delta(A_5) \ge 8/7$, hence $\delta(A_5) = 8/7$.
+
+Similarly, for $\PSL_2(7)$ (simple of order $168$), every proper subgroup has order in
+$\{1, 2, 3, 4, 6, 7, 8, 12, 21, 24\}$ (for order $14$, any subgroup of order $14$ would be
+dihedral $D_{14}$ containing an involution inverting an element of order~$7$, impossible in
+$\PSL_2(7)$ since a traceless matrix in $\SL_2(\F_7)$ has determinant $+1$ and no
+eigenvector over $\F_7$, as $-1$ is a non-square modulo~$7$). Evaluating the antichain
+criterion on this 10-element set yields $\delta(\PSL_2(7)) \le 10/9 \le 9/7$.
+\end{proof}
+
+\subsection{Unboundedness of the Sun defect}
+
+\begin{lemma}[Consecutive Odd-Prime-Triple Cycle Stitching]\label{lem:prime-triple}
+Let $3 \le p < q < r < p + q$ be odd primes. Then inside the alternating group $A_r$ there
+exists a family $\mathcal{S}$ of three cyclic cosets of orders $p, q, r$ such that
+\[
+  L_{A_r}(\mathcal{S}) \;=\; p + q + r - 2,
+  \qquad
+  U_{A_r}(\mathcal{S}) \;\le\; p + q + r - 3,
+  \qquad
+  \frac{L_{A_r}(\mathcal{S})}{U_{A_r}(\mathcal{S})}
+  \;\ge\; 1 + \frac{1}{p + q + r - 3}.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $p, q, r$ are odd with $3 \le p < q < r < p + q$, the integer $p + q - r - 1 \ge 0$ is
+even. Set $d := (p + q - r - 1)/2 \ge 0$, so that $2d + 1 = p + q - r < p$ and
+$(2d + 1) + (r - p) = q$. On $\{0, 1, \dots, r - 1\}$, define the $p$-cycle and $q$-cycle
+\[
+  \alpha \;:=\; (0,\; 1,\; \dots,\; p - 1),
+  \qquad
+  \beta \;:=\; (0,\; 1,\; \dots,\; 2d,\; p,\; p + 1,\; \dots,\; r - 1).
+\]
+Direct pointwise evaluation shows that the product $\gamma := \alpha \circ \beta$ (applying
+$\beta$ first, then $\alpha$) is the single $r$-cycle
+\[
+  \gamma \;=\; \bigl(0,\, 2,\, \dots,\, 2d,\; p,\, p+1,\, \dots,\, r-1,\;
+    1,\, 3,\, \dots,\, 2d-1,\; 2d+1,\, 2d+2,\, \dots,\, p-1\bigr),
+\]
+whose four contiguous blocks contain $(d + 1) + (r - p) + d + (p - 2d - 1) = r$ distinct
+elements covering all of $\{0, \dots, r - 1\}$.
+Since $p, q, r$ are odd, $\alpha, \beta, \gamma$ all lie in $A_r$.
+
+Consider the three cyclic cosets
+\[
+  \mathcal{S} \;:=\; \bigl\{(1, \langle \gamma \rangle),\; (1, \langle \beta \rangle),\;
+    (\gamma^{-1}, \langle \alpha \rangle)\bigr\}
+\]
+of orders $r, q, p$. Since $1 \in \langle \gamma \rangle \cap \langle \beta \rangle$, we have
+$|\langle \gamma \rangle \cup \langle \beta \rangle| \le r + q - 1$. In the third coset
+$\gamma^{-1}\langle \alpha \rangle$, the two elements
+\[
+  \gamma^{-1}\cdot 1 \;=\; \gamma^{-1} \;\in\; \langle \gamma \rangle,
+  \qquad
+  \gamma^{-1}\cdot \alpha \;=\; (\alpha\beta)^{-1}\alpha \;=\; \beta^{-1} \;\in\; \langle \beta \rangle
+\]
+are distinct (since $\alpha \ne 1$) and already lie in
+$\langle \gamma \rangle \cup \langle \beta \rangle$. Hence
+$U_{A_r}(\mathcal{S}) \le (r + q - 1) + (p - 2) = p + q + r - 3$. Meanwhile, the divisor union
+is $\{1, p, q, r\}$, giving
+$L_{A_r}(\mathcal{S}) = \varphi(1) + \varphi(p) + \varphi(q) + \varphi(r) = p + q + r - 2$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:engine1}(4)]
+Take any rational bound $B$. By Euler's theorem $\sum_{p\text{ prime}} 1/p = \infty$
+(proved from scratch in \texttt{euler\_prime\_reciprocals\_unbounded} via the finite Euler
+product $\prod_{p \le 2^m} (1 - 1/p)^{-1} \ge \sum_{k=1}^{2^m} 1/k \ge 1 + m/2$), choose
+$K \ge 2$ such that $\sum_{p < 2^K,\, p\text{ prime}} 1/p > 18\max(B, 0) + 4$.
+In each dyadic block $[2^m, 2^{m+1})$ ($1 \le m < K$), list the odd primes in increasing order
+and partition them into consecutive disjoint triples $(p_j, q_j, r_j)$, leaving at most two
+remainder primes per block. Every triple $(p_j, q_j, r_j)$ inside $[2^m, 2^{m+1})$ satisfies
+\[
+  3 \;\le\; p_j \;<\; q_j \;<\; r_j \;<\; 2^{m+1} \;\le\; 2p_j \;<\; p_j + q_j,
+\]
+and $p_j + q_j + r_j - 3 < 6 p_j$, so
+$\frac{1}{p_j} + \frac{1}{q_j} + \frac{1}{r_j} \le \frac{3}{p_j} \le \frac{18}{p_j + q_j + r_j - 3}$.
+Since the prime $2$ contributes $\frac{1}{2}$ and the leftovers across all dyadic blocks
+contribute at most $\sum_{m=1}^{K-1} \frac{2}{2^m} < 2$, the collected list of triples
+$(p_j, q_j, r_j)$ ($j = 1, \dots, t$) has pairwise disjoint prime sets $\{p_j, q_j, r_j\}$
+and satisfies
+\[
+  \sum_{j=1}^t \frac{1}{p_j + q_j + r_j - 3}
+  \;\ge\; \frac{1}{18}\left(\sum_{\substack{p < 2^K \\ p\text{ prime}}} \frac{1}{p} - \frac{5}{2}\right)
+  \;>\; \max(B, 0).
+\]
+In the direct product $G = \prod_{j=1}^t A_{r_j}$, let $\mathcal{S}_j$ be the three-coset
+family of Lemma~\ref{lem:prime-triple} in $A_{r_j}$, whose subgroup orders are solely
+$\{p_j, q_j, r_j\}$. Because these prime triples are pairwise coprime across distinct $j$,
+taking the Cartesian product coset family $\mathcal{S} = \prod_{j=1}^t \mathcal{S}_j$
+multiplies both $L$ and $U$ exactly (\texttt{sunRatio\_prod\_of\_coprime\_orders}):
+\[
+  \delta(G)
+  \;\ge\; \frac{L_G(\mathcal{S})}{U_G(\mathcal{S})}
+  \;=\; \prod_{j=1}^t \frac{L_{A_{r_j}}(\mathcal{S}_j)}{U_{A_{r_j}}(\mathcal{S}_j)}
+  \;\ge\; \prod_{j=1}^t \left(1 + \frac{1}{p_j + q_j + r_j - 3}\right)
+  \;\ge\; 1 + \sum_{j=1}^t \frac{1}{p_j + q_j + r_j - 3}
+  \;>\; B. \qedhere
+\]
+\end{proof}
+
+%==============================================================================
+\section{Engine~2: Non-Solvable Menon--Goursat--Scott Cyclotomic Engine}
+%==============================================================================
+
+\subsection{Scott's subdirect lemma and non-solvable local index divisibility}
+
+Let $p$ be a prime and $G$ a finite group. Let $F = O^{p'}(G)$ be the intersection of all
+normal subgroups $K \trianglelefteq G$ with $p \nmid [G : K]$. Then $F \trianglelefteq G$,
+$p \nmid [G : F]$, $F \ne 1$ whenever $p \mid |G|$, and $F$ admits no proper normal subgroup
+of $p'$-index ($O^{p'}(F) = F$).
+
+\begin{lemma}[Scott's Subdirect / Projection-Kernel Lemma]\label{lem:scott}
+Let $T$ be a finite group, $k \ge 1$, and $U < T^k$ a proper subgroup. Then there exists a
+maximal subgroup $M_0 < T$ such that $[T : M_0] \mid [T^k : U]$.
+\end{lemma}
+
+\begin{proof}
+We proceed by strong induction on $k \ge 1$. For $k = 1$, embed $U$ in a maximal subgroup
+$M_0 < T$; then $[T : M_0] \mid [T : U]$. For $k \ge 2$, consider the projection
+$\pi_1 : T^k \to T$ onto the first coordinate. If $\pi_1(U) < T$, choose a maximal subgroup
+$M_0 < T$ containing $\pi_1(U)$; since $\pi_1$ is surjective, $[T : \pi_1(U)] \mid [T^k : U]$,
+hence $[T : M_0] \mid [T^k : U]$. If $\pi_1(U) = T$, let $K = \ker(\pi_1|_U) = U \cap (\{1\} \times T^{k-1})$.
+Since $\pi_1(U) = T$, we have $|U| = |T| \cdot |K|$, so $[T^{k-1} : K'] = [T^k : U] > 1$
+where $K' < T^{k-1}$ is the image of $K$ in the last $k - 1$ coordinates. Applying the
+induction hypothesis to $K' < T^{k-1}$ yields a maximal subgroup $M_0 < T$ with
+$[T : M_0] \mid [T^{k-1} : K'] = [T^k : U]$.
+\end{proof}
+
+\begin{theorem}[Non-Solvable Local Index Divisibility; Zero CFSG]\label{thm:local-div}
+Let $F$ be a finite group with $O^{p'}(F) = F$ ($p$ prime), and let $Y < F$ be any proper
+subgroup with $p \nmid [F : Y]$. Then at least one of the following holds:
+\begin{enumerate}
+  \item[(a)] $q^{\ord_p(q)} \mid [F : Y]$ for some prime $q \ne p$ dividing $|F|$; or
+  \item[(b)] $[T : M_0] \mid [F : Y]$ for some $p'$-index maximal subgroup $M_0 < T$ of a
+  nonabelian simple composition factor $T$ of $F$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Choose a maximal subgroup $M$ of $F$ containing $Y$; then $[F : M] \mid [F : Y]$ and
+$p \nmid [F : M]$. Let $R = \operatorname{Core}_F(M) \trianglelefteq F$ and consider the
+primitive quotient $Q = F/R$ with maximal subgroup $\overline{M} = M/R$ having trivial core.
+Let $N \trianglelefteq Q$ be a minimal nontrivial normal subgroup of $Q$. By the standard
+structure of minimal normal subgroups of finite groups (proved from scratch in
+\texttt{minimal\_normal\_decomposition}), either:
+\begin{itemize}
+  \item $N \cong C_q^c$ is an elementary abelian $q$-group for some prime $q \mid |F|$.
+  Since $\overline{M}$ is core-free and maximal, $N \not\le \overline{M}$ and
+  $N \overline{M} = Q$; since $N$ is abelian, $N \cap \overline{M} \trianglelefteq N \overline{M} = Q$,
+  so $N \cap \overline{M} = 1$ and $[F : M] = [Q : \overline{M}] = |N| = q^c$. Because
+  $p \nmid [F : M]$, we have $q \ne p$. Furthermore, $C_Q(N) \cap \overline{M}$ is centralized
+  by $N$ and normalized by $\overline{M}$, hence normal in $N\overline{M} = Q$; since
+  $\overline{M}$ is core-free, $C_Q(N) \cap \overline{M} = 1$, forcing $C_Q(N) = N$ of order
+  $q^c$ coprime to $p$. Since $R < F$ and $O^{p'}(F) = F$, we have $p \mid |Q|$ and therefore
+  $p \mid |Q/C_Q(N)|$. Let $P \le Q$ be a Sylow $p$-subgroup; then $P$ acts nontrivially on
+  $N$, so its fixed-point subgroup $C = C_N(P) < N$ has order $q^b$ with $b < c$ and
+  $q^c \equiv q^b \pmod{p}$. Thus $q^{c - b} \equiv 1 \pmod{p}$, which forces
+  $\ord_p(q) \mid (c - b) \le c$ and hence $q^{\ord_p(q)} \mid q^c = [F : M] \mid [F : Y]$.
+  \item $N \cong T^k$ ($k \ge 1$) for a finite nonabelian simple group $T$. Again
+  $N \not\le \overline{M}$ and $N\overline{M} = Q$, so $[F : M] = [N : N \cap \overline{M}]$.
+  Applying Lemma~\ref{lem:scott} to the proper subgroup $U = N \cap \overline{M} < N \cong T^k$
+  yields a maximal subgroup $M_0 < T$ with $[T : M_0] \mid [N : U] = [F : M] \mid [F : Y]$,
+  and $p \nmid [T : M_0]$. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Exponent-vector weight space, fibre-clamping, and Proof of Theorem~\ref{thm:engine2}}
+
+Let $P = \{q \le p : q \text{ prime}\}$. Equip the infinite lattice $\N^P$ with the product
+probability-like weight $w(a) = \prod_{q \in P} q^{-a_q}$, whose total mass is the Euler
+product $\sum_{a \in \N^P} w(a) = \prod_{q \in P} \frac{q}{q-1} = \frac{p}{p-1}\Pi_p$.
+For any $P$-smooth positive integer $m$, write $e(m) \in \N^P$ for its prime-exponent vector
+$(v_q(m))_{q \in P}$ and $C(m) = \{a \in \N^P : a \ge e(m)\}$ for its upward cone, which has
+weight $w(C(m)) = \frac{p}{p-1}\Pi_p \cdot m^{-1}$.
+
+\begin{lemma}[Fibre-Clamping Dictionary]\label{lem:fibre-clamp}
+Let $Q$ be a finite $P$-smooth group, let $\mathcal{S} = \{(q_i, K_i)\}_{i \in I}$ be a
+finite family of cosets in $Q$, and let $U = \bigcup_{i \in I} C([Q : K_i]) \subseteq \N^P$.
+Then
+\[
+  w(U) \;=\; \frac{\prod_{q \in P} \frac{q}{q-1}}{|Q|} \cdot L_Q(\mathcal{S})
+  \;\le\; \delta(Q)\cdot \left(\prod_{q \in P} \frac{q}{q-1}\right)\cdot \frac{U_Q(\mathcal{S})}{|Q|}.
+\]
+\end{lemma}
+
+\begin{proof}
+Clamp each $a \in \N^P$ to the finite box $\Omega(P, e(|Q|))$ via $\tilde{a}_q = \min(a_q, v_q(|Q|))$.
+Since $e([Q : K_i]) \le e(|Q|)$ coordinatewise, $a \in U \iff \tilde{a} \in U$. Summing the
+geometric tail over each clamped fibre $\tilde{a} = x$ yields exactly
+$\prod_{q \in P} \frac{q}{q-1} \cdot \frac{w_{q, e_q}(x_q)}{q^{e_q}} = \frac{\prod_{q \in P} \frac{q}{q-1}}{|Q|} \cdot W_{e(|Q|)}(x)$,
+whose sum over $x \in U \cap \Omega$ is $\frac{\prod_{q \in P} \frac{q}{q-1}}{|Q|} \cdot L_Q(\mathcal{S})$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:engine2}]
+\textbf{(1)} Let $G = \bigsqcup_{i \in I} g_i H_i$ have distinct indices $d_i = [G : H_i]$,
+let $F = O^{p'}(G)$, $Q = G/F$ with projection $\pi : G \to Q$, and
+$J = \{i \in I : F \not\le H_i\} \ne \varnothing$. For each $i \in I$, set
+$h_i = [Q : \pi(H_i)]$ and $\ell_i = [F : H_i \cap F]$, so $d_i = h_i \ell_i$, with
+$\ell_i = 1$ iff $i \notin J$. Since the $d_i$ are pairwise distinct and the cosets partition
+$G$,
+\[
+  \sum_{i \in J} \frac{1}{d_i}
+  \;=\; \frac{\bigl|\bigcup_{i \in J} g_i H_i\bigr|}{|G|}
+  \;=\; \frac{\bigl|\bigcup_{i \in J} \pi(g_i)\pi(H_i)\bigr|}{|Q|}
+  \;=\; \frac{U_Q(\mathcal{S}_J)}{|Q|},
+\]
+where the second equality holds because every non-universal coset union $\bigcup_{i \in J} g_i H_i$
+is a union of $F$-cosets (its complement $\bigcup_{i \notin J} g_i H_i$ is $F$-invariant!).
+Now let $P' = P \setminus \{p\} = \{q < p : q \text{ prime}\}$ and let
+$U'_J = \bigcup_{i \in J} C_{P'}(h_i) \subseteq \N^{P'}$ be the upward cone union in $\N^{P'}$
+(valid since $p \nmid |Q|$, so every $h_i$ is $P'$-smooth). By Lemma~\ref{lem:fibre-clamp}
+applied on $P'$ (whose Euler product is $\Pi_p$),
+\[
+  w_{P'}(U'_J) \;\le\; \delta(Q)\,\Pi_p \cdot \frac{U_Q(\mathcal{S}_J)}{|Q|}.
+\]
+In the full space $\N^P = \N^{P'} \times \N$, the exponent vectors $e(d_i) = e(h_i) + e(\ell_i)$
+($i \in J$) are pairwise distinct, and every $e(d_i)$ has $P'$-projection lying in $U'_J$.
+Split $J = J_p \sqcup J_{p'}$ according to whether $p \mid \ell_i$:
+\begin{itemize}
+  \item For $i \in J_p$, $e(d_i)$ lies in $U'_J \times \N_{\ge 1}$, whose total weight in $\N^P$
+  is $w_{P'}(U'_J)\cdot \sum_{k \ge 1} p^{-k} = \frac{1}{p - 1}\, w_{P'}(U'_J)$.
+  \item For $i \in J_{p'}$, we have $p \nmid d_i$, so $e(d_i)$ lies in the $p$-coordinate $= 0$
+  slice $\N^{P'} \times \{0\}$, and by Theorem~\ref{thm:local-div} either
+  $q^{\ord_p(q)} \mid \ell_i$ for some prime $q < p$ or $m \mid \ell_i$ for some
+  $m \in D_{\mathrm{nonab}}$. Thus the $P'$-projections of $\{e(d_i) : i \in J_{p'}\}$ lie in
+  \[
+    \bigcup_{q < p} \bigl(U'_J + e(q^{\ord_p(q)})\bigr)
+    \;\cup\; \bigcup_{m \in D_{\mathrm{nonab}}} \bigl(U'_J + e(m)\bigr),
+  \]
+  whose total weight is at most
+  $\bigl(S_p + \sum_{m \in D_{\mathrm{nonab}}} m^{-1}\bigr)\, w_{P'}(U'_J)$.
+\end{itemize}
+Adding the two disjoint pieces gives
+\[
+  \frac{U_Q(\mathcal{S}_J)}{|Q|}
+  \;=\; \sum_{i \in J} \frac{1}{d_i}
+  \;=\; \sum_{i \in J} w_P(e(d_i))
+  \;\le\; \delta(Q)\,\Pi_p\!\left(S_p + \sum_{m \in D_{\mathrm{nonab}}} \frac{1}{m} + \frac{1}{p - 1}\right)
+    \cdot \frac{U_Q(\mathcal{S}_J)}{|Q|}.
+\]
+Since $J \ne \varnothing$, $\frac{U_Q(\mathcal{S}_J)}{|Q|} > 0$; canceling it yields~\eqref{eq:engine2-crit}.
+
+\textbf{(2)} Suppose $G$ has normal series $1 \trianglelefteq R \trianglelefteq M \trianglelefteq G$
+with $R$ and $G/M$ solvable and $M/R \cong T$ nonabelian simple, and suppose $p \nmid |\Aut(T)|$.
+Conjugation by $G$ on $M/R \cong T$ yields a homomorphism $\alpha : G \to \Aut(T)$ whose image
+has order dividing $|\Aut(T)|$, hence coprime to $p$. Thus $F = O^{p'}(G) \le \ker(\alpha)$.
+Since $T$ is nonabelian simple, $Z(T) = 1$, so $\ker(\alpha) \cap M = R$. Hence
+$F \cap M \le R$ is solvable, and $F/(F \cap M) \hookrightarrow G/M$ is solvable, proving
+$F$ is solvable. Moreover, $M \cap F \le R$ gives $MR/R \cap FR/R = 1$, so
+$(MF)/(RF) \cong M/(M \cap RF) = M/R \cong T$, with $RF/F$ and $(G/F)/(MF/F)$ solvable.
+Hence $G/F$ still has unique nonabelian composition factor $T$, and by
+Theorem~\ref{thm:engine1}(1)--(2), $\delta(G/F) \le \delta(RF/F)\,\delta(T)\,\delta((G/F)/(MF/F)) = \delta(T)$.
+
+\textbf{(3)} When $p = 7$, $\delta(G/F) = 1$, and every $7'$-index proper subgroup $Y < F$
+satisfies $8 \mid [F:Y] \lor 3^6 \mid [F:Y] \lor 5^6 \mid [F:Y]$, Menon's chamber
+decomposition and charging argument~\cite[\S6]{Menon2026} uses \emph{only} two properties:
+(i)~Sun's inequality with constant~$1$ on $G/F$, and (ii)~the divisibility
+$8 \mid \ell_i \lor 3^6 \mid \ell_i \lor 5^6 \mid \ell_i$ for every $i \in J$ with $7 \nmid \ell_i$.
+Solvability of $F$ is never used once~(ii) is available; hence the entire chamber-charging
+proof transfers verbatim (formalized completely in \texttt{nonSolvable\_seven\_universal}),
+proving $J = \varnothing$.
+\end{proof}
+
+%==============================================================================
+\section{Elementary Analytic Package (Zero CFSG, Zero Measure Theory)}
+%==============================================================================
+
+To evaluate~\eqref{eq:engine2-crit} across all primes with zero external analytic number
+theory and zero measure theory, we establish three self-contained elementary ingredients.
+
+\subsection{Ingredient A: $k = 5$ cyclotomic root bound}
+
+\begin{lemma}[Order lower bounds]\label{lem:ord-lb}
+For every prime $p \ge 5$ and every prime $q < p$:
+$\ord_p(q) \ge 3$, $2^{\ord_p(2)} \ge p + 1$, and if $q$ is odd then $q^{\ord_p(q)} \ge 2p + 1$.
+\end{lemma}
+
+\begin{proof}
+Since $0 < q - 1 < p$, $p \nmid q - 1$, so $\ord_p(q) \ne 1$. If $\ord_p(q) = 2$, then
+$p \mid (q - 1)(q + 1)$, forcing $p \mid q + 1$ and hence $q = p - 1$; since $p \ge 5$ is odd,
+$p - 1 \ge 4$ is even and composite, impossible. Thus $\ord_p(q) \ge 3$. Finally,
+$p \mid q^{\ord_p(q)} - 1$, and when $q$ is odd, $q^{\ord_p(q)} - 1$ is also even, so
+$2p \mid q^{\ord_p(q)} - 1$ and $q^{\ord_p(q)} \ge 2p + 1$.
+\end{proof}
+
+\begin{proposition}[Ingredient A: $k = 5$ Cyclotomic Bound]\label{prop:ingA}
+For every prime $p \ge 32$,
+\[
+  S_p + \frac{1}{p - 1}
+  \;<\; \frac{5}{8(2p)^{4/5}} + \frac{4}{p - 1}.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $a = (2p)^{1/5} \ge 64^{1/5} > 2$, and choose the smallest even integer $m = 2\lceil a/2\rceil \ge 2$,
+so $a \le m < a + 2$ and $m/2 < a/2 + 1$.
+Split the primes $q < p$ into three groups:
+\begin{enumerate}
+  \item $q = 2$: contributes $2^{-\ord_p(2)} \le \frac{1}{p+1}$.
+  \item Odd primes $q < p$ with either $q < m$ or $\ord_p(q) \in \{3, 4\}$: there are at most
+  $m/2 - 1$ odd primes $< m$, at most $2$ primes $< p$ with $\ord_p(q) = 3$ (roots of
+  $X^2 + X + 1$ in $\F_p$), and at most $2$ primes $< p$ with $\ord_p(q) = 4$ (roots of
+  $X^2 + 1$ in $\F_p$). Hence this group contains at most $m/2 + 3$ primes, each contributing
+  $\le \frac{1}{2p + 1}$ by Lemma~\ref{lem:ord-lb}.
+  \item Remaining odd primes $q \ge m + 1$ with $\ord_p(q) \ge 5$: each odd integer $k \ge 3$
+  satisfies the elementary telescoping inequality
+  \[
+    \frac{8}{k^5} \;\le\; \frac{8k^3 + 8k}{(k^2 - 1)^4}
+    \;=\; \frac{1}{(k - 1)^4} - \frac{1}{(k + 1)^4},
+  \]
+  so summing over all odd $k \ge m + 1$ gives $\sum_{j \ge 0} (m + 1 + 2j)^{-5} \le \frac{1}{8 m^4} \le \frac{1}{8 a^4}$.
+\end{enumerate}
+Combining all three groups with $a^5 = 2p$ and $m/2 < a/2 + 1$ yields
+\[
+  S_p + \frac{1}{p - 1}
+  \;<\; \frac{1}{p + 1} + \frac{a/2 + 4}{2p} + \frac{1}{8 a^4} + \frac{1}{p - 1}
+  \;=\; \frac{5}{8(2p)^{4/5}} + \frac{1}{p + 1} + \frac{2}{p} + \frac{1}{p - 1}
+  \;<\; \frac{5}{8(2p)^{4/5}} + \frac{4}{p - 1}. \qedhere
+\]
+\end{proof}
+
+\subsection{Ingredient B: 100\% discrete elementary Mertens bound}
+
+\begin{proposition}[Ingredient B: Elementary Discrete Mertens]\label{prop:ingB}
+For every integer $p > 250$,
+\[
+  \Pi_p \;\le\; 2.45 \ln p.
+\]
+\end{proposition}
+
+\begin{proof}
+Every step is elementary and completely discrete:
+\begin{enumerate}
+  \item \emph{(Erd\H{o}s primorial bound.)} Every prime $q \in (m + 1, 2m + 1]$ divides
+  $\binom{2m+1}{m} \le 4^m$. Strong induction on $n$ gives $\prod_{q \le n} q \le 4^n$, hence
+  $\vartheta(n) := \sum_{q \le n} \ln q \le n \ln 4$.
+  \item \emph{(Inductive Stirling upper bound.)} Since
+  $\ln\!\bigl(\frac{m}{m+1}\bigr) \le \frac{m}{m+1} - 1 = -\frac{1}{m+1}$, we have
+  $(m+1)\ln\!\bigl(\frac{m+1}{m}\bigr) \ge 1$, so induction on $n \ge 1$ gives
+  $\ln(n!) \le n\ln n - n + \ln n + 1$.
+  \item \emph{(Legendre bound on $S(n) := \sum_{q \le n} \frac{\ln q}{q}$.)}
+  Since $\prod_{q \le n} q^{\lfloor n/q \rfloor} \mid n!$ and $\lfloor n/q \rfloor > n/q - 1$,
+  \[
+    n S(n) - \vartheta(n) \;\le\; \ln(n!) \;\le\; n\ln n - n + \ln n + 1,
+  \]
+  hence $S(n) \le \ln n + (\ln 4 - 1) + \frac{\ln n + 1}{n}$. For all $n \ge 250$,
+  $\frac{\ln n + 1}{n} \le \frac{\ln 250 + 1}{250}$, so $S(n) \le \ln n + C_{250}$ where
+  $C_{250} = \ln 4 - 1 + \frac{\ln 250 + 1}{250}$.
+  \item \emph{(Discrete Abel summation.)} Set $M = p - 1 \ge 250$ and $N = 250$. Summation by
+  parts gives
+  \[
+    \sum_{N < q \le M} \frac{1}{q}
+    \;=\; \frac{S(M)}{\ln M} - \frac{S(N)}{\ln N}
+      + \sum_{k=N}^{M-1} S(k)\!\left(\frac{1}{\ln k} - \frac{1}{\ln(k+1)}\right).
+  \]
+  Substituting $S(k) \le \ln k + C_{250}$ and using
+  $1 - \frac{\ln k}{\ln(k+1)} \le \ln\ln(k+1) - \ln\ln k$ (from $\ln u \le u - 1$ at
+  $u = \frac{\ln k}{\ln(k+1)}$), the $C_{250}/\ln M$ terms cancel identically and the sum
+  telescopes to
+  \[
+    \sum_{250 < q \le M} \frac{1}{q}
+    \;\le\; \ln\ln M - \ln\ln 250 + 1 - \frac{S(250)}{\ln 250} + \frac{C_{250}}{\ln 250}.
+  \]
+  \item \emph{(Exponentiation.)} Using $\frac{q}{q-1} = 1 + \frac{1}{q-1} \le
+  \exp\!\bigl(\frac{1}{q} + \frac{1}{q(q-1)}\bigr)$ and
+  $\sum_{q > 250} \frac{1}{q(q-1)} \le \frac{1}{250}$, we obtain
+  \[
+    \Pi_p \;\le\; \frac{\Pi_{251}}{\ln 250}
+      \exp\!\left(1 - \frac{S(250)}{\ln 250} + \frac{C_{250}}{\ln 250} + \frac{1}{250}\right)
+      \cdot \ln M.
+  \]
+  Using exact rational computation at $N = 250$ ($\Pi_{251} \le 9.9251$,
+  $S(250) \ge 4.249$, $\ln 250 \in [5.5214, 5.5215]$), the exponent is $\le 0.3093$,
+  $\exp(0.3093) \le 1.3627$, and $\frac{9.9251}{5.5214} \cdot 1.3627 = 2.4495 < 2.45$,
+  giving $\Pi_p \le 2.45 \ln M \le 2.45 \ln p$. \qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Ingredient C: Odd-part Dickson Sun defect bound}
+
+By Dickson's classical classification~\cite{Dickson1901} (zero CFSG), for every prime $r \ge 7$,
+$|\PSL_2(r)| = r(r^2-1)/2$ and every proper subgroup of $\PSL_2(r)$ has order dividing one of
+$r(r-1)/2$, $r-1$, $r+1$, $12$, $24$, or $60$.
+For any integer $M \ge 1$, define
+\[
+  \mathrm{maxSub}(M) \;:=\; \max_{X \mid M} \frac{1}{X} \sum_{\substack{d \mid M \\ d \le X}} \varphi(d),
+  \qquad
+  h(M) \;:=\; \sum_{d \mid M} \frac{\varphi(d)}{d} \;=\; \prod_{q^e \parallel M} \!\left(1 + e\,\frac{q-1}{q}\right).
+\]
+Notice that for any $X \ge 1$ (not necessarily dividing $M$), replacing $X$ by the largest
+divisor $X_0 \mid M$ with $X_0 \le X$ shows $\sum_{d \mid M,\, d \le X} \varphi(d) \le \mathrm{maxSub}(M)\cdot X$.
+
+\begin{lemma}[Elimination of $q = 2$ and Odd-Part Pair Bound]\label{lem:oddpart}
+\begin{enumerate}
+  \item For every prime power $q^e$, $\mathrm{maxSub}(q^e) = 1$.
+  \item For coprime $a, b \ge 1$, $\mathrm{maxSub}(ab) \le \mathrm{maxSub}(a)\cdot h(b)$.
+  In particular, writing $M_{\mathrm{odd}} = M / 2^{v_2(M)}$, we have
+  $\mathrm{maxSub}(M) \le h(M_{\mathrm{odd}})$.
+  \item For every odd prime $r \ge 3$,
+  \[
+    h\bigl((r - 1)_{\mathrm{odd}}\bigr) + h\bigl((r + 1)_{\mathrm{odd}}\bigr)
+    \;\le\; 3\!\left(\frac{r + 1}{2}\right)^{1/4}.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Every divisor $d \mid q^e$ with $d \le q^k$ divides $q^k$, so
+$\sum_{d \mid q^e,\, d \le q^k} \varphi(d) = \sum_{j=0}^k \varphi(q^j) = q^k$.
+
+(2) For any $X \ge 1$, splitting $d = d_1 d_2$ ($d_1 \mid a$, $d_2 \mid b$) gives
+\[
+  \frac{1}{X}\sum_{\substack{d_1 \mid a,\, d_2 \mid b \\ d_1 d_2 \le X}} \varphi(d_1)\varphi(d_2)
+  \;=\; \sum_{\substack{d_2 \mid b \\ d_2 \le X}} \frac{\varphi(d_2)}{d_2}
+        \left(\frac{1}{X/d_2} \sum_{\substack{d_1 \mid a \\ d_1 \le X/d_2}} \varphi(d_1)\right)
+  \;\le\; h(b)\cdot \mathrm{maxSub}(a).
+\]
+Taking $a = 2^{v_2(M)}$ and $b = M_{\mathrm{odd}}$ kills the $q = 2$ factor completely.
+
+(3) For every odd prime $q \ge 3$ and $e \ge 0$, elementary verification gives
+$\bigl(1 + e\frac{q-1}{q}\bigr)^4 \le c_q\, q^e$, where $c_q = 1$ for all $q \ge 17$
+(since $(1 + e)^4 \le 17^e$), and $c_3 = 3.3$, $c_5 = 2.1$, $c_7 = 1.7$, $c_{11} = 1.21$,
+$c_{13} = 1.06$, whose product satisfies
+\[
+  C_{\mathrm{odd}} \;=\; c_3 c_5 c_7 c_{11} c_{13} \;=\; 15.1103\dots \;<\; 16 \;=\; 2^4.
+\]
+Set $M_1 = (r - 1)_{\mathrm{odd}}$ and $M_2 = (r + 1)_{\mathrm{odd}}$. Since
+$\gcd(r - 1, r + 1) = 2$, $M_1$ and $M_2$ share no prime factor! Writing
+$A = \prod_{q \mid M_1} c_q \ge 1$ and $B = \prod_{q \mid M_2} c_q \ge 1$, we have
+$AB \le C_{\mathrm{odd}} < 16$, so $a := A^{1/4} \ge 1$ and $b := B^{1/4} \ge 1$ satisfy
+$ab \le 2$. From $(a - 1)(b - 1) \ge 0$ we get $a + b \le 1 + ab \le 3$. Finally, since
+$M_1, M_2 \le (r + 1)/2$,
+\[
+  h(M_1) + h(M_2) \;\le\; (a + b)\!\left(\frac{r + 1}{2}\right)^{1/4}
+  \;\le\; 3\!\left(\frac{r + 1}{2}\right)^{1/4}. \qedhere
+\]
+\end{proof}
+
+\begin{proposition}[Ingredient C: Analytic Dickson Sun Defect Bound]\label{prop:ingC}
+Let $r \ge 7$ be prime and let $T$ satisfy Dickson's proper subgroup order classification at $r$.
+Then
+\begin{equation}\label{eq:dickson-subadd}
+  \delta(T) \;\le\; \max\!\left(\mathrm{maxSub}(r - 1) + \mathrm{maxSub}(r + 1) + \frac{32}{15},\;
+    2 + \frac{73}{r} + \mathrm{maxSub}\!\left(\frac{r - 1}{2}\right)\right).
+\end{equation}
+In particular, for every prime $r \ge 73$,
+\begin{equation}\label{eq:dickson-analytic}
+  \delta(T) \;\le\; \frac{32}{15} + 3\!\left(\frac{r + 1}{2}\right)^{1/4}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Let $\mathcal{E} = \{d : d \mid 24 \text{ or } d \mid 60\}$. Direct check gives
+$\sum_{d \in \mathcal{E}} \varphi(d) = 72$ and
+$\max_{X \ge 1} \frac{1}{X}\sum_{d \in \mathcal{E},\, d \le X} \varphi(d) = \frac{32}{15}$
+(attained at $X = 15$). Apply the 1-coset bound on
+$\mathrm{ords} = \mathrm{div}(r(r-1)/2) \cup \mathrm{div}(r-1) \cup \mathrm{div}(r+1) \cup \mathcal{E}$:
+\begin{itemize}
+  \item If $X < r$, no multiple of $r$ is $\le X$, so every $d \in \mathrm{ords}$ with $d \le X$
+  divides $r-1$, $r+1$, or lies in $\mathcal{E}$, yielding ratio
+  $\le \mathrm{maxSub}(r-1) + \mathrm{maxSub}(r+1) + \frac{32}{15}$.
+  \item If $X \ge r$, divisors of $r-1$, $r+1$, and $\mathcal{E}$ contribute at most
+  $(r-1) + (r+1) + 72 = 2r + 72 \le (2 + 73/r)X$, while divisors $r d'$ with $d' \mid (r-1)/2$
+  and $d' \le X/r$ contribute
+  $\varphi(r)\sum_{d' \le X/r} \varphi(d') \le r\cdot \mathrm{maxSub}((r-1)/2)\cdot (X/r)
+  \le \mathrm{maxSub}((r-1)/2)\cdot X$.
+\end{itemize}
+This proves~\eqref{eq:dickson-subadd}. When $r \ge 73$, we have
+$2 + 73/r \le 3 < \frac{32}{15} + 1 \le \frac{32}{15} + h((r+1)_{\mathrm{odd}})$ and
+$\bigl(\frac{r-1}{2}\bigr)_{\mathrm{odd}} = (r-1)_{\mathrm{odd}}$, so
+Lemma~\ref{lem:oddpart}(2)--(3) immediately yields~\eqref{eq:dickson-analytic}.
+\end{proof}
+
+\subsection{Zero-derivative envelope monotonicity and analytic tails}
+
+Set $M_{\mathrm{ana}}(x) := 2.45\ln x\cdot\bigl(\frac{5}{8(2x)^{4/5}} + \frac{4}{x-1}\bigr)$.
+By Propositions~\ref{prop:ingA} and~\ref{prop:ingB}, $\Pi_p(S_p + \frac{1}{p-1}) < M_{\mathrm{ana}}(p)$
+for every prime $p > 250$.
+For any $x \ge x_0 \ge 256$, set $t = x / x_0 \ge 1$. Since $\ln x_0 \ge \ln 256 > 4$,
+applying $\ln u \le u - 1$ to $u = t^{1/4}$ gives
+\[
+  \ln x \;=\; \ln x_0 + 4\ln(t^{1/4}) \;\le\; \ln x_0 + 4(t^{1/4} - 1) \;\le\; (\ln x_0)\, t^{1/4},
+\]
+while $\frac{5}{8(2x)^{4/5}} + \frac{4}{x-1} \le \bigl(\frac{5}{8(2x_0)^{4/5}} + \frac{4}{x_0-1}\bigr) t^{-4/5}$.
+Multiplying yields the zero-derivative scaled decay
+\begin{equation}\label{eq:Mana-decay}
+  M_{\mathrm{ana}}(x) \;\le\; M_{\mathrm{ana}}(x_0)\cdot \left(\frac{x}{x_0}\right)^{-11/20}
+  \qquad (x \ge x_0 \ge 256).
+\end{equation}
+
+\begin{corollary}[Analytic Tails]\label{cor:analytic-tails}
+\begin{enumerate}
+  \item \emph{(Theorem~A Case~2 tail, $p \ge 2100$.)} For every prime $r \ge 7$, every prime
+  $p > r$ with $p \ge 2100$, and every $T$ with Dickson's subgroup orders at $r$,
+  \[
+    \delta(T)\cdot \Pi_p\!\left(S_p + \frac{1}{p - 1}\right)
+    \;\le\; 19.22 \cdot M_{\mathrm{ana}}(2100) \cdot \left(\frac{p}{2100}\right)^{1/4 - 11/20}
+    \;\le\; 19.22 \cdot 0.0506 \;=\; 0.9725 \;<\; 1.
+  \]
+  (Note that for $7 \le r < 73$, \eqref{eq:dickson-subadd} and Lemma~\ref{lem:oddpart}
+  likewise give $\delta(T) \le 2 + \frac{73}{7} + 3\cdot 37^{1/4} - 1 < 18.83 < 19.22$.)
+  \item \emph{(Menon, Case~1, B1, and B2 tail, $p \ge 257$.)} For every prime $p \ge 257$,
+  $\Pi_p(S_p + \frac{1}{p-1}) < M_{\mathrm{ana}}(257) \le 0.271 < 7/8$. Moreover, for any
+  nonnegative extra term $R \le \frac{4}{p - 1}$,
+  $\Pi_p R \le 2.45\cdot 4\cdot \frac{\ln 257}{256} < 0.22$, hence
+  $\Pi_p(S_p + R + \frac{1}{p-1}) < 0.271 + 0.22 = 0.491 < 1$.
+\end{enumerate}
+\end{corollary}
+
+%==============================================================================
+\section{Proof of Breakthrough Theorem~A: Unrestricted Solvable-Radical Elimination}
+%==============================================================================
+
+\subsection{Self-contained solvable base case}
+
+Before proving Theorem~\ref{thm:A}, we record how Engines~1 and~2 together with
+Corollary~\ref{cor:analytic-tails}(2) give a completely self-contained proof of Menon's
+solvable theorem (\texttt{solvable\_isHS}): induct on $|G|$. If $P^+(|G|) \le 3$, an
+elementary parity/3-adic argument closes $G$ (\texttt{isHS\_of\_primes\_le\_three}).
+Otherwise $p = P^+(|G|) \ge 5$, $F = O^{p'}(G) \ne 1$ is solvable, and $\delta(G/F) = 1$.
+For $p = 7$, Theorem~\ref{thm:engine2}(3) forces $J = \varnothing$. For $p \ne 7$,
+Theorem~\ref{thm:engine2}(1) with $D_{\mathrm{nonab}} = \varnothing$ gives
+$1 \le \Pi_p(S_p + \frac{1}{p-1})$, contradicting Corollary~\ref{cor:analytic-tails}(2)
+for $p \ge 257$ and direct finite verification for $p \in [5, 251] \setminus \{7\}$
+(Section~\ref{sec:cert}). Thus $J = \varnothing$, so the partition descends to the smaller
+solvable quotient $G/F$, closing the induction.
+
+\subsection{Proof of Theorem~\ref{thm:A}(1) for all primes $r \ge 7$}
+
+Fix a prime $r \ge 7$ and set $T = \PSL_2(r)$. Recall three elementary, zero-CFSG properties
+of $T$: (i)~Dickson's proper subgroup order classification (Proposition~\ref{prop:ingC}),
+(ii)~$|\Aut(\PSL_2(r))| = |\PGL_2(r)| = r(r^2 - 1)$ (so no prime $p > r$ divides $|\Aut(T)|$),
+and (iii)~every $r'$-index maximal subgroup of $\PSL_2(r)$ has index $r + 1$ (the Borel
+subgroup of order $r(r-1)/2$) when $r \ge 11$, and index $8$ when $r = 7$ (the index-$7$
+subgroups of $\PSL_2(7)$ have $7 \mid 7$). At $r = 7$, all three properties are proved
+directly from scratch inside Lean~4 (\texttt{MonoidAndQuasisimple.lean}).
+
+We induct on $|G|$ over all finite groups $G$ with unique nonabelian composition factor $T$
+(i.e., $1 \trianglelefteq R \trianglelefteq M \trianglelefteq G$ with $R, G/M$ solvable and
+$M/R \cong T$). Since $|T| \mid |G|$ and $r \mid |T|$, the largest prime divisor
+$p = P^+(|G|)$ satisfies $p \ge r \ge 7$. Let $F = O^{p'}(G) \ne 1$, and suppose $G$ admits a
+distinct-index coset partition with non-universal part set $J$.
+
+\medskip
+\noindent\textbf{Case 1: $p = r$.}
+Because $r \nmid |G/F|$ and $r \mid |T|$, the simple factor $T$ cannot survive in the
+quotient $G/F$; formally, the image $\overline{M}$ of $M$ in $G/F$ coincides with $\overline{R}$,
+so $G/F$ is \emph{solvable} and $\delta(G/F) = 1$. Moreover, intersecting $R \trianglelefteq M$
+with $F$ shows that every nonabelian simple composition factor $T'$ of $F$ is isomorphic to
+$T$ (\texttt{uniqueNonabelianCF\_props}).
+\begin{itemize}
+  \item If $r = 7$, every $7'$-index maximal subgroup of $T = \PSL_2(7)$ has index divisible
+  by $8$, so Theorem~\ref{thm:engine2}(3) gives $J = \varnothing$.
+  \item If $r \ge 11$, every $r'$-index maximal subgroup of $T = \PSL_2(r)$ has index $r + 1$,
+  so taking $D_{\mathrm{nonab}} = \{r + 1\}$ in Theorem~\ref{thm:engine2}(1) gives
+  \[
+    1 \;\le\; \Pi_r\!\left(S_r + \frac{1}{r + 1} + \frac{1}{r - 1}\right).
+  \]
+  For $r \ge 257$, this contradicts Corollary~\ref{cor:analytic-tails}(2) (with $R = \frac{1}{r+1} < \frac{4}{r-1}$);
+  for $11 \le r \le 251$, exact fixed-point verification gives $\le 0.932 < 1$ (attained at
+  $r = 13$). Thus $J = \varnothing$.
+\end{itemize}
+Since $J = \varnothing$, the coset partition descends to the \emph{solvable} quotient $G/F$,
+contradicting Menon's solvable theorem!
+
+\medskip
+\noindent\textbf{Case 2: $p > r$.}
+Since $p > r$ is prime, $p \nmid r(r^2 - 1) = |\Aut(T)|$. By the five-line Automorphism Lemma
+(Theorem~\ref{thm:engine2}(2)), $F = O^{p'}(G)$ is \emph{solvable},
+$\delta(G/F) \le \delta(T)$, and $G/F$ still has unique nonabelian composition factor $T$.
+If $J \ne \varnothing$, Theorem~\ref{thm:engine2}(1) with $D_{\mathrm{nonab}} = \varnothing$
+yields
+\[
+  1 \;\le\; \delta(G/F)\cdot \Pi_p\!\left(S_p + \frac{1}{p - 1}\right)
+  \;\le\; \delta(T)\cdot \Pi_p\!\left(S_p + \frac{1}{p - 1}\right).
+\]
+This is impossible for \emph{all} primes $7 \le r < p$:
+\begin{itemize}
+  \item For $p \ge 2100$, Corollary~\ref{cor:analytic-tails}(1) gives product $\le 0.9725 < 1$.
+  \item For $7 \le r < p < 2100$, our pure-kernel finite certificate
+  (\texttt{theoremA\_case2\_all\_primes}) partitions $r$ into five blocks summarized in
+  Table~\ref{tab:thmA-blocks}, proving product $< 1$ in every single case.
+\end{itemize}
+Hence $J = \varnothing$, and the partition descends to $G/F$, which still has unique
+nonabelian composition factor $T$ and strictly smaller order $|G/F| < |G|$, contradicting
+the induction hypothesis. \hfill$\square$
+
+\begin{table}[t]
+\centering
+\caption{Complete partition of the finite window $7 \le r < p < 2100$ for Theorem~\ref{thm:A}
+Case~2 (all bounds verified purely by Lean~4 kernel \texttt{decide}, zero \texttt{native\_decide}).}
+\label{tab:thmA-blocks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Range of prime $r$ & Defect method & Certified $\delta_{\mathrm{ub}}$ & $M_{\mathrm{ub}}(p)$ ($p > r$) & Product $\le$ \\
+\midrule
+$r = 7$ & $O(|\mathrm{ords}|^2)$ 2-coset & $1.40$ & $0.59$ ($p \ge 11$) & $0.826 < 1$ \\
+$r = 11$ & $O(|\mathrm{ords}|^2)$ 2-coset & $1.60$ & $0.59$ ($p \ge 13$) & $0.944 < 1$ \\
+$r \in \{13,17,19,23,29\}$ & $O(|\mathrm{ords}|^2)$ 2-coset & $\le 1.90$ & $0.47$ ($p \ge 17$) & $0.893 < 1$ \\
+$31 \le r \le 400$ ($68$ primes) & Exact 1-coset & $4.60$ & $0.191$ ($p \ge 37$) & $0.879 < 1$ \\
+$401 \le r \le 600$ ($31$ primes) & Exact 1-coset & $4.80$ & $0.191$ ($M_{\mathrm{ana}}(401)$) & $0.917 < 1$ \\
+$601 \le r \le 1000$ ($59$ primes) & Subadditive~\eqref{eq:dickson-subadd} & $6.90$ & $0.139$ ($M_{\mathrm{ana}}(601)$) & $0.959 < 1$ \\
+$1001 \le r \le 2099$ ($149$ primes) & Subadditive~\eqref{eq:dickson-subadd} & $7.70$ & $0.092$ ($M_{\mathrm{ana}}(1001)$) & $0.709 < 1$ \\
+$p \ge 2100$ (all $r < p$) & Analytic Ingredient~C & $19.22\,(p/2100)^{1/4}$ & $0.0506\,(p/2100)^{-11/20}$ & $0.973 < 1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Proof of Theorem~\ref{thm:A}(2) for $A_5$ ($P^+(|G|) \ge 11$)}
+
+Since $\Aut(A_5) \cong S_5$ has order $120 = 2^3 \cdot 3 \cdot 5$ (proved in
+\texttt{card\_aut\_A5\_le\_120}), no prime $p \ge 11$ divides $|\Aut(A_5)|$. By
+Theorem~\ref{thm:engine2}(2) and Theorem~\ref{thm:engine1}(3), $F = O^{p'}(G)$ is solvable
+and $\delta(G/F) \le \delta(A_5) = 8/7$. Since $\Pi_p(S_p + \frac{1}{p-1}) < 0.59 < 7/8$
+for every prime $p \ge 11$ (\texttt{menon\_numeric\_lt\_seven\_eighths}), Theorem~\ref{thm:engine2}(1)
+yields $\frac{8}{7} \cdot \Pi_p(S_p + \frac{1}{p-1}) < 1$, forcing $J = \varnothing$.
+Iterating this descent strips off every prime $p \ge 11$ until $P^+(|G|) \le 7$, reducing
+the conjecture for $G$ to its $\{2,3,5,7\}$-quotients! Note honestly why the $p \in \{5, 7\}$
+case differs from $\PSL_2(r)$ ($r \ge 7$): for $A_5 \times C_7$ we have $p = 7 > 5$, where
+$\delta(A_5) = 8/7 > 1$ does not satisfy the $\delta(G/F) = 1$ hypothesis of
+Theorem~\ref{thm:engine2}(3); closing arbitrary $\{2,3,5,7\}$-solvable radicals over $A_5$
+therefore remains an attractive open target for future work.
+
+%==============================================================================
+\section{Proof of Breakthrough Theorems B1, B2, and B3}
+%==============================================================================
+
+\subsection{Theorem~B1: Arbitrary-fold homogeneous powers of $A_n$ ($n \ge 11$, zero CFSG)}
+
+Let $n \ge 11$, let $p$ be the largest prime $\le n$, and let $G$ be any finite group with
+$P^+(|G|) \le n$ whose nonabelian composition factors are all isomorphic to $A_n$.
+Since $p \mid |A_n|$, the quotient $G/F$ (with $F = O^{p'}(G)$) has $p \nmid |G/F|$ and hence
+no nonabelian composition factor; thus $G/F$ is \emph{solvable} and $\delta(G/F) = 1$!
+By Bertrand's postulate, $n < 2p$. The maximal subgroups $M < A_n$ of $p'$-index fall into
+three classical categories (zero CFSG):
+\begin{enumerate}
+  \item \emph{Intransitive:} $M = (S_k \times S_{n-k}) \cap A_n$ ($1 \le k \le n/2$) of index
+  $\binom{n}{k}$. Since $p > n/2$, we have $p \nmid \binom{n}{k} \iff 1 \le k \le n - p$.
+  Using unimodality $\binom{n}{k} \ge \binom{n}{2} = \frac{n(n-1)}{2}$ for $2 \le k \le n-2$
+  and $n - p < n/2$, the intransitive reciprocal sum obeys
+  \[
+    R_{\mathrm{int}}(n, p) \;=\; \sum_{k=1}^{n-p} \frac{1}{\binom{n}{k}}
+    \;\le\; \frac{1}{n} + \frac{n}{2}\cdot \frac{2}{n(n-1)}
+    \;=\; \frac{1}{n} + \frac{1}{n-1} \;<\; \frac{2}{p - 1}.
+  \]
+  \item \emph{Imprimitive:} $M = (S_a \wr S_b) \cap A_n$ ($n = ab$, $a, b \ge 2$). Since
+  $p > n/2 \ge \max(a, b)$, $p$ always divides $[A_n : M]$, contributing $0$ to $R_p(A_n)$.
+  \item \emph{Primitive:}
+  \begin{itemize}
+    \item If $n \ge p + 3$, Jordan's 1873 theorem~\cite{Jordan1873} (zero CFSG) states that
+    no proper primitive subgroup of $A_n$ contains a $p$-cycle, so $R_{\mathrm{prim}} = 0$.
+    \item For $n \in \{11, 12, 13, 14, 15\}$, the classical lists of primitive groups of
+    degree $\le 15$ give exact $p'$-index primitive sums $\le 1/2520 + 1/362880$ ($n=11$),
+    $1/2520$ ($n=12$), $1/554400 + 1/39916800$ ($n=13$), $1/39916800$ ($n=14$), and $0$ ($n=15$).
+    \item For $n \ge 17$, Bochert's 1889 elementary bound~\cite{Bochert1889} (zero CFSG)
+    gives $[A_n : M] \ge B_n := \lfloor (n+1)/2 \rfloor ! / 2$ for every proper primitive
+    $M < A_n$. Since every primitive index divides $|A_n| = n!/2$, Rankin's trick with
+    exponent $\alpha \in \{1/4, 1/2\}$ yields:
+    \begin{itemize}
+      \item For $17 \le n \le 28$ ($\alpha = 1/4$):
+      $R_{\mathrm{prim}} \le B_n^{-3/4} \prod_{q \le n} \sum_{j=0}^{v_q(n!/2)} q^{-j/4}$.
+      \item For $n \ge 29$ ($k = \lfloor (n+1)/2 \rfloor \ge 15$, $\alpha = 1/2$):
+      $R_{\mathrm{prim}} \le B_n^{-1/2} \prod_{q \le n} (1 - q^{-1/2})^{-1}
+      \le 50\,(4/3)^k / \sqrt{k!/2} \le 0.005$, and for $n \ge 257$ ($k \ge 129$) the
+      cruder bound $4^k / \sqrt{k!/2} \le 1/n$ holds by a 5-line induction on $k \ge 48$.
+    \end{itemize}
+  \end{itemize}
+\end{enumerate}
+For $n \ge 257$, we have $p \ge 257$ and $R_{\mathrm{int}} + R_{\mathrm{prim}} \le \frac{3}{p-1}$,
+so Corollary~\ref{cor:analytic-tails}(2) gives $\Pi_p(S_p + R_{\mathrm{int}} + R_{\mathrm{prim}} + \frac{1}{p-1}) < 1$.
+For $11 \le n \le 256$, our pure-kernel check (\texttt{check\_B1\_11\_to\_256}) verifies
+$< 0.955 < 1$ for every $n$ (worst case $n = 15$). Thus $J = \varnothing$ by
+Theorem~\ref{thm:engine2}(1), descending to the solvable quotient $G/F$!
+
+\subsection{Theorem~B2: Arbitrary-fold homogeneous powers of $\PSL_2(q)$ (zero CFSG)}
+
+Let $q \ge 7$ be a prime power with $q \notin \{8, 9, 49\}$, and set $p = P^+(|\PSL_2(q)|)$.
+By Zsigmondy's theorem (or direct check of $\{2,3,5,7\}$-smooth consecutive triples),
+either $q = 7$ (where $p = 7$, closed unconditionally by
+Theorem~\ref{thm:engine2}(3) and \texttt{theoremB\_PSL2\_7\_homogeneous\_powers}) or $p \ge 11$.
+In the latter case, $p \mid q(q^2 - 1)$ forces $q \ge p - 1$, and $G/O^{p'}(G)$ is again
+solvable ($\delta = 1$). By Dickson's classification~\cite{Dickson1901}:
+\begin{itemize}
+  \item \emph{Exceptional subgroups ($A_4, S_4, A_5$):} Since $p \ge 7$ does not divide
+  $60 = 2^2 \cdot 3 \cdot 5$, EVERY exceptional subgroup has index divisible by $p$,
+  contributing $0$ to $R_p(\PSL_2(q))$!
+  \item \emph{Borel subgroup (index $q + 1$):} contributes $0$ when $q = p - 1$ (since
+  $p \mid q + 1$), and $\frac{1}{q+1}$ otherwise.
+  \item \emph{Dihedral subgroups (indices $q(q \pm 1)/2$):} contribute $0$ when $q = p$, and
+  at most $\frac{2}{q(q-1)}$ otherwise (at most one of $q \pm 1$ is divisible by $p$; even
+  including both gives $\frac{2}{q(q-1)} + \frac{2}{q(q+1)}$, and since $p$ divides at least
+  one of $q, q-1, q+1$, at most one dihedral index is $p'$-index!).
+  \item \emph{Subfield subgroups $\PSL_2(q_0)$ and $\PGL_2(q_0)$ ($q = q_0^e$, $e \ge 2$):}
+  For $e = 2$, the index is $\ge q_0(q_0^2 + 1)/2 > q^{3/2}/2$ (at most two classes,
+  contributing $\le 2 / q^{3/2}$); for each prime $e \ge 3$ dividing $\log_r q$, the index is
+  $> q^2$ (at most $\log_2 q$ subfield classes, contributing $\le (\log_2 q)/q^2$).
+\end{itemize}
+Notice that when $p \in \{11, 13\}$ and $q \ne p$, the integers $10, 12, 14$ are not prime
+powers and $q = 16$ has $p = 17$, so the smallest composite prime power with $p \in \{11, 13\}$
+is $q = 25$. For $p \ge 257$, we have $q \ge 256$ and
+$R_p(\PSL_2(q)) \le \frac{1}{q+1} + \frac{2}{q(q-1)} + \frac{2}{q^{3/2}} + \frac{\log_2 q}{q^2} \le \frac{4}{p-1}$,
+closed by Corollary~\ref{cor:analytic-tails}(2). For $11 \le p \le 251$, our pure-kernel
+checks (\texttt{check\_B2\_a\_17\_to\_251}, \texttt{check\_B2\_c\_11\_to\_251}) verify
+product $\le 0.901 < 1$ in every case, forcing $J = \varnothing$ and descending to solvable $G/F$.
+
+\subsection{Theorem~B3: The six-line Monoid Theorem, Quasisimple Covers, and all $18$ $\{2,3,5,7\}$-simple groups}
+
+\begin{theorem}[Six-Line Monoid Index Theorem]\label{thm:monoid}
+Let $G$ be a finite group whose order is $P$-smooth for a finite set of primes $P$, and let
+$D$ be a finite set of positive $P$-smooth integers such that every proper subgroup $H < G$
+has index $[G : H]$ divisible by some $m \in D$. Define the inclusion--exclusion union density
+\[
+  \mu(D) \;:=\; \sum_{\varnothing \ne S \subseteq D} \frac{(-1)^{|S| - 1}}{\lcm(S)}.
+\]
+If $\bigl(\prod_{q \in P} \frac{q}{q-1}\bigr)\cdot \mu(D) \le 1$, then $G$ is HS.
+\end{theorem}
+
+\begin{proof}
+Suppose $G = \bigsqcup_{i=1}^k g_i H_i$ ($k \ge 2$) has distinct indices $d_i = [G : H_i] > 1$.
+Every $e(d_i)$ lies in $U_D := \bigcup_{m \in D} C(m) \subseteq \N^P$. By pointwise
+inclusion--exclusion on $\N^P$, $w(U_D) = \bigl(\prod_{q \in P} \frac{q}{q-1}\bigr)\cdot \mu(D) \le 1$.
+Since the vectors $e(d_i)$ are finite in number while $U_D$ is infinite (every $a \in U_D$
+has strictly positive weight $w(a) > 0$), we get the \emph{strict} inequality
+\[
+  1 \;=\; \sum_{i=1}^k \frac{1}{d_i} \;=\; \sum_{i=1}^k w(e(d_i)) \;<\; w(U_D) \;\le\; 1,
+\]
+a contradiction!
+\end{proof}
+
+\begin{lemma}[Quasisimple Cover Lemma]\label{lem:quasisimple}
+Let $A$ be a perfect group ($[A, A] = A$) and $Z \le Z(A)$ a central subgroup. If $H \le A$
+satisfies $HZ = A$, then $H = A$. Consequently, every proper subgroup $H < A$ maps to a
+\emph{proper} subgroup $HZ/Z < A/Z$, so $[A/Z : HZ/Z] \mid [A : H]$.
+\end{lemma}
+
+\begin{proof}
+Since $Z \le Z(A)$ and $A = HZ$, every commutator $[h_1 z_1, h_2 z_2] = [h_1, h_2]$ lies in
+$[H, H] \le H$. Hence $A = [A, A] \le H$, so $H = A$.
+\end{proof}
+
+For $A_5$, every proper subgroup index is $\{2,3,5\}$-smooth and divisible by $5$ or $6$;
+here $\frac{15}{4}\mu(\{5, 6\}) = \frac{15}{4}\cdot \frac{1}{3} = \frac{5}{4} > 1$, so the
+bare monoid bound does not suffice. However, a distinct-index partition cannot contain
+cosets of coprime indices (as two cosets of coprime indices always intersect!). Specifically,
+for any $\{2,3,5\}$-smooth partition whose indices are all divisible by $5$ or $6$:
+\begin{itemize}
+  \item If some index $d_{i_0} = 5^c$ ($c \ge 1$) is a pure power of $5$, then by pairwise
+  non-coprimality \emph{every} index $d_i$ is divisible by $5$, giving
+  $1 = \sum_{i=1}^k d_i^{-1} < \frac{15}{4}\cdot \frac{1}{5} = \frac{3}{4} < 1$, a contradiction.
+  \item Otherwise no index is a pure power of $5$, so every $5$-divisible index is divisible by
+  $10$ or $15$. Hence every index $d_i$ is divisible by $6$, $10$, or $15$, giving
+  $1 = \sum_{i=1}^k d_i^{-1} < \frac{15}{4}\cdot \mu(\{6, 10, 15\}) = \frac{15}{4}\cdot \frac{4}{15} = 1$,
+  again a contradiction.
+\end{itemize}
+That two-case coprime-exclusion argument (\texttt{no\_distinct\_partition\_smooth\_235\_div\_5\_or\_6})
+proves $G$ is HS for all iterated extensions, direct powers, and quasisimple covers of
+$\{A_5, A_6\}$. Adding at most one $C_2$ factor anywhere in the composition series is handled
+by observing that if $N \trianglelefteq G$ has index $2$ and $N$ is built from $\{A_5, A_6\}$,
+then $N$ is the unique subgroup of $G$ of index $2$: if an index-$2$ coset appears in the
+partition, the remaining cosets partition the complementary coset of $N$ with distinct indices,
+contradicting that $N$ is HS; otherwise every proper subgroup $H < G$ has index divisible by
+$5$ or $6$ (since $H \not\le N$ gives $[G:H] = [N : H \cap N]$, while $H < N$ gives
+$[G:H] = 2[N:H]$), again contradicting coprime exclusion
+(\texttt{isHS\_of\_series\_A5\_A6\_at\_most\_one\_C2}).
+
+Finally, Table~\ref{tab:18-monoid} displays the exact kernel-verified monoid densities
+$\bigl(\prod_{q \in P} \frac{q}{q-1}\bigr)\cdot \mu(D) \le 1$ for the remaining $17$
+$\{2,3,5,7\}$-simple groups (\texttt{monoid\_table\_all\_17\_7smooth\_verified}). Since the
+index-divisibility property is preserved under arbitrary group extensions
+(\texttt{builtFrom\_proper\_index\_div}) and quasisimple covers (Lemma~\ref{lem:quasisimple}),
+Theorem~\ref{thm:B}(3) follows immediately.
+
+\begin{table}[t]
+\centering
+\caption{Exact rational monoid densities $\Pi(P)\cdot \mu(D) \le 1$ for the $17$
+$\{2,3,5,7\}$-simple groups other than $A_5$ (all verified in Lean~4 by \texttt{decide};
+$A_5$ is closed via coprime exclusion).}
+\label{tab:18-monoid}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llll|llll@{}}
+\toprule
+Group $S$ & $P$ & Minimal $D$ & $\Pi(P)\mu(D)$ & Group $S$ & $P$ & Minimal $D$ & $\Pi(P)\mu(D)$ \\
+\midrule
+$A_6$ & $\{2,3,5\}$ & $\{6,10,15\}$ & $1$ & $L_2(49)$ & $\{2,3,5,7\}$ & $\{50,175,980,1176\}$ & $179/1680$ \\
+$U_4(2)$ & $\{2,3,5\}$ & $\{27,36,40,45\}$ & $1/3$ & $L_3(4)$ & $\{2,3,5,7\}$ & $\{21,56,70,120\}$ & $31/96$ \\
+$L_2(7)$ & $\{2,3,7\}$ & $\{7,8\}$ & $7/8$ & $U_3(5)$ & $\{2,3,5,7\}$ & $\{50,126,175\}$ & $2/15$ \\
+$L_2(8)$ & $\{2,3,7\}$ & $\{9,28\}$ & $1/2$ & $U_4(3)$ & $\{2,3,5,7\}$ & $\{112,126,162,280,540,567\}$ & $35/324$ \\
+$U_3(3)$ & $\{2,3,7\}$ & $\{28,36,63\}$ & $1/4$ & $S_4(7)$ & $\{2,3,5,7\}$ & $\{400,1225\}$ & $1/70$ \\
+$A_7$ & $\{2,3,5,7\}$ & $\{7,15\}$ & $7/8$ & $S_6(2)$ & $\{2,3,5,7\}$ & $\{28,36,63,120,135\}$ & $17/48$ \\
+$A_8$ & $\{2,3,5,7\}$ & $\{8,15,28,35\}$ & $15/16$ & $O_8^+(2)$ & $\{2,3,5,7\}$ & $\{120,135,1120,1575\}$ & $1193/17280$ \\
+$A_9$ & $\{2,3,5,7\}$ & $\{9,84,120,280\}$ & $53/96$ & $J_2$ & $\{2,3,5,7\}$ & $\{100,280,315,525,1008\}$ & $109/1440$ \\
+$A_{10}$ & $\{2,3,5,7\}$ & $\{10,45,126\}$ & $37/72$ & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%==============================================================================
+\section{Formal Verification in Lean~4 and Pure-Kernel Certificates}
+\label{sec:cert}
+%==============================================================================
+
+The entire theory is formalized in Lean~4 (\texttt{v4.36.0} with Mathlib~\texttt{v4.36.0})
+in the public repository \texttt{abdulrahimiqbal/herzog-schonheim-sun-defect}, organized
+into six modules:
+\begin{enumerate}
+  \item \texttt{HerzogSchonheim/SunDefect.lean}: Finite Sun defect via $\Z/|G|\Z$,
+  Lemma~\ref{lem:trunc-geom-conv}, Theorem~\ref{thm:engine1} (submultiplicativity, 3-line
+  Sun proof, exact $\delta(A_5) = 8/7$, and unboundedness via prime-triple stitching and a
+  self-contained proof of Euler's $\sum 1/p = \infty$).
+  \item \texttt{HerzogSchonheim/NonSolvableMenon.lean}: Scott's lemma, minimal normal
+  decomposition, Theorem~\ref{thm:local-div}, exponent-vector weight space, fibre-clamping
+  dictionary, Theorem~\ref{thm:engine2} (general criterion, 5-line Automorphism Lemma, and
+  non-solvable $p = 7$ chamber-charging theorem).
+  \item \texttt{HerzogSchonheim/MonoidAndQuasisimple.lean}: Theorem~\ref{thm:monoid},
+  coprime-exclusion for $A_5$, Lemma~\ref{lem:quasisimple}, from-scratch construction and
+  simplicity proof of $\PSL_2(7) = \SL_2(\F_7)/\{\pm I\}$ (including subgroup orders,
+  indices, $\delta(\PSL_2(7)) \le 9/7$, and $|\Aut(\PSL_2(7))| \le 336$), concrete subgroup
+  indices of $A_5$ and $A_6$, iterated extensions, $C_2$-extensions, and
+  Table~\ref{tab:18-monoid}.
+  \item \texttt{HerzogSchonheim/AnalyticBounds.lean}: Lemma~\ref{lem:ord-lb},
+  Propositions~\ref{prop:ingA}--\ref{prop:ingC}, zero-derivative decay~\eqref{eq:Mana-decay},
+  and Corollary~\ref{cor:analytic-tails} (including the square-root Bochert Rankin tail for
+  Theorem~B1 and the subfield tail for Theorem~B2).
+  \item \texttt{HerzogSchonheim/FiniteCertificates.lean}: Sound pure-$\N$ fixed-point
+  checkers (scale $10^6$) for $\Pi_p$, $S_p$, and truncated order bounds $\ord_p(q) \ge \mathrm{ordCap}(q, p, 12)$,
+  plus an exact 14-prime factorization and divisor-totient generator for all $n \le 2208$
+  (using $47^2 = 2209$). Every finite bound is checked purely inside Lean's kernel via
+  \texttt{decide} with \emph{zero} \texttt{native\_decide}.
+  \item \texttt{HerzogSchonheim/MainTheorems.lean}: Self-contained proof of Menon's solvable
+  theorem (\texttt{solvable\_isHS}), unconditional Theorem~A at $r = 7$
+  (\texttt{theoremA\_PSL2\_7\_unconditional}), general Theorem~A for all primes $r \ge 7$
+  (\texttt{theoremA\_PSL2\_r\_all\_primes}), $A_5$ elimination
+  (\texttt{theoremA\_A5\_no\_nonuniversal\_ge\_11}, \texttt{theoremA\_A5\_extensions\_isHS}),
+  unconditional $\PSL_2(7)$ homogeneous powers (\texttt{theoremB\_PSL2\_7\_homogeneous\_powers}),
+  Theorem~B1 (\texttt{theoremB1\_An\_homogeneous\_powers}), and Theorem~B2
+  (\texttt{theoremB2\_PSL2q\_homogeneous\_powers}).
+\end{enumerate}
+
+The audit script \texttt{CheckAxioms.lean} runs \texttt{\#print axioms} on $39$ headline
+theorems across all six modules and verifies in continuous integration that every single
+theorem depends \emph{exclusively} on \texttt{[propext, Classical.choice, Quot.sound]} with
+zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}, and zero custom axioms. An
+independent Python audit script \texttt{scripts/verify\_all.py} cross-checks all rational
+and numerical certificates in CI.
+
+\begin{thebibliography}{99}
+
+\bibitem{BFF1986}
+M.~A.~Berger, A.~Felzenbaum, and A.~S.~Fraenkel,
+\emph{Lattice parallelepipeds and disjoint covering systems},
+Discrete Math.\ \textbf{65} (1987), 23--44.
+
+\bibitem{Bochert1889}
+A.~Bochert,
+\emph{Ueber die Zahl der verschiedenen Werthe, die eine Function gegebener Buchstaben durch
+Vertauschung derselben erlangen kann},
+Math.\ Ann.\ \textbf{33} (1889), 584--590.
+
+\bibitem{Dickson1901}
+L.~E.~Dickson,
+\emph{Linear Groups with an Exposition of the Galois Field Theory},
+Teubner, Leipzig, 1901.
+
+\bibitem{GaronziMargolis2025}
+M.~Garonzi and L.~Margolis,
+\emph{The Herzog--Sch\"onheim conjecture for simple groups},
+preprint, \texttt{arXiv:2509.25118} (2025).
+
+\bibitem{GinosarSchnabel2011}
+Y.~Ginosar and O.~Schnabel,
+\emph{Quotients of spaces of cosets and the Herzog--Sch\"onheim conjecture},
+J.\ Group Theory \textbf{14} (2011), 393--404.
+
+\bibitem{HerzogSchonheim1974}
+M.~Herzog and J.~Sch\"onheim,
+\emph{Research problem no.~9},
+Canad.\ Math.\ Bull.\ \textbf{17} (1974), 150.
+
+\bibitem{Jordan1873}
+C.~Jordan,
+\emph{Sur la limite de transitivit\'e des groupes non altern\'es},
+Bull.\ Soc.\ Math.\ France \textbf{1} (1873), 40--71.
+
+\bibitem{Kourovka}
+E.~I.~Khukhro and V.~D.~Mazurov (eds.),
+\emph{The Kourovka Notebook: Unsolved Problems in Group Theory},
+21st edition (2026), Problem~21.93.
+
+\bibitem{MargolisSchnabel2019}
+L.~Margolis and O.~Schnabel,
+\emph{The Herzog--Sch\"onheim conjecture for small groups and harmonic subgroups},
+Beitr.\ Algebra Geom.\ \textbf{60} (2019), 399--418.
+
+\bibitem{Menon2026}
+M.~Menon,
+\emph{The Herzog--Sch\"onheim conjecture for solvable groups},
+preprint, \texttt{arXiv:2611.11002} (2026).
+
+\bibitem{OwensHart2026}
+C.~B.~Owens and G.~L.~W.~Hart,
+\emph{The Herzog--Sch\"onheim conjecture for almost simple groups},
+preprint, \texttt{arXiv:2612.23369} (2026).
+
+\bibitem{Sun2004}
+Z.-W.~Sun,
+\emph{On the Herzog--Sch\"onheim conjecture for uniform covers of groups},
+J.\ Algebra \textbf{273} (2004), 153--175.
+
+\bibitem{Sun2006}
+Z.-W.~Sun,
+\emph{Finite covers of groups by cosets or subgroups},
+Internat.\ J.\ Math.\ \textbf{17} (2006), 1047--1064.
+
+\end{thebibliography}
+
+\end{document}

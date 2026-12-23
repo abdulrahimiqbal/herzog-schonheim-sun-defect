@@ -52,8 +52,8 @@ noncomputable def sunLHS (S : Finset (G × Subgroup G)) : ℕ :=
   ∑ d ∈ sunDivisors G S, Nat.totient d
 
 /-- The union of the left cosets `g • H` for `(g, H) ∈ S`, as a `Finset G`. -/
+open scoped Classical in
 noncomputable def unionSet (S : Finset (G × Subgroup G)) : Finset G :=
-  letI := Classical.decPred (fun _ : G => True)
   Finset.univ.filter (fun x : G => ∃ p ∈ S, x ∈ p.1 • (p.2 : Set G))
 
 /-- The cardinality of the union of the left cosets in `S`. -/
@@ -119,7 +119,7 @@ noncomputable def sunDefect : ℚ :=
 lemma sunLHS_singleton_top : sunLHS G {(1, ⊤)} = Fintype.card G := by
   have hcard : Nat.card (⊤ : Subgroup G) = Fintype.card G := by
     rw [Subgroup.card_top, Nat.card_eq_fintype_card]
-  simp only [sunLHS, sunDivisors, Finset.biUnion_singleton, hcard]
+  simp only [sunLHS, sunDivisors, Finset.singleton_biUnion, hcard]
   exact Nat.sum_totient (Fintype.card G)
 
 lemma unionCard_singleton_top : unionCard G {(1, ⊤)} = Fintype.card G := by
@@ -173,50 +173,54 @@ lemma sunLHS_le_sunDefect_mul_unionCard (S : Finset (G × Subgroup G)) :
     simp only [Nat.cast_zero]
     exact mul_nonneg (le_of_lt (sunDefect_pos G)) (Nat.cast_nonneg _)
 
+private lemma sunDefect_le_of_mulEquiv {A B : Type*} [Group A] [Fintype A] [Group B] [Fintype B]
+    (φ : A ≃* B) : sunDefect A ≤ sunDefect B := by
+  classical
+  rw [sunDefect_le_iff]
+  intro S hS
+  let S' : Finset (B × Subgroup B) := S.image (fun p => (φ p.1, p.2.map φ.toMonoidHom))
+  have hS'ne : S'.Nonempty := hS.image _
+  have hLHS : sunLHS A S = sunLHS B S' := by
+    unfold sunLHS
+    congr 1
+    ext d
+    simp only [mem_sunDivisors, S', Finset.mem_image]
+    constructor
+    · rintro ⟨p, hp, hdp⟩
+      refine ⟨(φ p.1, p.2.map φ.toMonoidHom), ⟨p, hp, rfl⟩, ?_⟩
+      have hc : Nat.card (p.2.map φ.toMonoidHom) = Nat.card p.2 :=
+        Nat.card_congr (φ.subgroupMap p.2).toEquiv.symm
+      rwa [hc]
+    · rintro ⟨q, ⟨p, hp, rfl⟩, hdq⟩
+      have hc : Nat.card (p.2.map φ.toMonoidHom) = Nat.card p.2 :=
+        Nat.card_congr (φ.subgroupMap p.2).toEquiv.symm
+      exact ⟨p, hp, hc ▸ hdq⟩
+  have hU : unionCard A S = unionCard B S' := by
+    unfold unionCard
+    refine Finset.card_bij (fun x _ => φ x) ?_ ?_ ?_
+    · intro x hx
+      simp only [unionSet, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      rcases hx with ⟨p, hp, h, hh, hmul⟩
+      simp only [smul_eq_mul] at hmul
+      refine ⟨(φ p.1, p.2.map φ.toMonoidHom), Finset.mem_image_of_mem _ hp,
+        φ h, ⟨h, hh, rfl⟩, ?_⟩
+      simp only [smul_eq_mul]
+      rw [← map_mul, hmul]
+    · intro x₁ _ x₂ _ h
+      exact φ.injective h
+    · intro y hy
+      simp only [unionSet, Finset.mem_filter, Finset.mem_univ, true_and, S', Finset.mem_image] at hy ⊢
+      rcases hy with ⟨q, ⟨p, hp, rfl⟩, b, ⟨a, ha, rfl⟩, hba⟩
+      simp only [smul_eq_mul] at hba
+      refine ⟨p.1 * a, ⟨p, hp, a, ha, rfl⟩, ?_⟩
+      rw [map_mul, hba]
+  rw [hLHS, hU]
+  exact (sunDefect_le_iff B).mp le_rfl S' hS'ne
+
 /-- Invariance of `sunDefect` under group isomorphism. -/
 lemma sunDefect_congr {H : Type*} [Group H] [Fintype H] (e : G ≃* H) :
-    sunDefect G = sunDefect H := by
-  classical
-  have hle : ∀ (A B : Type*) [Group A] [Fintype A] [Group B] [Fintype B] (φ : A ≃* B),
-      sunDefect A ≤ sunDefect B := by
-    intro A B _ _ _ _ φ
-    rw [sunDefect_le_iff]
-    intro S hS
-    let S' : Finset (B × Subgroup B) := S.image (fun p => (φ p.1, p.2.map φ.toMonoidHom))
-    have hS'ne : S'.Nonempty := hS.image _
-    have hLHS : sunLHS A S = sunLHS B S' := by
-      unfold sunLHS
-      congr 1
-      ext d
-      simp only [mem_sunDivisors, S', Finset.mem_image]
-      constructor
-      · rintro ⟨p, hp, hdp⟩
-        refine ⟨(φ p.1, p.2.map φ.toMonoidHom), ⟨p, hp, rfl⟩, ?_⟩
-        have hc : Nat.card (p.2.map φ.toMonoidHom) = Nat.card p.2 :=
-          Nat.card_congr (φ.subgroupMap p.2).toEquiv.symm
-        rwa [hc]
-      · rintro ⟨q, ⟨p, hp, rfl⟩, hdq⟩
-        have hc : Nat.card (p.2.map φ.toMonoidHom) = Nat.card p.2 :=
-          Nat.card_congr (φ.subgroupMap p.2).toEquiv.symm
-        exact ⟨p, hp, hc ▸ hdq⟩
-    have hU : unionCard A S = unionCard B S' := by
-      unfold unionCard
-      refine Finset.card_bij (fun x _ => φ x) ?_ ?_ ?_
-      · intro x hx
-        simp only [unionSet, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
-        rcases hx with ⟨p, hp, h, hh, rfl⟩
-        refine ⟨(φ p.1, p.2.map φ.toMonoidHom), Finset.mem_image_of_mem _ hp,
-          φ h, ⟨h, hh, rfl⟩, (map_mul φ p.1 h).symm⟩
-      · intro x₁ _ x₂ _ h
-        exact φ.injective h
-      · intro y hy
-        simp only [unionSet, Finset.mem_filter, Finset.mem_univ, true_and, S', Finset.mem_image] at hy ⊢
-        rcases hy with ⟨q, ⟨p, hp, rfl⟩, b, ⟨a, ha, rfl⟩, hba⟩
-        refine ⟨p.1 * a, ⟨p, hp, a, ha, rfl⟩, ?_⟩
-        rw [map_mul, hba]
-    rw [hLHS, hU]
-    exact (sunDefect_le_iff B).mp le_rfl S' hS'ne
-  exact le_antisymm (hle G H e) (hle H G e.symm)
+    sunDefect G = sunDefect H :=
+  le_antisymm (sunDefect_le_of_mulEquiv e) (sunDefect_le_of_mulEquiv e.symm)
 
 end Definitions
 
@@ -246,10 +250,11 @@ lemma card_range_gcd_eq {M d : ℕ} (hM : 0 < M) (hd : d ∣ M) :
     rcases hx with ⟨hxlt, hdiv⟩
     have hg : Nat.gcd x M = q := by
       have hg_dvd : Nat.gcd x M ∣ M := Nat.gcd_dvd_right x M
-      have hg_pos : 0 < Nat.gcd x M := Nat.pos_of_dvd_of_pos hg_dvd hM
-      have h1 : (M / Nat.gcd x M) * Nat.gcd x M = M := Nat.div_mul_cancel hg_dvd
-      rw [hdiv, hq] at h1
-      exact Nat.eq_of_mul_eq_mul_left hdpos (by linarith)
+      have h1 : d * Nat.gcd x M = d * q := by
+        calc d * Nat.gcd x M = (M / Nat.gcd x M) * Nat.gcd x M := by rw [hdiv]
+          _ = M := Nat.div_mul_cancel hg_dvd
+          _ = d * q := hq
+      exact Nat.eq_of_mul_eq_mul_left hdpos h1
     have hqx : q ∣ x := hg ▸ Nat.gcd_dvd_left x M
     refine ⟨?_, ?_⟩
     · have : q * (x / q) < q * d := by
@@ -265,13 +270,17 @@ lemma card_range_gcd_eq {M d : ℕ} (hM : 0 < M) (hd : d ∣ M) :
   · intro x₁ hx₁ x₂ hx₂ heq
     simp only [Finset.mem_filter, Finset.mem_range] at hx₁ hx₂
     have hg₁ : Nat.gcd x₁ M = q := by
-      have h1 := Nat.div_mul_cancel (Nat.gcd_dvd_right x₁ M)
-      rw [hx₁.2, hq] at h1
-      exact Nat.eq_of_mul_eq_mul_left hdpos (by linarith)
+      have h1 : d * Nat.gcd x₁ M = d * q := by
+        calc d * Nat.gcd x₁ M = (M / Nat.gcd x₁ M) * Nat.gcd x₁ M := by rw [hx₁.2]
+          _ = M := Nat.div_mul_cancel (Nat.gcd_dvd_right x₁ M)
+          _ = d * q := hq
+      exact Nat.eq_of_mul_eq_mul_left hdpos h1
     have hg₂ : Nat.gcd x₂ M = q := by
-      have h2 := Nat.div_mul_cancel (Nat.gcd_dvd_right x₂ M)
-      rw [hx₂.2, hq] at h2
-      exact Nat.eq_of_mul_eq_mul_left hdpos (by linarith)
+      have h2 : d * Nat.gcd x₂ M = d * q := by
+        calc d * Nat.gcd x₂ M = (M / Nat.gcd x₂ M) * Nat.gcd x₂ M := by rw [hx₂.2]
+          _ = M := Nat.div_mul_cancel (Nat.gcd_dvd_right x₂ M)
+          _ = d * q := hq
+      exact Nat.eq_of_mul_eq_mul_left hdpos h2
     have hq₁ : q ∣ x₁ := hg₁ ▸ Nat.gcd_dvd_left x₁ M
     have hq₂ : q ∣ x₂ := hg₂ ▸ Nat.gcd_dvd_left x₂ M
     calc x₁ = q * (x₁ / q) := (Nat.mul_div_cancel' hq₁).symm
@@ -281,7 +290,7 @@ lemma card_range_gcd_eq {M d : ℕ} (hM : 0 < M) (hd : d ∣ M) :
     simp only [Finset.mem_filter, Finset.mem_range] at hk ⊢
     rcases hk with ⟨hklt, hcop⟩
     refine ⟨q * k, ⟨?_, ?_⟩, Nat.mul_div_cancel_left k hqpos⟩
-    · rw [hq, mul_comm]
+    · rw [hq, mul_comm d q]
       exact Nat.mul_lt_mul_of_pos_left hklt hqpos
     · have hg : Nat.gcd (q * k) M = q := by
         rw [hq, mul_comm d q, Nat.gcd_mul_left, hcop.symm.gcd_eq_one, mul_one]
@@ -301,13 +310,16 @@ theorem sunLHS_eq_card_fin (S : Finset (G × Subgroup G)) :
     rw [mem_sunDivisors]
     constructor <;> rintro ⟨p, hp, h⟩ <;> refine ⟨p, hp, ?_⟩
     · have hmul : p.2.index * Nat.card p.2 = M := by
+        dsimp [M]
         rw [← Nat.card_eq_fintype_card]
         exact Subgroup.index_mul_card p.2
       have hdvd : p.2.index ∣ Nat.gcd x M := Nat.dvd_gcd h ⟨Nat.card p.2, hmul.symm⟩
       rcases hdvd with ⟨t, ht⟩
       have hgt : Nat.gcd x M ∣ M := Nat.gcd_dvd_right x M
-      have h1 : (M / Nat.gcd x M) * Nat.gcd x M = M := Nat.div_mul_cancel hgt
-      rw [ht, ← hmul] at h1
+      have h1 : (M / Nat.gcd x M) * (p.2.index * t) = p.2.index * Nat.card p.2 := by
+        calc (M / Nat.gcd x M) * (p.2.index * t) = (M / Nat.gcd x M) * Nat.gcd x M := by rw [← ht]
+          _ = M := Nat.div_mul_cancel hgt
+          _ = p.2.index * Nat.card p.2 := hmul.symm
       have hpos : 0 < p.2.index := by
         have : p.2.index ≠ 0 := by
           intro h0; rw [h0, zero_mul] at hmul; omega
@@ -319,6 +331,7 @@ theorem sunLHS_eq_card_fin (S : Finset (G × Subgroup G)) :
           _ = p.2.index * Nat.card p.2 := h1
       exact (Nat.eq_of_mul_eq_mul_left hpos h2).symm
     · have hmul : p.2.index * Nat.card p.2 = M := by
+        dsimp [M]
         rw [← Nat.card_eq_fintype_card]
         exact Subgroup.index_mul_card p.2
       rcases h with ⟨t, ht⟩
@@ -356,6 +369,7 @@ theorem sunLHS_eq_card_fin (S : Finset (G × Subgroup G)) :
     exact (Finset.mem_filter.mp hx).2
 
 /-- `ZMod |G|` divisibility equivalence for `sunLHS`. -/
+open scoped Classical in
 theorem sunLHS_eq_card_zmod (S : Finset (G × Subgroup G)) :
     sunLHS G S =
       (Finset.univ.filter (fun x : ZMod (Fintype.card G) =>
@@ -414,7 +428,7 @@ lemma sum_truncGeomWeight_ge {p e u : ℕ} (hp : 1 ≤ p) (hu : u ≤ e) :
   induction k generalizing u with
   | zero =>
     have hue : u = e := by omega
-    subst hue
+    rw [hue]
     have hfilt : (Finset.range (e + 1)).filter (e ≤ ·) = {e} := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
@@ -434,11 +448,12 @@ lemma sum_truncGeomWeight_ge {p e u : ℕ} (hp : 1 ≤ p) (hu : u ≤ e) :
     rw [hfilt, Finset.sum_insert hnotmem, ih hu1 (by omega)]
     have hult : u < e := by omega
     have hexp : e - 1 - u = k := by omega
-    simp only [truncGeomWeight, hult, ↓reduceIte, hexp]
+    have hexp2 : e - (u + 1) = k := by omega
+    simp only [truncGeomWeight, hult, ↓reduceIte, hexp, hexp2]
     have h1 : (p - 1) * p ^ k + p ^ k = p * p ^ k := by
       have : (p - 1 + 1) * p ^ k = p * p ^ k := by rw [Nat.sub_add_cancel hp]
       linarith
-    rw [h1, pow_succ']
+    rw [h1, hk, pow_succ']
 
 /-- 1D single-prime truncated geometric convolution inequality in pure `ℕ`. -/
 lemma truncGeom_conv_1d {ι : Type*} (I : Finset ι) (u v : ι → ℕ)
@@ -551,7 +566,7 @@ theorem truncGeom_conv_le {ι : Type*} (P : Finset ℕ) (hP : ∀ p ∈ P, 1 ≤
           split_ifs with h
           · subst h; exact hmem.1
           · exact hmem.2 q (Finset.mem_of_mem_insert_of_ne hq h)
-        · ext
+        · apply Prod.ext
           · simp
           · funext q hq
             have hne : q ≠ p := fun h => hpP₀ (h ▸ hq)
@@ -576,10 +591,12 @@ theorem truncGeom_conv_le {ι : Type*} (P : Finset ℕ) (hP : ∀ p ∈ P, 1 ≤
           intro ⟨q, hq⟩ _
           have hne : q ≠ p := fun h => hpP₀ (h ▸ hq)
           simp [hne]
-        · intro a _ b _ h; exact Subtype.ext (congrArg Subtype.val h)
+        · intro a _ b _ h
+          exact Subtype.ext (by simpa using congrArg Subtype.val h)
       · simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
         rintro ⟨q, hq, heq⟩
-        exact hpP₀ (congrArg Subtype.val heq ▸ hq)
+        have hqp : q = p := by simpa using congrArg Subtype.val heq
+        exact hpP₀ (hqp ▸ hq)
     -- Rewrite both sides using `hdecomp` and `hbw`
     rw [hdecomp (fun q => a q + b q)]
     rw [hdecomp a]
@@ -758,7 +775,7 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
   have hf_dvd : ∀ x ∈ P.pi (fun p => Finset.range (e p + 1)), f x ∣ M := by
     intro x hx
     have hMprod : M = ∏ p ∈ P, p ^ e p := by
-      have h1 := (Nat.factorization_prod_pow_eq_self (Nat.ne_of_gt hM)).symm
+      have h1 := (Nat.prod_factorization_pow_eq_self (Nat.ne_of_gt hM)).symm
       rw [Finsupp.prod] at h1
       have hsupp : M.factorization.support = M.primeFactors := Nat.support_factorization M
       rw [hsupp] at h1
@@ -814,7 +831,7 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
         rw [Nat.sub_sub_self (hle a.1)]
       rw [h1]
       have hsub : d.primeFactors ⊆ P := subset_trans (Nat.primeFactors_mono hdM (Nat.ne_of_gt hM)) hPsub
-      have h2 := Nat.factorization_prod_pow_eq_self hdpos
+      have h2 := Nat.prod_factorization_pow_eq_self hdpos
       rw [Finsupp.prod, Nat.support_factorization] at h2
       rw [← h2]
       exact (Finset.prod_subset hsub (fun p _ hpnot => by
@@ -822,6 +839,7 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
         simp [hpnot])).symm
     simp only [Finset.mem_filter, Finset.mem_pi, Finset.mem_range]
     refine ⟨fun p _ => Nat.lt_succ_of_le (Nat.sub_le _ _), ?_⟩
+    change pred (f (fun p _ => e p - d.factorization p))
     rwa [hfd]
   · intro d₁ hd₁ d₂ hd₂ heq
     simp only [Finset.mem_filter, Nat.mem_divisors] at hd₁ hd₂
@@ -846,7 +864,8 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
   · intro x hx
     simp only [Finset.mem_filter, Finset.mem_pi, Finset.mem_range] at hx
     rcases hx with ⟨hxbox, hpred⟩
-    have hfx_dvd : f x ∣ M := hf_dvd x (Finset.mem_pi.mpr hxbox)
+    have hfx_dvd : f x ∣ M :=
+      hf_dvd x (Finset.mem_pi.mpr (fun p hp => Finset.mem_range.mpr (hxbox p hp)))
     have hfx_pos : f x ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hM) hfx_dvd
     refine ⟨f x, ?_, ?_⟩
     · simp only [Finset.mem_filter, Nat.mem_divisors]
@@ -855,7 +874,7 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
       have hfac : (f x).factorization p = e p - x p hp := by
         unfold f
         rw [Nat.factorization_prod (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero)]
-        rw [Finsupp.finset_sum_apply]
+        rw [Finsupp.coe_finset_sum, Finset.sum_apply]
         have hsingle : ∀ a ∈ P.attach,
             (a.1 ^ (e a.1 - x a.1 a.2)).factorization p =
               if a = ⟨p, hp⟩ then e p - x p hp else 0 := by
@@ -892,7 +911,7 @@ lemma sum_divisors_totient_eq_box {M : ℕ} (hM : 0 < M) (P : Finset ℕ)
       rw [Nat.sub_sub_self (hle a.1)]
     rw [h1]
     have hsub : d.primeFactors ⊆ P := subset_trans (Nat.primeFactors_mono hd.1.1 (Nat.ne_of_gt hM)) hPsub
-    have h2 := Nat.factorization_prod_pow_eq_self hdpos
+    have h2 := Nat.prod_factorization_pow_eq_self hdpos
     rw [Finsupp.prod, Nat.support_factorization] at h2
     rw [← h2]
     exact Finset.prod_subset hsub (fun p _ hpnot => by
@@ -1000,15 +1019,20 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
               have ha0 : a i ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hq) (ha i hi)
               have hb0 : b i ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hn) (hb i hi)
               have hpx_dvd : p ^ (ea p - x p hp) ∣ a i :=
-                dvd_trans (Finset.dvd_prod_of_mem _ (Finset.mem_attach P ⟨p, hp⟩)) hax
+                dvd_trans (Finset.dvd_prod_of_mem
+                  (f := fun q : {r // r ∈ P} => q.1 ^ (ea q.1 - x q.1 q.2))
+                  (Finset.mem_attach P ⟨p, hp⟩)) hax
               have hpy_dvd : p ^ (eb p - y p hp) ∣ b i :=
-                dvd_trans (Finset.dvd_prod_of_mem _ (Finset.mem_attach P ⟨p, hp⟩)) hby
+                dvd_trans (Finset.dvd_prod_of_mem
+                  (f := fun q : {r // r ∈ P} => q.1 ^ (eb q.1 - y q.1 q.2))
+                  (Finset.mem_attach P ⟨p, hp⟩)) hby
               have hle1 : ea p - x p hp ≤ (a i).factorization p :=
                 ((hPprime p hp).pow_dvd_iff_le_factorization ha0).mp hpx_dvd
               have hle2 : eb p - y p hp ≤ (b i).factorization p :=
                 ((hPprime p hp).pow_dvd_iff_le_factorization hb0).mp hpy_dvd
               have hxle : x p hp ≤ ea p := Nat.lt_succ_iff.mp (Finset.mem_range.mp (hx p hp))
               have hyle : y p hp ≤ eb p := Nat.lt_succ_iff.mp (Finset.mem_range.mp (hy p hp))
+              dsimp only [u, v]
               exact ⟨by omega, by omega⟩
             · have ha0 : a i ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hq) (ha i hi)
               have hb0 : b i ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hn) (hb i hi)
@@ -1020,7 +1044,7 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
                   (Finset.prod_ne_zero_iff.mpr (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero)) hm]
                 intro p
                 rw [Nat.factorization_prod (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero),
-                  Finsupp.finset_sum_apply]
+                  Finsupp.coe_finset_sum, Finset.sum_apply]
                 by_cases hp : p ∈ P
                 · have hsingle : ∀ a ∈ P.attach,
                       (a.1 ^ (em a.1 - w a.1 a.2)).factorization p =
@@ -1040,19 +1064,23 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
                   rw [Finset.sum_eq_zero hzero]; exact Nat.zero_le _
               refine ⟨hdvd_gen (b i) hb0 eb y (fun p hp => ?_),
                       hdvd_gen (a i) ha0 ea x (fun p hp => ?_)⟩
-              · have := (h p hp).2
+              · have hvi := (h p hp).2
+                dsimp only [v] at hvi
                 have hble : (b i).factorization p ≤ eb p :=
                   (Nat.factorization_le_iff_dvd hb0 (Nat.ne_of_gt hn)).mpr (hb i hi) p
                 omega
-              · have := (h p hp).1
+              · have hui := (h p hp).1
+                dsimp only [u] at hui
                 have hale : (a i).factorization p ≤ ea p :=
                   (Nat.factorization_le_iff_dvd ha0 (Nat.ne_of_gt hq)).mpr (ha i hi) p
                 omega
-          split_ifs with h1 h2
-          · rfl
-          · exfalso; exact h2 (hcond.mp h1)
-          · exfalso; exact h1 (hcond.mpr h2)
-          · rw [mul_zero]
+          by_cases hc : ∃ i ∈ I,
+              (∏ p ∈ P.attach, p.1 ^ (eb p.1 - y p.1 p.2)) ∣ b i ∧
+              (∏ p ∈ P.attach, p.1 ^ (ea p.1 - x p.1 p.2)) ∣ a i
+          · simp [hc, hcond.mp hc]
+          · have hc' : ¬ ∃ i ∈ I, ∀ p (hp : p ∈ P), u i p ≤ x p hp ∧ v i p ≤ y p hp :=
+              fun h => hc (hcond.mpr h)
+            simp [hc, hc']
   rw [hRHS_eq]
   -- Match LHS box sum with `truncGeom_conv_le`
   have hLHS_eq :
@@ -1062,8 +1090,7 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
       ∑ z ∈ P.pi (fun p => Finset.range (ea p + eb p + 1)),
         (if ∃ i ∈ I, ∀ p (hp : p ∈ P), u i p + v i p ≤ z p hp
           then boxWeight P (fun p => ea p + eb p) z else 0) := by
-    have hfun : (fun p => (q * n).factorization p) = (fun p => ea p + eb p) := funext heab
-    rw [hfun]
+    simp_rw [heab]
     apply Finset.sum_congr rfl
     intro z hz
     rw [Finset.mem_pi] at hz
@@ -1075,7 +1102,9 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
         have ha0 : a i ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hq) (ha i hi)
         have hb0 : b i ≠ 0 := ne_zero_of_dvd_ne_zero (Nat.ne_of_gt hn) (hb i hi)
         have hpz : p ^ (ea p + eb p - z p hp) ∣ a i * b i :=
-          dvd_trans (Finset.dvd_prod_of_mem _ (Finset.mem_attach P ⟨p, hp⟩)) h
+          dvd_trans (Finset.dvd_prod_of_mem
+            (f := fun q : {r // r ∈ P} => q.1 ^ (ea q.1 + eb q.1 - z q.1 q.2))
+            (Finset.mem_attach P ⟨p, hp⟩)) h
         have hle : ea p + eb p - z p hp ≤ (a i * b i).factorization p :=
           ((hPprime p hp).pow_dvd_iff_le_factorization (mul_ne_zero ha0 hb0)).mp hpz
         rw [Nat.factorization_mul ha0 hb0, Finsupp.add_apply] at hle
@@ -1093,7 +1122,7 @@ lemma double_sunLHS_ge_sunLHS {ι : Type*} (I : Finset ι) {q n : ℕ} (hq : 0 <
           (mul_ne_zero ha0 hb0)]
         intro p
         rw [Nat.factorization_prod (fun x _ => pow_ne_zero _ (hPprime x.1 x.2).ne_zero),
-          Finsupp.finset_sum_apply, Nat.factorization_mul ha0 hb0, Finsupp.add_apply]
+          Finsupp.coe_finset_sum, Finset.sum_apply, Nat.factorization_mul ha0 hb0, Finsupp.add_apply]
         by_cases hp : p ∈ P
         · have hsingle : ∀ x ∈ P.attach,
               (x.1 ^ (ea x.1 + eb x.1 - z x.1 x.2)).factorization p =
@@ -1158,11 +1187,9 @@ lemma card_map_mul_card_inf (N : Subgroup G) [N.Normal] (H : Subgroup G) :
 /-- **Theorem 1 (Submultiplicativity of the Sun Defect, Zero CFSG):**
 For every finite group `G` and normal subgroup `N ◁ G`,
 `sunDefect G ≤ sunDefect N * sunDefect (G ⧸ N)`. -/
-theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] :
+theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] [Fintype N] [Fintype (G ⧸ N)] :
     sunDefect G ≤ sunDefect N * sunDefect (G ⧸ N) := by
   classical
-  letI : Fintype N := Fintype.ofFinite N
-  letI : Fintype (G ⧸ N) := Fintype.ofFinite (G ⧸ N)
   rw [sunDefect_le_iff]
   intro S hS
   let π : G →* G ⧸ N := QuotientGroup.mk' N
@@ -1202,8 +1229,10 @@ theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] :
           simp only [pickN, hex_n, ↓reduceDIte]
           exact Classical.choose_spec hex_n
         rcases hpick with ⟨h₁, hh₁, hmul₁⟩
+        simp only [smul_eq_mul] at hmul₁ hkn
         refine ⟨⟨p, hpS, h₁ * (k : G), p.2.mul_mem hh₁ hk, ?_⟩, ?_⟩
-        · rw [← mul_assoc, hmul₁, ← hkn, Submonoid.coe_mul, mul_assoc]
+        · simp only [smul_eq_mul]
+          rw [← mul_assoc, hmul₁, ← hkn, Submonoid.coe_mul, mul_assoc]
         · rw [map_mul, (QuotientGroup.eq_one_iff (n : G)).mpr n.2, mul_one]
       · intro n₁ _ n₂ _ heq
         exact Subtype.ext (mul_left_cancel heq)
@@ -1220,6 +1249,7 @@ theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] :
       rcases hmemy with ⟨q, ⟨h, hh, rfl⟩, hqeq⟩
       have hpIy : p ∈ Iy := by
         simp only [Iy, Finset.mem_filter]
+        simp only [smul_eq_mul] at hqeq
         refine ⟨hpS, p.1 * h, ⟨h, hh, rfl⟩, ?_⟩
         rw [map_mul, hqeq]
       exact ⟨(pickN p, p.2.subgroupOf N), Finset.mem_image_of_mem _ hpIy, hdp⟩
@@ -1287,8 +1317,13 @@ theorem sunDefect_mul_le (N : Subgroup G) [N.Normal] :
             (fun p => (Nat.card (p.2.map π)).divisors) =
           sunDivisors (G ⧸ N) ((S.filter (fun p => d ∣ Nat.card (p.2.subgroupOf N))).image
             (fun p => (π p.1, p.2.map π))) := by
-        unfold sunDivisors
-        rw [Finset.biUnion_image]
+        ext c
+        simp only [sunDivisors, Finset.mem_biUnion, Finset.mem_image]
+        constructor
+        · rintro ⟨p, hp, hc⟩
+          exact ⟨(π p.1, p.2.map π), ⟨p, hp, rfl⟩, hc⟩
+        · rintro ⟨q, ⟨p, hp, rfl⟩, hc⟩
+          exact ⟨p, hp, hc⟩
       rw [hbi]
       exact sunLHS_le_sunDefect_mul_unionCard (G ⧸ N) _
     calc ((∑ d ∈ (Nat.card N).divisors, Nat.totient d *
@@ -1338,7 +1373,9 @@ lemma sunDefect_of_card_prime {p : ℕ} (hp : p.Prime) (hcard : Fintype.card G =
   norm_cast
   by_cases htop : ∃ q ∈ S, Nat.card q.2 = p
   · rcases htop with ⟨q, hqS, hqcard⟩
-    have hqtop : q.2 = ⊤ := Subgroup.eq_top_of_card_eq q.2 (by rw [Nat.card_eq_fintype_card, hcard]; exact hqcard)
+    have hqtop : q.2 = ⊤ := by
+      letI : Fintype q.2 := Fintype.ofFinite _
+      exact Subgroup.eq_top_of_card_eq q.2 (by rw [← Nat.card_eq_fintype_card, hqcard, Nat.card_eq_fintype_card, hcard])
     have hu : unionCard G S = p := by
       have h1 : unionSet G S = Finset.univ := by
         ext x
@@ -1377,11 +1414,60 @@ lemma sunDefect_of_card_one (hcard : Fintype.card G = 1) : sunDefect G = 1 := by
     _ = 1 := by rw [Nat.sum_totient, hcard]
     _ ≤ unionCard G S := unionCard_pos_of_nonempty G hS
 
+/-- Strict subgroup cardinality drop for finite groups (immune to Mathlib API renames). -/
+lemma subgroup_card_lt_card_of_ne_top {H : Type*} [Group H] [Finite H]
+    {K : Subgroup H} (hK : K ≠ ⊤) : Nat.card K < Nat.card H := by
+  have hlag := Subgroup.index_mul_card K
+  have hne1 : K.index ≠ 1 := fun h1 => hK (Subgroup.index_eq_one.mp h1)
+  have hpos : 0 < Nat.card K := Nat.card_pos
+  have hipos : 0 < K.index := by
+    by_contra h0
+    have : K.index = 0 := by omega
+    rw [this, zero_mul] at hlag
+    have := Nat.card_pos (α := H)
+    omega
+  have h2 : 2 ≤ K.index := by omega
+  nlinarith
+
+lemma subgroup_card_lt_of_lt {H : Type*} [Group H] [Finite H]
+    {K L : Subgroup H} (h : K < L) : Nat.card K < Nat.card L := by
+  have hle : K ≤ L := le_of_lt h
+  have hne : K.subgroupOf L ≠ ⊤ := by
+    intro htop
+    apply ne_of_lt h
+    exact le_antisymm hle (fun x hx => htop.symm ▸ Subgroup.mem_top (⟨x, hx⟩ : L))
+  have hcard : Nat.card (K.subgroupOf L) = Nat.card K :=
+    Nat.card_congr
+      { toFun := fun ⟨⟨x, _⟩, hx⟩ => ⟨x, hx⟩
+        invFun := fun ⟨x, hx⟩ => ⟨⟨x, hle hx⟩, hx⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl }
+  rw [← hcard]
+  exact subgroup_card_lt_card_of_ne_top hne
+
+lemma card_alternatingGroup_fin (n : ℕ) (hn : 2 ≤ n) :
+    2 * Fintype.card (alternatingGroup (Fin n)) = n.factorial := by
+  have hsurj : Function.Surjective (Equiv.Perm.sign : Equiv.Perm (Fin n) →* ℤˣ) := by
+    intro u
+    rcases Int.units_eq_one_or u with rfl | rfl
+    · exact ⟨1, map_one _⟩
+    · exact ⟨Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩,
+        Equiv.Perm.sign_swap (by intro h; have := congrArg Fin.val h; omega)⟩
+  have hker : (Equiv.Perm.sign : Equiv.Perm (Fin n) →* ℤˣ).ker = alternatingGroup (Fin n) := by
+    ext g; exact Equiv.Perm.mem_alternatingGroup.symm
+  have h1 := Subgroup.index_mul_card (alternatingGroup (Fin n))
+  have h2 : (alternatingGroup (Fin n)).index = 2 := by
+    rw [Subgroup.index_eq_card, ← hker]
+    rw [Nat.card_congr (QuotientGroup.quotientKerEquivOfSurjective _ hsurj).toEquiv]
+    rw [Nat.card_eq_fintype_card]; decide
+  rw [h2, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_perm, Fintype.card_fin] at h1
+  exact h1
+
 /-- **New 3-Line Proof of Z.-W. Sun's 2004 Theorem:**
 Every finite solvable group `G` satisfies `sunDefect G = 1`. -/
-theorem sunDefect_solvable [IsSolvable G] : sunDefect G = 1 := by
+theorem sunDefect_solvable [Group.IsSolvable G] : sunDefect G = 1 := by
   -- Strong induction on `n = Fintype.card G`
-  suffices ∀ n : ℕ, ∀ (H : Type _) [Group H] [Fintype H] [IsSolvable H],
+  suffices ∀ n : ℕ, ∀ (H : Type _) [Group H] [Fintype H] [Group.IsSolvable H],
       Fintype.card H = n → sunDefect H = 1 from this (Fintype.card G) G rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -1390,7 +1476,7 @@ theorem sunDefect_solvable [IsSolvable G] : sunDefect G = 1 := by
     by_cases hn1 : n ≤ 1
     · have h1 : Fintype.card H = 1 := le_antisymm (hcard.symm ▸ hn1) Fintype.card_pos
       exact sunDefect_of_card_one h1
-    · push_neg at hn1
+    · push Not at hn1
       haveI : Nontrivial H := Fintype.one_lt_card_iff_nontrivial.mp (hcard.symm ▸ hn1)
       -- First handle the case where `H` is abelian (pick a prime-order cyclic subgroup via Cauchy)
       by_cases hab : commutator H = ⊥
@@ -1424,8 +1510,7 @@ theorem sunDefect_solvable [IsSolvable G] : sunDefect G = 1 := by
         exact le_antisymm hle (one_le_sunDefect H)
       · -- Non-abelian solvable: `⊥ < commutator H < ⊤`, so BOTH `commutator H` and `H ⧸ commutator H` are strictly smaller!
         let D : Subgroup H := commutator H
-        have hDlt : D < ⊤ := by
-          refine lt_top_iff_ne_top.mpr ?_
+        have hDne : D ≠ ⊤ := by
           intro htop
           have hder : ∀ k : ℕ, derivedSeries H k = ⊤ := by
             intro k
@@ -1434,14 +1519,14 @@ theorem sunDefect_solvable [IsSolvable G] : sunDefect G = 1 := by
             | succ k ihk =>
               rw [derivedSeries_succ, ihk]
               exact htop
-          obtain ⟨k, hk⟩ := solvable_iff_derivedSeries_eq_bot.mp (inferInstance : IsSolvable H)
+          obtain ⟨k, hk⟩ := solvable_iff_derivedSeries_eq_bot.mp (inferInstance : Group.IsSolvable H)
           have : (⊤ : Subgroup H) = ⊥ := (hder k).symm.trans hk
           exact bot_ne_top this.symm
         letI : Fintype D := Fintype.ofFinite D
         letI : Fintype (H ⧸ D) := Fintype.ofFinite (H ⧸ D)
         have hDcard_lt : Fintype.card D < n := by
           rw [← hcard, ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
-          exact Subgroup.card_lt_card hDlt
+          exact subgroup_card_lt_card_of_ne_top hDne
         have hQcard_lt : Fintype.card (H ⧸ D) < n := by
           have hDgt1 : 1 < Fintype.card D := by
             have hne : D ≠ ⊥ := hab
@@ -1471,14 +1556,16 @@ section ElementaryCosetBounds
 
 variable {G : Type*} [Group G] [Fintype G]
 
+open scoped Classical in
 lemma card_coset_eq (g : G) (H : Subgroup G) :
     (Finset.univ.filter (fun x : G => x ∈ g • (H : Set G))).card = Nat.card H := by
-  classical
   letI : Fintype H := Fintype.ofFinite H
   rw [Nat.card_eq_fintype_card]
-  refine Finset.card_bij (fun x hx => ⟨g⁻¹ * x, ?_⟩) ?_ ?_ ?_
-  · rcases (Finset.mem_filter.mp hx).2 with ⟨h, hh, rfl⟩
-    simpa using hh
+  refine Finset.card_bij (fun x hx => (⟨g⁻¹ * x, ?_⟩ : H)) ?_ ?_ ?_
+  · rcases (Finset.mem_filter.mp hx).2 with ⟨h, hh, hmul⟩
+    simp only [smul_eq_mul] at hmul
+    rw [← hmul, inv_mul_cancel_left]
+    exact hh
   · intro _ _; exact Finset.mem_univ _
   · intro x₁ _ x₂ _ heq
     exact mul_left_cancel (congrArg Subtype.val heq)
@@ -1487,27 +1574,28 @@ lemma card_coset_eq (g : G) (H : Subgroup G) :
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨h.1, h.2, rfl⟩
 
+open scoped Classical in
 lemma card_inter_cosets_le_gcd (g₁ g₂ : G) (H₁ H₂ : Subgroup G) :
     (Finset.univ.filter (fun x : G => x ∈ g₁ • (H₁ : Set G) ∧ x ∈ g₂ • (H₂ : Set G))).card ≤
       Nat.gcd (Nat.card H₁) (Nat.card H₂) := by
-  classical
   by_cases hne : ∃ x₀ : G, x₀ ∈ g₁ • (H₁ : Set G) ∧ x₀ ∈ g₂ • (H₂ : Set G)
   · rcases hne with ⟨x₀, hx₁, hx₂⟩
     have hcard : (Finset.univ.filter (fun x : G => x ∈ g₁ • (H₁ : Set G) ∧ x ∈ g₂ • (H₂ : Set G))).card =
         Nat.card (H₁ ⊓ H₂ : Subgroup G) := by
       letI : Fintype (H₁ ⊓ H₂ : Subgroup G) := Fintype.ofFinite _
       rw [Nat.card_eq_fintype_card]
-      refine Finset.card_bij (fun x hx => ⟨x₀⁻¹ * x, ?_⟩) ?_ ?_ ?_
+      refine Finset.card_bij (fun x hx => (⟨x₀⁻¹ * x, ?_⟩ : (H₁ ⊓ H₂ : Subgroup G))) ?_ ?_ ?_
       · rcases (Finset.mem_filter.mp hx).2 with ⟨hx1, hx2⟩
-        rcases hx₁ with ⟨a₁, ha₁, rfl⟩
+        rcases hx₁ with ⟨a₁, ha₁, ha₁eq⟩
         rcases hx1 with ⟨b₁, hb₁, h1⟩
         rcases hx₂ with ⟨a₂, ha₂, h2⟩
         rcases hx2 with ⟨b₂, hb₂, h3⟩
+        simp only [smul_eq_mul] at ha₁eq h1 h2 h3
         refine ⟨?_, ?_⟩
-        · have : (g₁ * a₁)⁻¹ * x = a₁⁻¹ * b₁ := by
-            rw [← h1, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+        · have : x₀⁻¹ * x = a₁⁻¹ * b₁ := by
+            rw [← ha₁eq, ← h1, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
           rw [this]; exact H₁.mul_mem (H₁.inv_mem ha₁) hb₁
-        · have : (g₁ * a₁)⁻¹ * x = a₂⁻¹ * b₂ := by
+        · have : x₀⁻¹ * x = a₂⁻¹ * b₂ := by
             rw [← h2, ← h3, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
           rw [this]; exact H₂.mul_mem (H₂.inv_mem ha₂) hb₂
       · intro _ _; exact Finset.mem_univ _
@@ -1516,10 +1604,12 @@ lemma card_inter_cosets_le_gcd (g₁ g₂ : G) (H₁ H₂ : Subgroup G) :
       · intro ⟨k, hk₁, hk₂⟩ _
         refine ⟨x₀ * k, ?_, by simp⟩
         simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        rcases hx₁ with ⟨a₁, ha₁, rfl⟩
+        rcases hx₁ with ⟨a₁, ha₁, ha₁eq⟩
         rcases hx₂ with ⟨a₂, ha₂, h2⟩
-        exact ⟨⟨a₁ * k, H₁.mul_mem ha₁ hk₁, by group⟩,
-               ⟨a₂ * k, H₂.mul_mem ha₂ hk₂, by rw [← mul_assoc, h2]⟩⟩
+        simp only [smul_eq_mul] at ha₁eq h2
+        refine ⟨⟨a₁ * k, H₁.mul_mem ha₁ hk₁, ?_⟩, ⟨a₂ * k, H₂.mul_mem ha₂ hk₂, ?_⟩⟩
+        · simp only [smul_eq_mul]; rw [← mul_assoc, ha₁eq]
+        · simp only [smul_eq_mul]; rw [← mul_assoc, h2]
     rw [hcard]
     have hd1 : Nat.card (H₁ ⊓ H₂ : Subgroup G) ∣ Nat.card H₁ :=
       Subgroup.card_dvd_of_le inf_le_left
@@ -1528,7 +1618,7 @@ lemma card_inter_cosets_le_gcd (g₁ g₂ : G) (H₁ H₂ : Subgroup G) :
     have hd : Nat.card (H₁ ⊓ H₂ : Subgroup G) ∣ Nat.gcd (Nat.card H₁) (Nat.card H₂) :=
       Nat.dvd_gcd hd1 hd2
     exact Nat.le_of_dvd (Nat.gcd_pos_of_pos_left _ Nat.card_pos) hd
-  · push_neg at hne
+  · push Not at hne
     have hempty : Finset.univ.filter (fun x : G => x ∈ g₁ • (H₁ : Set G) ∧ x ∈ g₂ • (H₂ : Set G)) = ∅ := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
@@ -1595,15 +1685,22 @@ lemma three_coset_union_card_ge {S : Finset (G × Subgroup G)} {p₁ p₂ p₃ :
   have hc2 : C₂.card = Nat.card p₂.2 := card_coset_eq p₂.1 p₂.2
   have hc3 : C₃.card = Nat.card p₃.2 := card_coset_eq p₃.1 p₃.2
   have hi23 : (C₂ ∩ C₃).card ≤ Nat.gcd (Nat.card p₂.2) (Nat.card p₃.2) := by
-    convert card_inter_cosets_le_gcd p₂.1 p₃.1 p₂.2 p₃.2 using 2; ext x; simp [C₂, C₃]
+    have : C₂ ∩ C₃ = Finset.univ.filter (fun x : G => x ∈ p₂.1 • (p₂.2 : Set G) ∧ x ∈ p₃.1 • (p₃.2 : Set G)) := by
+      ext x; simp [C₂, C₃]
+    rw [this]; exact card_inter_cosets_le_gcd p₂.1 p₃.1 p₂.2 p₃.2
   have hi12 : (C₁ ∩ C₂).card ≤ Nat.gcd (Nat.card p₁.2) (Nat.card p₂.2) := by
-    convert card_inter_cosets_le_gcd p₁.1 p₂.1 p₁.2 p₂.2 using 2; ext x; simp [C₁, C₂]
+    have : C₁ ∩ C₂ = Finset.univ.filter (fun x : G => x ∈ p₁.1 • (p₁.2 : Set G) ∧ x ∈ p₂.1 • (p₂.2 : Set G)) := by
+      ext x; simp [C₁, C₂]
+    rw [this]; exact card_inter_cosets_le_gcd p₁.1 p₂.1 p₁.2 p₂.2
   have hi13 : (C₁ ∩ C₃).card ≤ Nat.gcd (Nat.card p₁.2) (Nat.card p₃.2) := by
-    convert card_inter_cosets_le_gcd p₁.1 p₃.1 p₁.2 p₃.2 using 2; ext x; simp [C₁, C₃]
+    have : C₁ ∩ C₃ = Finset.univ.filter (fun x : G => x ∈ p₁.1 • (p₁.2 : Set G) ∧ x ∈ p₃.1 • (p₃.2 : Set G)) := by
+      ext x; simp [C₁, C₃]
+    rw [this]; exact card_inter_cosets_le_gcd p₁.1 p₃.1 p₁.2 p₃.2
   have hi1_23 : (C₁ ∩ (C₂ ∪ C₃)).card ≤ (C₁ ∩ C₂).card + (C₁ ∩ C₃).card := by
     rw [Finset.inter_union_distrib_left]
     exact Finset.card_union_le _ _
   have hle : (C₁ ∪ (C₂ ∪ C₃)).card ≤ unionCard G S := Finset.card_le_card hsub
+  have h23_le : (C₂ ∪ C₃).card ≤ (C₁ ∪ (C₂ ∪ C₃)).card := Finset.card_le_card Finset.subset_union_right
   omega
 
 /-- Sun divisor-totient sum of a finite set of subgroup orders `A`. -/
@@ -1666,7 +1763,11 @@ lemma sunLHS_le_unionCard_of_card_max_le_two (S : Finset (G × Subgroup G))
   have hLHS : sunLHS G S = sunOrderSum (maxUnderDvd A) := by
     rw [sunOrderSum_maxUnderDvd hpos]
     unfold sunLHS sunDivisors sunOrderSum A
-    rw [Finset.biUnion_image]
+    congr 1
+    ext d
+    simp only [Finset.mem_biUnion, Finset.mem_image]
+    exact ⟨fun ⟨p, hp, hd⟩ => ⟨Nat.card p.2, ⟨p, hp, rfl⟩, hd⟩,
+      fun ⟨_, ⟨p, hp, rfl⟩, hd⟩ => ⟨p, hp, hd⟩⟩
   rw [hLHS]
   let M := maxUnderDvd A
   have hAne : A.Nonempty := hS.image _
@@ -1675,7 +1776,8 @@ lemma sunLHS_le_unionCard_of_card_max_le_two (S : Finset (G × Subgroup G))
     refine ⟨m, Finset.mem_filter.mpr ⟨hm, fun b hb hmb => ?_⟩⟩
     exact le_antisymm (hmax b hb) (Nat.le_of_dvd (hpos b hb) hmb)
   have hMle2 : M.card = 1 ∨ M.card = 2 := by
-    have := Finset.card_pos.mpr hMne
+    have hposM := Finset.card_pos.mpr hMne
+    have hleM : M.card ≤ 2 := hcard
     omega
   rcases hMle2 with h1 | h2
   · obtain ⟨a, haeq⟩ := Finset.card_eq_one.mp h1
@@ -1683,7 +1785,7 @@ lemma sunLHS_le_unionCard_of_card_max_le_two (S : Finset (G × Subgroup G))
     rcases Finset.mem_image.mp haA with ⟨p, hpS, rfl⟩
     rw [show maxUnderDvd A = {Nat.card p.2} from haeq]
     unfold sunOrderSum
-    rw [Finset.biUnion_singleton, Nat.sum_totient]
+    rw [Finset.singleton_biUnion, Nat.sum_totient]
     exact one_coset_union_card_ge hpS
   · obtain ⟨a, b, hab, haeq⟩ := Finset.card_eq_two.mp h2
     have haA : a ∈ A := (Finset.mem_filter.mp (haeq ▸ Finset.mem_insert_self a {b})).1
@@ -1773,7 +1875,11 @@ theorem sunDefect_le_of_antichains (ords : Finset ℕ)
       have hLHS : sunLHS G S = sunOrderSum M := by
         rw [sunOrderSum_maxUnderDvd hpos]
         unfold sunLHS sunDivisors sunOrderSum A
-        rw [Finset.biUnion_image]
+        congr 1
+        ext d
+        simp only [Finset.mem_biUnion, Finset.mem_image]
+        exact ⟨fun ⟨p, hp, hd⟩ => ⟨Nat.card p.2, ⟨p, hp, rfl⟩, hd⟩,
+          fun ⟨_, ⟨p, hp, rfl⟩, hd⟩ => ⟨p, hp, hd⟩⟩
       rw [hLHS]
       have hbound := hantichain M (Finset.mem_powerset.mpr hMsub) hM3 hanti
       have hlb : antichainLB3 M ≤ unionCard G S :=
@@ -1836,15 +1942,15 @@ from simplicity of `A₅`!). -/
 lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5))) (hH : H ≠ ⊤) :
     Nat.card H ∈ ({1, 2, 3, 4, 5, 6, 10, 12} : Finset ℕ) := by
   have hcardA5 : Fintype.card (alternatingGroup (Fin 5)) = 60 := by
-    have h := alternatingGroup.card_of_two_le (α := Fin 5) (by norm_num)
-    simp only [Fintype.card_fin] at h
+    have h := card_alternatingGroup_fin 5 (by norm_num)
+    norm_num at h
     omega
   have hdvd : Nat.card H ∣ 60 := by
     rw [← hcardA5, ← Nat.card_eq_fintype_card]
     exact Subgroup.card_subgroup_dvd_card H
   have hlt : Nat.card H < 60 := by
     rw [← hcardA5, ← Nat.card_eq_fintype_card]
-    exact Subgroup.card_lt_card (lt_top_iff_ne_top.mpr hH)
+    exact subgroup_card_lt_card_of_ne_top hH
   -- Action on `A₅ / H` gives a nontrivial homomorphism `A₅ →* Perm (A₅ / H)` whose kernel is `≤ H < ⊤`,
   -- hence trivial by simplicity of `A₅`, so `60 ∣ ([A₅ : H])!`.
   have hfact : 60 ∣ (H.index).factorial := by
@@ -1855,14 +1961,14 @@ lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5
       rw [eq_top_iff]
       intro g _
       have hg : g ∈ φ.ker := htop.symm ▸ Subgroup.mem_top g
-      have hfix : φ g (1 : alternatingGroup (Fin 5) ⧸ H) = 1 := by
+      have hfix : φ g (QuotientGroup.mk 1 : alternatingGroup (Fin 5) ⧸ H) = QuotientGroup.mk 1 := by
         rw [MonoidHom.mem_ker] at hg
         simp [hg]
-      have hmem : g • (1 : alternatingGroup (Fin 5) ⧸ H) = 1 := hfix
-      rwa [show (1 : alternatingGroup (Fin 5) ⧸ H) = QuotientGroup.mk 1 from rfl,
-        QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+      have hmem : g • (QuotientGroup.mk 1 : alternatingGroup (Fin 5) ⧸ H) = QuotientGroup.mk 1 := hfix
+      rwa [QuotientGroup.smul_mk, mul_one, QuotientGroup.eq_one_iff] at hmem
+    haveI := alternatingGroup.isSimpleGroup_five
     have hker_bot : φ.ker = ⊥ :=
-      (alternatingGroup.isSimpleGroup_five.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
+      (IsSimpleGroup.eq_bot_or_eq_top_of_normal φ.ker inferInstance).resolve_right hker_ne
     have hinj : Function.Injective φ := (MonoidHom.ker_eq_bot_iff φ).mp hker_bot
     have hdvd_perm : Nat.card (alternatingGroup (Fin 5)) ∣
         Nat.card (Equiv.Perm (alternatingGroup (Fin 5) ⧸ H)) := by
@@ -1890,63 +1996,210 @@ lemma alternatingGroup_five_proper_orders (H : Subgroup (alternatingGroup (Fin 5
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))))
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))))
-  · have hi : H.index = 4 := by omega
+  · rw [h] at hmul; have hi : H.index = 4 := by omega
     rw [hi] at hfact; norm_num at hfact
-  · have hi : H.index = 3 := by omega
+  · rw [h] at hmul; have hi : H.index = 3 := by omega
     rw [hi] at hfact; norm_num at hfact
-  · have hi : H.index = 2 := by omega
+  · rw [h] at hmul; have hi : H.index = 2 := by omega
     rw [hi] at hfact; norm_num at hfact
   · omega
 
-/-- Purely elementary upper bound `δ(A₅) ≤ 8 / 7` via the 2- and 3-coset antichain criterion! -/
+/-- Purely elementary upper bound `δ(A₅) ≤ 8 / 7` via the 2- and 3-coset antichain criterion!
+There are only 5 antichains of size `≥ 3` inside `{1, 2, 3, 4, 5, 6, 10, 12}`:
+`{2, 3, 5}`, `{3, 4, 5}`, `{3, 4, 10}`, `{4, 5, 6}`, `{4, 6, 10}`. -/
 theorem sunDefect_alternatingGroup_five_le :
     sunDefect (alternatingGroup (Fin 5)) ≤ 8 / 7 := by
-  have hcheck : ∀ A ∈ ({1, 2, 3, 4, 5, 6, 10, 12} : Finset ℕ).powerset,
-      3 ≤ A.card → (∀ a ∈ A, ∀ b ∈ A, a ∣ b → b = a) →
-      7 * sunOrderSum A ≤ 8 * antichainLB3 A := by decide
+  have hc1 : 7 * sunOrderSum {2, 3, 5} ≤ 8 * antichainLB3 {2, 3, 5} := by decide
+  have hc2 : 7 * sunOrderSum {3, 4, 5} ≤ 8 * antichainLB3 {3, 4, 5} := by decide
+  have hc3 : 7 * sunOrderSum {3, 4, 10} ≤ 8 * antichainLB3 {3, 4, 10} := by decide
+  have hc4 : 7 * sunOrderSum {4, 5, 6} ≤ 8 * antichainLB3 {4, 5, 6} := by decide
+  have hc5 : 7 * sunOrderSum {4, 6, 10} ≤ 8 * antichainLB3 {4, 6, 10} := by decide
   refine sunDefect_le_of_antichains {1, 2, 3, 4, 5, 6, 10, 12}
     alternatingGroup_five_proper_orders (by norm_num) ?_
-  intro A hA h3 hanti
-  have h := hcheck A hA h3 hanti
-  have hq : (7 : ℚ) * (sunOrderSum A : ℚ) ≤ 8 * (antichainLB3 A : ℚ) := by exact_mod_cast h
+  intro A hAp h3 hanti
+  have hA : A ⊆ {1, 2, 3, 4, 5, 6, 10, 12} := Finset.mem_powerset.mp hAp
+  have h1not : 1 ∉ A := by
+    intro h1
+    have hsub : A ⊆ {1} := fun b hb => Finset.mem_singleton.mpr (hanti 1 h1 b hb (one_dvd b))
+    have := Finset.card_le_card hsub
+    simp at this; omega
+  have h12not : 12 ∉ A := by
+    intro h12
+    have hsub : A ⊆ {5, 10, 12} := by
+      intro b hb
+      have hb' := hA hb
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+      rcases hb' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+      · exact absurd hb h1not
+      · exact absurd (hanti 2 hb 12 h12 (by norm_num)) (by norm_num)
+      · exact absurd (hanti 3 hb 12 h12 (by norm_num)) (by norm_num)
+      · exact absurd (hanti 4 hb 12 h12 (by norm_num)) (by norm_num)
+      · exact Or.inl rfl
+      · exact absurd (hanti 6 hb 12 h12 (by norm_num)) (by norm_num)
+      · exact Or.inr (Or.inl rfl)
+      · exact Or.inr (Or.inr rfl)
+    have hnot510 : ¬ (5 ∈ A ∧ 10 ∈ A) := fun ⟨h5, h10⟩ => by
+      have := hanti 5 h5 10 h10 (by norm_num); omega
+    by_cases h5 : 5 ∈ A
+    · have hsub2 : A ⊆ {5, 12} := fun b hb => by
+        rcases Finset.mem_insert.mp (hsub hb) with rfl | hb'
+        · exact Finset.mem_insert_self _ _
+        · rcases Finset.mem_insert.mp hb' with rfl | hb''
+          · exact absurd ⟨h5, hb⟩ hnot510
+          · exact Finset.mem_insert_of_mem hb''
+      have := Finset.card_le_card hsub2
+      have : ({5, 12} : Finset ℕ).card ≤ 2 := by decide
+      omega
+    · have hsub2 : A ⊆ {10, 12} := fun b hb => by
+        rcases Finset.mem_insert.mp (hsub hb) with rfl | hb'
+        · exact absurd hb h5
+        · exact hb'
+      have := Finset.card_le_card hsub2
+      have : ({10, 12} : Finset ℕ).card ≤ 2 := by decide
+      omega
+  have hfive : A = {2, 3, 5} ∨ A = {3, 4, 5} ∨ A = {3, 4, 10} ∨ A = {4, 5, 6} ∨ A = {4, 6, 10} := by
+    by_cases h2 : 2 ∈ A
+    · left
+      have hsub : A ⊆ {2, 3, 5} := by
+        intro b hb
+        have hb' := hA hb
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+        rcases hb' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · exact absurd hb h1not
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact absurd (hanti 2 h2 4 hb (by norm_num)) (by norm_num)
+        · exact Or.inr (Or.inr rfl)
+        · exact absurd (hanti 2 h2 6 hb (by norm_num)) (by norm_num)
+        · exact absurd (hanti 2 h2 10 hb (by norm_num)) (by norm_num)
+        · exact absurd hb h12not
+      exact Finset.eq_of_subset_of_card_le hsub (by have : ({2, 3, 5} : Finset ℕ).card = 3 := by decide; omega)
+    · right
+      have hsub : A ⊆ {3, 4, 5, 6, 10} := by
+        intro b hb
+        have hb' := hA hb
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+        rcases hb' with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+        · exact absurd hb h1not
+        · exact absurd hb h2
+        · exact Or.inl rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr (Or.inl rfl))
+        · exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
+        · exact Or.inr (Or.inr (Or.inr (Or.inr rfl)))
+        · exact absurd hb h12not
+      have hn36 : ¬ (3 ∈ A ∧ 6 ∈ A) := fun ⟨h3m, h6m⟩ => by
+        have := hanti 3 h3m 6 h6m (by norm_num); omega
+      have hn510 : ¬ (5 ∈ A ∧ 10 ∈ A) := fun ⟨h5m, h10m⟩ => by
+        have := hanti 5 h5m 10 h10m (by norm_num); omega
+      have hcard_eq : ∀ S : Finset ℕ, S.card = 3 → A ⊆ S → A = S :=
+        fun S hSc hAS => Finset.eq_of_subset_of_card_le hAS (by omega)
+      by_cases h3m : 3 ∈ A
+      · have h6n : 6 ∉ A := fun h6 => hn36 ⟨h3m, h6⟩
+        by_cases h5m : 5 ∈ A
+        · have h10n : 10 ∉ A := fun h10 => hn510 ⟨h5m, h10⟩
+          left; apply hcard_eq {3, 4, 5} (by decide)
+          intro b hb
+          have hb' := hsub hb
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+          rcases hb' with rfl | rfl | rfl | rfl | rfl
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inl rfl)
+          · exact Or.inr (Or.inr rfl)
+          · exact absurd hb h6n
+          · exact absurd hb h10n
+        · right; left; apply hcard_eq {3, 4, 10} (by decide)
+          intro b hb
+          have hb' := hsub hb
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+          rcases hb' with rfl | rfl | rfl | rfl | rfl
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inl rfl)
+          · exact absurd hb h5m
+          · exact absurd hb h6n
+          · exact Or.inr (Or.inr rfl)
+      · by_cases h5m : 5 ∈ A
+        · have h10n : 10 ∉ A := fun h10 => hn510 ⟨h5m, h10⟩
+          right; right; left; apply hcard_eq {4, 5, 6} (by decide)
+          intro b hb
+          have hb' := hsub hb
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+          rcases hb' with rfl | rfl | rfl | rfl | rfl
+          · exact absurd hb h3m
+          · exact Or.inl rfl
+          · exact Or.inr (Or.inl rfl)
+          · exact Or.inr (Or.inr rfl)
+          · exact absurd hb h10n
+        · right; right; right; apply hcard_eq {4, 6, 10} (by decide)
+          intro b hb
+          have hb' := hsub hb
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hb' ⊢
+          rcases hb' with rfl | rfl | rfl | rfl | rfl
+          · exact absurd hb h3m
+          · exact Or.inl rfl
+          · exact absurd hb h5m
+          · exact Or.inr (Or.inl rfl)
+          · exact Or.inr (Or.inr rfl)
+  have hnat : 7 * sunOrderSum A ≤ 8 * antichainLB3 A := by
+    rcases hfive with rfl | rfl | rfl | rfl | rfl
+    · exact hc1
+    · exact hc2
+    · exact hc3
+    · exact hc4
+    · exact hc5
+  have hq : (7 : ℚ) * (sunOrderSum A : ℚ) ≤ 8 * (antichainLB3 A : ℚ) := by exact_mod_cast hnat
   linarith
+
+private abbrev a5SigmaP : Equiv.Perm (Fin 5) := c[0, 1, 2, 3, 4]
+private abbrev a5TauP : Equiv.Perm (Fin 5) := c[0, 1, 2]
+private abbrev a5RhoP : Equiv.Perm (Fin 5) := Equiv.swap 1 3 * Equiv.swap 2 4
+
+private lemma a5SigmaP_sign : Equiv.Perm.sign a5SigmaP = 1 := by decide
+private lemma a5TauP_sign : Equiv.Perm.sign a5TauP = 1 := by decide
+private lemma a5RhoP_sign : Equiv.Perm.sign a5RhoP = 1 := by decide
+
+private lemma a5SigmaP_order : orderOf a5SigmaP = 5 := by
+  rw [orderOf_eq_iff (by norm_num)]
+  refine ⟨by decide, fun m hm0 hm5 => ?_⟩
+  interval_cases m <;> decide
+
+private lemma a5TauP_order : orderOf a5TauP = 3 := by
+  rw [orderOf_eq_iff (by norm_num)]
+  refine ⟨by decide, fun m hm0 hm3 => ?_⟩
+  interval_cases m <;> decide
+
+private lemma a5RhoP_order : orderOf a5RhoP = 2 := by
+  rw [orderOf_eq_iff (by norm_num)]
+  refine ⟨by decide, fun m hm0 hm2 => ?_⟩
+  interval_cases m; decide
+
+private lemma a5_stitch_perm : a5SigmaP ^ 2 * a5RhoP = a5TauP ^ 2 := by decide
+private lemma a5RhoP_sq : a5RhoP ^ 2 = 1 := by decide
 
 /-- Explicit 3-coset witness achieving `8 / 7` in `A₅`:
 `H₅ = ⟨(0 1 2 3 4)⟩`, `H₃ = ⟨(0 1 2)⟩`, `a • H₂` where `a = (0 2 4 1 3)` and `H₂ = ⟨(1 3)(2 4)⟩`. -/
 theorem sunDefect_alternatingGroup_five_ge :
     (8 / 7 : ℚ) ≤ sunDefect (alternatingGroup (Fin 5)) := by
   classical
-  let σp : Equiv.Perm (Fin 5) := c[0, 1, 2, 3, 4]
-  let τp : Equiv.Perm (Fin 5) := c[0, 1, 2]
-  let ρp : Equiv.Perm (Fin 5) := Equiv.swap 1 3 * Equiv.swap 2 4
-  have hσ_mem : σp ∈ alternatingGroup (Fin 5) := by decide
-  have hτ_mem : τp ∈ alternatingGroup (Fin 5) := by decide
-  have hρ_mem : ρp ∈ alternatingGroup (Fin 5) := by decide
-  let σ : alternatingGroup (Fin 5) := ⟨σp, hσ_mem⟩
-  let τ : alternatingGroup (Fin 5) := ⟨τp, hτ_mem⟩
-  let ρ : alternatingGroup (Fin 5) := ⟨ρp, hρ_mem⟩
+  have hσ_mem : a5SigmaP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5SigmaP_sign
+  have hτ_mem : a5TauP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5TauP_sign
+  have hρ_mem : a5RhoP ∈ alternatingGroup (Fin 5) := Equiv.Perm.mem_alternatingGroup.mpr a5RhoP_sign
+  let σ : alternatingGroup (Fin 5) := ⟨a5SigmaP, hσ_mem⟩
+  let τ : alternatingGroup (Fin 5) := ⟨a5TauP, hτ_mem⟩
+  let ρ : alternatingGroup (Fin 5) := ⟨a5RhoP, hρ_mem⟩
   let H₅ : Subgroup (alternatingGroup (Fin 5)) := Subgroup.zpowers σ
   let H₃ : Subgroup (alternatingGroup (Fin 5)) := Subgroup.zpowers τ
   let H₂ : Subgroup (alternatingGroup (Fin 5)) := Subgroup.zpowers ρ
   let S : Finset (alternatingGroup (Fin 5) × Subgroup (alternatingGroup (Fin 5))) :=
     {(1, H₅), (1, H₃), (σ ^ 2, H₂)}
-  have hord5 : orderOf σ = 5 := by
-    rw [orderOf_eq_iff (by norm_num)]
-    refine ⟨by decide, fun m hm0 hm5 => ?_⟩
-    interval_cases m <;> decide
-  have hord3 : orderOf τ = 3 := by
-    rw [orderOf_eq_iff (by norm_num)]
-    refine ⟨by decide, fun m hm0 hm3 => ?_⟩
-    interval_cases m <;> decide
-  have hord2 : orderOf ρ = 2 := by
-    rw [orderOf_eq_iff (by norm_num)]
-    refine ⟨by decide, fun m hm0 hm2 => ?_⟩
-    interval_cases m; decide
+  have hord5 : orderOf σ = 5 := by rw [Subgroup.orderOf_mk, a5SigmaP_order]
+  have hord3 : orderOf τ = 3 := by rw [Subgroup.orderOf_mk, a5TauP_order]
+  have hord2 : orderOf ρ = 2 := by rw [Subgroup.orderOf_mk, a5RhoP_order]
   have hc5 : Nat.card H₅ = 5 := by rw [Nat.card_zpowers, hord5]
   have hc3 : Nat.card H₃ = 3 := by rw [Nat.card_zpowers, hord3]
   have hc2 : Nat.card H₂ = 2 := by rw [Nat.card_zpowers, hord2]
   -- Key stitching identity: `σ ^ 2 * ρ = τ ^ 2`!
-  have hstitch : σ ^ 2 * ρ = τ ^ 2 := by decide
+  have hstitch : σ ^ 2 * ρ = τ ^ 2 := Subtype.ext a5_stitch_perm
   -- Therefore `σ ^ 2 • H₂ ⊆ H₅ ∪ H₃`!
   have hU_le : unionCard (alternatingGroup (Fin 5)) S ≤ 7 := by
     let C₅ := Finset.univ.filter (fun x : alternatingGroup (Fin 5) => x ∈ (1 : alternatingGroup (Fin 5)) • (H₅ : Set _))
@@ -1958,9 +2211,10 @@ theorem sunDefect_alternatingGroup_five_ge :
       rcases hx with ⟨p, rfl | rfl | rfl, hxp⟩
       · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxp⟩)
       · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxp⟩)
-      · rcases hxp with ⟨h, hh, rfl⟩
+      · rcases hxp with ⟨h, hh, hmul⟩
+        simp only [smul_eq_mul] at hmul
         rcases Subgroup.mem_zpowers_iff.mp hh with ⟨k, rfl⟩
-        have hρ2 : ρ ^ 2 = 1 := by decide
+        have hρ2 : ρ ^ 2 = 1 := Subtype.ext a5RhoP_sq
         have hk : ρ ^ k = 1 ∨ ρ ^ k = ρ := by
           have := Int.emod_two_eq_zero_or_one k
           rcases this with h0 | h1
@@ -1972,10 +2226,12 @@ theorem sunDefect_alternatingGroup_five_ge :
             rw [this, zpow_add, zpow_mul, show ρ ^ (2 : ℤ) = 1 from by exact_mod_cast hρ2,
               one_zpow, one_mul, zpow_one]
         rcases hk with h1 | hρ
-        · rw [h1, mul_one]
+        · rw [h1, mul_one] at hmul
+          rw [← hmul]
           refine Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩)
           exact ⟨σ ^ 2, Subgroup.pow_mem H₅ (Subgroup.mem_zpowers σ) 2, one_mul _⟩
-        · rw [hρ, hstitch]
+        · rw [hρ, hstitch] at hmul
+          rw [← hmul]
           refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩)
           exact ⟨τ ^ 2, Subgroup.pow_mem H₃ (Subgroup.mem_zpowers τ) 2, one_mul _⟩
     have h1_in : (1 : alternatingGroup (Fin 5)) ∈ C₅ ∩ C₃ := by
@@ -1991,7 +2247,7 @@ theorem sunDefect_alternatingGroup_five_ge :
   have hLHS : sunLHS (alternatingGroup (Fin 5)) S = 8 := by
     have hdivs : sunDivisors (alternatingGroup (Fin 5)) S = {1, 2, 3, 5} := by
       unfold sunDivisors
-      simp only [S, Finset.biUnion_insert, Finset.biUnion_singleton, hc5, hc3, hc2]
+      simp only [S, Finset.biUnion_insert, Finset.singleton_biUnion, hc5, hc3, hc2]
       decide
     rw [sunLHS, hdivs]
     decide
@@ -2056,9 +2312,11 @@ lemma sunRatio_prod_of_coprime_orders
       S, Finset.mem_image]
     constructor
     · rintro ⟨q, ⟨⟨p₁, p₂⟩, ⟨hp₁, hp₂⟩, rfl⟩, ⟨⟨h₁, h₂⟩, ⟨hh₁, hh₂⟩, heq⟩⟩
+      simp only [smul_eq_mul] at heq
       rcases Prod.mk.inj heq with ⟨hx₁, hx₂⟩
       exact ⟨⟨p₁, hp₁, h₁, hh₁, hx₁⟩, ⟨p₂, hp₂, h₂, hh₂, hx₂⟩⟩
     · rintro ⟨⟨p₁, hp₁, h₁, hh₁, hx₁⟩, ⟨p₂, hp₂, h₂, hh₂, hx₂⟩⟩
+      simp only [smul_eq_mul] at hx₁ hx₂
       exact ⟨((p₁.1, p₂.1), p₁.2.prod p₂.2), ⟨(p₁, p₂), ⟨hp₁, hp₂⟩, rfl⟩,
         (h₁, h₂), ⟨hh₁, hh₂⟩, Prod.ext hx₁ hx₂⟩
   have hLHS : sunLHS (G₁ × G₂) S = sunLHS G₁ S₁ * sunLHS G₂ S₂ := by
@@ -2078,7 +2336,7 @@ lemma sunRatio_prod_of_coprime_orders
       rcases hd₁ with ⟨p₁, hp₁, h1⟩
       rcases hd₂ with ⟨p₂, hp₂, h2⟩
       refine ⟨((p₁.1, p₂.1), p₁.2.prod p₂.2),
-        Finset.mem_image_of_mem _ (Finset.mem_product.mpr ⟨hp₁, hp₂⟩), ?_⟩
+        Finset.mem_image.mpr ⟨(p₁, p₂), Finset.mem_product.mpr ⟨hp₁, hp₂⟩, rfl⟩, ?_⟩
       rw [hcard_prod]
       exact Nat.mul_dvd_mul h1 h2
     · intro ⟨a₁, a₂⟩ ha ⟨b₁, b₂⟩ hb heq
@@ -2168,16 +2426,22 @@ lemma embedCycle_apply_not_mem {n k : ℕ} (hk : 0 < k) (f : Fin k ↪ Fin n) {x
 lemma orderOf_embedCycle {n k : ℕ} (hk : 0 < k) (f : Fin k ↪ Fin n) :
     orderOf (embedCycle hk f) = k := by
   letI : NeZero k := ⟨Nat.ne_of_gt hk⟩
-  have hpow : ∀ (m : ℕ) (i : Fin k), (embedCycle hk f ^ m) (f i) = f (i + (m : Fin k)) := by
+  have hpow : ∀ (m : ℕ) (i : Fin k),
+      (embedCycle hk f ^ m) (f i) = f ⟨(i.1 + m) % k, Nat.mod_lt _ hk⟩ := by
     intro m
     induction m with
-    | zero => intro i; simp
+    | zero =>
+      intro i
+      simp only [pow_zero, Equiv.Perm.one_apply, add_zero]
+      exact congrArg f (Fin.ext (Nat.mod_eq_of_lt i.2).symm)
     | succ m ih =>
       intro i
       rw [pow_succ', Equiv.Perm.mul_apply, ih i, embedCycle_apply_mem]
-      congr 1
-      push_cast
-      ring
+      apply congrArg f
+      apply Fin.ext
+      rw [Fin.val_add, show ((1 : Fin k) : ℕ) = 1 % k from rfl]
+      dsimp only
+      rw [← Nat.add_mod, add_assoc]
   have hpow_not : ∀ (m : ℕ) (x : Fin n), (∀ i, f i ≠ x) → (embedCycle hk f ^ m) x = x := by
     intro m x hx
     induction m with
@@ -2188,18 +2452,21 @@ lemma orderOf_embedCycle {n k : ℕ} (hk : 0 < k) (f : Fin k ↪ Fin n) :
   · ext x
     by_cases h : ∃ i, f i = x
     · rcases h with ⟨i, rfl⟩
-      rw [hpow k i]
-      simp
-    · push_neg at h
+      rw [hpow k i, Equiv.Perm.one_apply]
+      apply congrArg (fun t : Fin n => t.1)
+      apply congrArg f
+      apply Fin.ext
+      simp only [Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+    · push Not at h
       rw [hpow_not k x h]
       rfl
   · intro m hm0 hmk heq
-    have h0 := congrArg (fun g : Equiv.Perm (Fin n) => g (f 0)) heq
-    rw [hpow m 0, Equiv.Perm.one_apply, zero_add] at h0
-    have hfin : (m : Fin k) = 0 := f.injective h0
+    have h0 := congrArg (fun g : Equiv.Perm (Fin n) => g (f ⟨0, hk⟩)) heq
+    rw [hpow m ⟨0, hk⟩, Equiv.Perm.one_apply] at h0
+    have hfin := f.injective h0
     have hval := congrArg Fin.val hfin
-    rw [Fin.val_natCast, Nat.mod_eq_of_lt hmk] at hval
-    simp at hval
+    dsimp only at hval
+    rw [zero_add, Nat.mod_eq_of_lt hmk] at hval
     omega
 
 /-- **Bertram Cycle-Stitching Lemma:** For any three odd primes `3 ≤ p < q < r < p + q`,
@@ -2234,7 +2501,7 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
   have hq_pos : 0 < q := by omega
   -- 1. `α` = `p`-cycle `(0, 1, ..., p - 1)` on `Fin r`
   let fα : Fin p ↪ Fin r :=
-    ⟨fun i => ⟨i.1, lt_trans i.2 hpr⟩, fun i j h => Fin.ext (congrArg Fin.val h)⟩
+    ⟨fun i => ⟨i.1, lt_trans i.2 hpr⟩, fun i j h => Fin.ext (by simpa using congrArg Fin.val h)⟩
   let αp : Equiv.Perm (Fin r) := embedCycle hp_pos fα
   -- 2. `β` = `q`-cycle `(0, 1, ..., 2d, p, p+1, ..., r-1)` on `Fin r`
   let fβ_fun : Fin q → Fin r := fun i =>
@@ -2243,8 +2510,8 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
   have fβ_inj : Function.Injective fβ_fun := by
     intro i j heq
     have hv := congrArg Fin.val heq
-    simp only [fβ_fun] at hv
-    split_ifs at hv with hi hj hj <;> exact Fin.ext (by omega)
+    dsimp only [fβ_fun] at hv
+    split_ifs at hv <;> (dsimp only at hv; exact Fin.ext (by omega))
   let fβ : Fin q ↪ Fin r := ⟨fβ_fun, fβ_inj⟩
   let βp : Equiv.Perm (Fin r) := embedCycle hq_pos fβ
   -- 3. `γ = α * β` is a SINGLE `r`-cycle given explicitly by `fγ : Fin r ↪ Fin r`:
@@ -2263,8 +2530,8 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
   have fγ_inj : Function.Injective fγ_fun := by
     intro i j heq
     have hv := congrArg Fin.val heq
-    simp only [fγ_fun] at hv
-    split_ifs at hv <;> exact Fin.ext (by omega)
+    dsimp only [fγ_fun] at hv
+    split_ifs at hv <;> (dsimp only [m1, m2, m3] at hv *; exact Fin.ext (by omega))
   let fγ : Fin r ↪ Fin r := ⟨fγ_fun, fγ_inj⟩
   let γp : Equiv.Perm (Fin r) := embedCycle hr_pos fγ
   -- Verify `αp * βp = γp` pointwise on `Fin r`!
@@ -2349,8 +2616,8 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
             apply embedCycle_apply_not_mem
             intro i hi
             have hv := congrArg Fin.val hi
-            simp only [fβ, Function.Embedding.coeFn_mk, fβ_fun] at hv
-            split_ifs at hv with hlt <;> omega
+            dsimp only [fβ, Function.Embedding.coeFn_mk, fβ_fun] at hv
+            split_ifs at hv <;> (dsimp only at hv; omega)
   have hprod : αp * βp = γp := by
     haveI : NeZero r := ⟨Nat.ne_of_gt hr_pos⟩
     -- Since `fγ` is a bijection `Fin r → Fin r`, it suffices to check `(αp * βp) (fγ i) = γp (fγ i) = fγ (i + 1)`!
@@ -2540,7 +2807,7 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
   have hLHS : sunLHS (alternatingGroup (Fin r)) S = p + q + r - 2 := by
     have hdivs : sunDivisors (alternatingGroup (Fin r)) S = {1, p, q, r} := by
       unfold sunDivisors
-      simp only [S, Finset.biUnion_insert, Finset.biUnion_singleton, hcγ, hcβ, hcα,
+      simp only [S, Finset.biUnion_insert, Finset.singleton_biUnion, hcγ, hcβ, hcα,
         hp.divisors, hq.divisors, hr.divisors]
       ext x
       simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
@@ -2648,10 +2915,10 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
             intro x hx
             simp only [Finset.mem_Icc] at hx
             by_contra hne
-            have hprime : p.Prime := Nat.prime_of_mem_primeFactors
-              (Nat.mem_primeFactors.mpr ⟨(Nat.factorization_pos_iff (by omega)).mp (Nat.pos_of_ne_zero hne) |>.1,
-                (Nat.factorization_pos_iff (by omega)).mp (Nat.pos_of_ne_zero hne) |>.2, by omega⟩)
-            have hpdvd : p ∣ x := (Nat.prime_dvd_factorization_iff (by omega) hprime).mp (Nat.pos_of_ne_zero hne)
+            have hmem_pf : p ∈ x.primeFactors := by
+              rw [← Nat.support_factorization, Finsupp.mem_support_iff]
+              exact hne
+            rcases Nat.mem_primeFactors.mp hmem_pf with ⟨hprime, hpdvd, _⟩
             have hple : p ≤ 2 ^ m := le_trans (Nat.le_of_dvd (by omega) hpdvd) hx.2
             exact hp (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hprime⟩)
           rw [hnot a (Finset.mem_Icc.mpr ha), hnot b (Finset.mem_Icc.mpr hb)]
@@ -2667,7 +2934,7 @@ lemma euler_prime_reciprocals_unbounded (B : ℝ) :
             rcases Nat.mem_primeFactors.mp hp with ⟨hprime, hpdvd, _⟩
             exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by
               have := Nat.le_of_dvd (by omega) hpdvd; omega), hprime⟩
-          have h1 := (Nat.factorization_prod_pow_eq_self (by omega : k ≠ 0)).symm
+          have h1 := (Nat.prod_factorization_pow_eq_self (by omega : k ≠ 0)).symm
           rw [Finsupp.prod, Nat.support_factorization] at h1
           rw [h1]
           symm
@@ -2915,7 +3182,11 @@ theorem sunDefect_unbounded (B : ℚ) :
   -- Every block list is strictly increasing and lies in `[2^m, 2^(m+1))`
   have hbp_sorted : ∀ m, (blockPrimes m).Pairwise (· < ·) := by
     intro m
-    exact Finset.pairwise_sort _ _
+    have hle := Finset.pairwise_sort
+      ((Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p)) (· ≤ ·)
+    have hnd := Finset.sort_nodup (· ≤ ·)
+      ((Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))
+    exact (hle.and hnd).imp (fun h => lt_of_le_of_ne h.1 h.2)
   have hbp_mem : ∀ m x, x ∈ blockPrimes m ↔ 2 ^ m ≤ x ∧ x < 2 ^ (m + 1) ∧ x.Prime ∧ 3 ≤ x := by
     intro m x
     simp only [blockPrimes, Finset.mem_sort, Finset.mem_filter, Finset.mem_Ico]
@@ -2934,29 +3205,35 @@ theorem sunDefect_unbounded (B : ℚ) :
       exact ⟨h1p, h2p, h3p, h13, hms.2.2.2.1, hms.2.2.2.2, by omega⟩
     · simp [hm] at htm
   have hdisj : allTriples.Pairwise (fun t₁ t₂ => t₁.2.2 < t₂.1) := by
-    unfold allTriples
-    rw [List.pairwise_flatMap]
-    refine ⟨?_, ?_⟩
-    · intro m _
-      by_cases hm : 1 ≤ m
-      · simp only [hm, ↓reduceIte]
-        exact (groupTriples_mem_and_sorted (blockPrimes m) (hbp_sorted m)).2.2
-      · simp [hm]
-    · rw [List.pairwise_iff_getElem]
-      intro i j hi hj hij
-      intro t₁ ht₁ t₂ ht₂
-      simp only [List.getElem_range] at ht₁ ht₂
-      by_cases hi1 : 1 ≤ i <;> by_cases hj1 : 1 ≤ j
-      · simp only [hi1, hj1, ↓reduceIte] at ht₁ ht₂
-        have h1 := (hbp_mem i t₁.2.2).mp
-          ((groupTriples_mem_and_sorted (blockPrimes i) (hbp_sorted i)).1 t₁ ht₁).2.2.1
-        have h2 := (hbp_mem j t₂.1).mp
-          ((groupTriples_mem_and_sorted (blockPrimes j) (hbp_sorted j)).1 t₂ ht₂).1
-        have hpow : 2 ^ (i + 1) ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) (by omega)
-        omega
-      · simp [hj1] at ht₂
-      · simp [hi1] at ht₁
-      · simp [hi1] at ht₁
+    have hgen : ∀ n : ℕ,
+        ((List.range n).flatMap (fun m => if 1 ≤ m then blockTriples m else [])).Pairwise
+          (fun t₁ t₂ => t₁.2.2 < t₂.1) := by
+      intro n
+      induction n with
+      | zero => simp
+      | succ k ih =>
+        rw [List.range_succ, List.flatMap_append, List.flatMap_singleton, List.pairwise_append]
+        refine ⟨ih, ?_, ?_⟩
+        · by_cases hk : 1 ≤ k
+          · simp only [hk, ↓reduceIte]
+            exact (groupTriples_mem_and_sorted (blockPrimes k) (hbp_sorted k)).2.2
+          · simp [hk]
+        · intro t₁ ht₁ t₂ ht₂
+          rcases List.mem_flatMap.mp ht₁ with ⟨m, hm_rng, htm⟩
+          have hmk : m < k := List.mem_range.mp hm_rng
+          by_cases hm : 1 ≤ m <;> by_cases hk : 1 ≤ k
+          · simp only [hm, ↓reduceIte] at htm
+            simp only [hk, ↓reduceIte] at ht₂
+            have h1 := (hbp_mem m t₁.2.2).mp
+              ((groupTriples_mem_and_sorted (blockPrimes m) (hbp_sorted m)).1 t₁ htm).2.2.1
+            have h2 := (hbp_mem k t₂.1).mp
+              ((groupTriples_mem_and_sorted (blockPrimes k) (hbp_sorted k)).1 t₂ ht₂).1
+            have hpow : 2 ^ (m + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
+            omega
+          · simp [hk] at ht₂
+          · simp [hm] at htm
+          · simp [hm] at htm
+    exact hgen K
   -- Bound the sum over all triples from below using Euler's prime sum!
   have hsum_triples :
       max B 0 < (allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum := by
@@ -2989,6 +3266,17 @@ theorem sunDefect_unbounded (B : ℚ) :
               Nat.lt_pow_succ_log_self (by norm_num) p⟩, hp.2, hp3⟩⟩
           · exact Nat.le_log_of_pow_le (by norm_num) (by omega)
           · exact Nat.log_lt_of_lt_pow (by omega) hp.1
+      have hdisj_blocks : Set.PairwiseDisjoint (Finset.Ico 1 K : Set ℕ)
+          (fun m => (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p)) := by
+        intro m₁ _ m₂ _ hne
+        rw [Finset.disjoint_left]
+        intro p hp₁ hp₂
+        simp only [Finset.mem_filter, Finset.mem_Ico] at hp₁ hp₂
+        rcases lt_or_gt_of_ne hne with hlt | hgt
+        · have : 2 ^ (m₁ + 1) ≤ 2 ^ m₂ := Nat.pow_le_pow_right (by norm_num) hlt
+          omega
+        · have : 2 ^ (m₂ + 1) ≤ 2 ^ m₁ := Nat.pow_le_pow_right (by norm_num) hgt
+          omega
       calc ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / p
           ≤ ∑ p ∈ insert 2 ((Finset.Ico 1 K).biUnion (fun m =>
               (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))), (1 : ℚ) / p :=
@@ -2999,19 +3287,27 @@ theorem sunDefect_unbounded (B : ℚ) :
                 (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p))
             · rw [Finset.insert_eq_of_mem h2]; linarith
             · rw [Finset.sum_insert h2]; norm_num
-        _ ≤ 1 / 2 + ∑ m ∈ Finset.Ico 1 K,
+        _ = 1 / 2 + ∑ m ∈ Finset.Ico 1 K,
               ∑ p ∈ (Finset.Ico (2 ^ m) (2 ^ (m + 1))).filter (fun p => p.Prime ∧ 3 ≤ p), (1 : ℚ) / p := by
-            gcongr
-            exact Finset.sum_biUnion_le
+            rw [Finset.sum_biUnion hdisj_blocks]
         _ = 1 / 2 + ∑ m ∈ Finset.Ico 1 K,
               ((blockPrimes m).map (fun x => (1 : ℚ) / x)).sum := by
             congr 1
             apply Finset.sum_congr rfl
             intro m _
             simp only [blockPrimes]
-            rw [← Finset.sum_sort (· ≤ ·)]
+            rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.sort_eq]
             rfl
     -- Leftovers across all blocks sum to at most `∑_{m=1}^{K-1} 2 / 2^m ≤ 2`
+    have hlist_sum_le : ∀ (L : List ℚ) (c : ℚ), (∀ y ∈ L, y ≤ c) → L.sum ≤ (L.length : ℚ) * c := by
+      intro L c hL
+      induction L with
+      | nil => simp
+      | cons a as iha =>
+        simp only [List.sum_cons, List.length_cons, Nat.cast_add, Nat.cast_one]
+        have ha := hL a List.mem_cons_self
+        have has := iha (fun y hy => hL y (List.mem_cons_of_mem _ hy))
+        linarith
     have hrem_le : ∀ m ∈ Finset.Ico 1 K,
         ((blockRem m).map (fun x => (1 : ℚ) / x)).sum ≤ 2 / (2 ^ m : ℚ) := by
       intro m _
@@ -3023,9 +3319,9 @@ theorem sunDefect_unbounded (B : ℚ) :
           ((groupTriples_mem_and_sorted (blockPrimes m) (hbp_sorted m)).2.1 x hx)
         exact one_div_le_one_div_of_le (by positivity) (by exact_mod_cast hxm.1)
       calc ((blockRem m).map (fun x => (1 : ℚ) / x)).sum
-          ≤ ((blockRem m).map (fun x => (1 : ℚ) / x)).length • (1 / (2 ^ m : ℚ)) :=
-            List.sum_le_card_nsmul _ _ hterm
-        _ = ((blockRem m).length : ℚ) * (1 / (2 ^ m : ℚ)) := by simp [nsmul_eq_mul]
+          ≤ (((blockRem m).map (fun x => (1 : ℚ) / x)).length : ℚ) * (1 / (2 ^ m : ℚ)) :=
+            hlist_sum_le _ _ hterm
+        _ = ((blockRem m).length : ℚ) * (1 / (2 ^ m : ℚ)) := by simp
         _ ≤ 2 * (1 / (2 ^ m : ℚ)) := by
             apply mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hlen) (by positivity)
         _ = 2 / (2 ^ m : ℚ) := by ring
@@ -3102,16 +3398,15 @@ theorem sunDefect_unbounded (B : ℚ) :
         congr 1
         ext m; simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]; omega
       rw [← hfin]
-      rw [← List.sum_toFinset _ (List.nodup_range)]
-      simp [Finset.range_eq_Ico]
-      congr 1
-      -- Direct equality between `Finset.sum (Finset.range K)` and `(List.range K).map ... |>.sum`
-      clear hfin hrng hrem_sum hrem_le hsplit_all hprime_lt htriple_cmp
-      induction K with
-      | zero => simp
-      | succ k ihk =>
-        rw [Finset.sum_range_succ, List.range_succ, List.map_append, List.sum_append,
-          List.map_singleton, List.sum_singleton, ihk]
+      have hrange_sum : ∀ (n : ℕ) (f : ℕ → ℚ),
+          ∑ m ∈ Finset.range n, f m = ((List.range n).map f).sum := by
+        intro n f
+        induction n with
+        | zero => simp
+        | succ k ihk =>
+          rw [Finset.sum_range_succ, List.range_succ, List.map_append, List.sum_append,
+            List.map_singleton, List.sum_singleton, ihk]
+      exact hrange_sum K _
     have hle18 :
         (allTriples.map (fun t => (1 : ℚ) / t.1 + 1 / t.2.1 + 1 / t.2.2)).sum ≤
           18 * (allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum := by
@@ -3120,14 +3415,17 @@ theorem sunDefect_unbounded (B : ℚ) :
         rw [← List.sum_map_mul_left]
         simp [List.map_map, Function.comp_def]
       rw [h1]
-      clear h1 hall_sum_eq hsplit_all hrem_sum hrem_le hprime_lt
-      induction allTriples with
-      | nil => simp
-      | cons t ts iht =>
-        simp only [List.map_cons, List.sum_cons]
-        have hhead := htriple_cmp t List.mem_cons_self
-        have htail := iht (fun s hs => htriple_cmp s (List.mem_cons_of_mem _ hs))
-        linarith
+      have hlist_le : ∀ (L : List (ℕ × ℕ × ℕ)) (f g : (ℕ × ℕ × ℕ) → ℚ),
+          (∀ t ∈ L, f t ≤ g t) → (L.map f).sum ≤ (L.map g).sum := by
+        intro L f g hfg
+        induction L with
+        | nil => simp
+        | cons t ts iht =>
+          simp only [List.map_cons, List.sum_cons]
+          have hhead := hfg t List.mem_cons_self
+          have htail := iht (fun s hs => hfg s (List.mem_cons_of_mem _ hs))
+          linarith
+      exact hlist_le allTriples _ _ htriple_cmp
     have hcomb_q :
         ∑ p ∈ (Finset.range (2 ^ K)).filter Nat.Prime, (1 : ℚ) / p ≤
           5 / 2 + 18 * (allTriples.map (fun t => (1 : ℚ) / ((t.1 + t.2.1 + t.2.2 - 3 : ℕ) : ℚ))).sum := by

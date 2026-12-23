@@ -67,13 +67,13 @@ by `p`, yet `p ∤ |Q|`, is **solvable**! (3-line proof by strong induction via 
 lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
     (hno : ∀ (R : Subgroup Q) [R.Normal] (N : Subgroup (Q ⧸ R)) [N.Normal]
       (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → False) :
-    IsSolvable Q := by
+    Group.IsSolvable Q := by
   classical
   -- Strong induction on `n = Fintype.card Q`
   suffices h : ∀ n : ℕ, ∀ (A : Type*) [Group A] [Fintype A], Fintype.card A = n →
       (∀ (R : Subgroup A) [R.Normal] (N : Subgroup (A ⧸ R)) [N.Normal]
         (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → False) →
-      IsSolvable A from h (Fintype.card Q) Q rfl hno
+      Group.IsSolvable A from h (Fintype.card Q) Q rfl hno
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
@@ -104,12 +104,12 @@ lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
           have hKS : K ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hKn, hKb⟩
           have hle := hNmin' K hKS
           by_contra hne
-          have hlt := Subgroup.card_lt_card (lt_of_le_of_ne hKN hne)
+          have hlt := subgroup_card_lt_of_lt (lt_of_le_of_ne hKN hne)
           omega
       rcases minimal_normal_decomposition hNne hNmin with
         ⟨q, _, _, hNcomm, _⟩ | ⟨k, _, T, _, _, hTsimp, hTnonab, ⟨e⟩⟩
       · -- `N` is abelian (hence solvable) and `A ⧸ N` has strictly smaller order!
-        haveI : IsSolvable N := CommGroup.isSolvable
+        haveI : Group.IsSolvable N := CommGroup.isSolvable
         letI : Fintype (A ⧸ N) := Fintype.ofFinite _
         have hNgt1 : 1 < Nat.card N := by
           by_contra hle
@@ -164,7 +164,7 @@ lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
             have := hc.is_comm.comm (φT.symm a) (φT.symm b)
             simpa using congrArg φT this⟩⟩
           exact hnoA R' M' T' hT's hT'na
-        haveI : IsSolvable (A ⧸ N) := ih (Fintype.card (A ⧸ N)) hlt (A ⧸ N) rfl hnoQ
+        haveI : Group.IsSolvable (A ⧸ N) := ih (Fintype.card (A ⧸ N)) hlt (A ⧸ N) rfl hnoQ
         exact solvable_of_ker_le_range (N.subtype) (QuotientGroup.mk' N)
           (fun x hx => by
             have hxN : x ∈ N := (QuotientGroup.eq_one_iff x).mp hx
@@ -262,7 +262,7 @@ lemma allNonabelianCFsIso_quotient {G S : Type*} [Group G] [Group S]
 /-- If `AllNonabelianCFsIso G S`, `p ∣ |S|`, and `F = O^{p'}(G)`, then **`G ⧸ F` is SOLVABLE**! -/
 lemma isSolvable_quotient_opPrime_of_allCFs {G S : Type*} [Group G] [Fintype G] [Group S] [Fintype S]
     {p : ℕ} (hp : p.Prime) (hpS : p ∣ Fintype.card S) (hG : AllNonabelianCFsIso G S) :
-    IsSolvable (G ⧸ opPrimeSubgroup G p) := by
+    Group.IsSolvable (G ⧸ opPrimeSubgroup G p) := by
   let F := opPrimeSubgroup G p
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
   have hQF := allNonabelianCFsIso_quotient hG F
@@ -305,13 +305,13 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     (∀ (F : Subgroup G) [F.Normal] (R' : Subgroup F) [R'.Normal]
       (N : Subgroup (F ⧸ R')) [N.Normal] (T' : Subgroup N) [T'.Normal],
       IsSimpleGroup T' → ¬ IsMulCommutative T' → Nonempty (T' ≃* T)) ∧
-    (∀ {p : ℕ}, p.Prime → p ∣ Fintype.card T → IsSolvable (G ⧸ opPrimeSubgroup G p)) := by
+    (∀ {p : ℕ}, p.Prime → p ∣ Fintype.card T → Group.IsSolvable (G ⧸ opPrimeSubgroup G p)) := by
   classical
   rcases hG with ⟨R, M, hRn, hMn, hRM, hRsolv, ⟨eT⟩, hGMsolv⟩
   haveI : R.Normal := hRn
   haveI : M.Normal := hMn
-  haveI : IsSolvable R := hRsolv
-  haveI : IsSolvable (G ⧸ M) := hGMsolv
+  haveI : Group.IsSolvable R := hRsolv
+  haveI : Group.IsSolvable (G ⧸ M) := hGMsolv
   -- 1. `|T| ∣ |G|`
   have hT_dvd_G : Fintype.card T ∣ Fintype.card G := by
     letI : Fintype (M ⧸ R.subgroupOf M) := Fintype.ofFinite _
@@ -342,8 +342,8 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     haveI : Mbar.Normal := Subgroup.map_normal MF π (QuotientGroup.mk'_surjective R')
     have hRMbar : Rbar ≤ Mbar := Subgroup.map_mono hRFMF
     -- `Rbar` is solvable (homomorphic image of `RF ≤ R`)
-    have hRbar_solv : IsSolvable Rbar := by
-      haveI : IsSolvable RF := by
+    have hRbar_solv : Group.IsSolvable Rbar := by
+      haveI : Group.IsSolvable RF := by
         let iR : RF →* R :=
           { toFun := fun x => ⟨x.1.1, x.2⟩
             map_one' := rfl
@@ -355,8 +355,8 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       exact solvable_of_surjective (f := π.subgroupMap RF) (by
         rintro ⟨y, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩)
     -- `(F ⧸ R') ⧸ Mbar` is solvable (quotient of `F / MF`, which embeds in `G / M`)!
-    have hQMbar_solv : IsSolvable ((F ⧸ R') ⧸ Mbar) := by
-      haveI : IsSolvable (F ⧸ MF) := by
+    have hQMbar_solv : Group.IsSolvable ((F ⧸ R') ⧸ Mbar) := by
+      haveI : Group.IsSolvable (F ⧸ MF) := by
         let fFM : F ⧸ MF →* G ⧸ M :=
           QuotientGroup.lift MF ((QuotientGroup.mk' M).comp F.subtype) (fun x hx =>
             (QuotientGroup.eq_one_iff x.1).mpr hx)
@@ -404,7 +404,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
         have hle : TQ ≤ Rbar := fun x hx => by
           have : (⟨x, hx⟩ : TQ) ∈ Rbar.subgroupOf TQ := htop ▸ Subgroup.mem_top _
           exact this
-        haveI : IsSolvable TQ := by
+        haveI : Group.IsSolvable TQ := by
           let i : TQ →* Rbar := ⟨⟨fun x => ⟨x.1, hle x.2⟩, rfl⟩, fun _ _ => rfl⟩
           exact solvable_of_ker_le_range (⊥ : Subgroup TQ).subtype i (fun x hx =>
             ⟨⟨1, Subgroup.one_mem _⟩, Subtype.ext (congrArg Subtype.val hx).symm⟩)
@@ -423,7 +423,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           have hxM : x.1 ∈ Mbar := (QuotientGroup.eq_one_iff x.1).mp hx
           have : x ∈ Mbar.subgroupOf TQ := hxM
           rw [hbot] at this; exact this
-        haveI : IsSolvable TQ := solvable_of_ker_le_range (⊥ : Subgroup TQ).subtype f (fun x hx =>
+        haveI : Group.IsSolvable TQ := solvable_of_ker_le_range (⊥ : Subgroup TQ).subtype f (fun x hx =>
           ⟨⟨1, Subgroup.one_mem _⟩, (hf_inj (by simpa using hx)).symm⟩)
         haveI : IsMulCommutative TQ := isMulCommutative_of_isSimpleGroup_of_isSolvable
         exact hTQ_na inferInstance
@@ -594,7 +594,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
       MonoidHom.range_eq_top.mp ((IsSimpleGroup.eq_bot_or_eq_top fTQ.range).resolve_left hfTQ_ne_bot)
     exact ⟨eTQ'.trans (MulEquiv.ofBijective fTQ ⟨hfTQ_inj, hfTQ_surj⟩)⟩
   -- 3. For prime `p ∣ |T|`, `G ⧸ opPrimeSubgroup G p` is solvable!
-  have hQ_solv : ∀ {p : ℕ}, p.Prime → p ∣ Fintype.card T → IsSolvable (G ⧸ opPrimeSubgroup G p) := by
+  have hQ_solv : ∀ {p : ℕ}, p.Prime → p ∣ Fintype.card T → Group.IsSolvable (G ⧸ opPrimeSubgroup G p) := by
     intro p hp hpT
     let F := opPrimeSubgroup G p
     letI : Fintype (G ⧸ F) := Fintype.ofFinite _
@@ -609,9 +609,9 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
     let Mbar : Subgroup (G ⧸ F) := M.map π
     haveI : Rbar.Normal := Subgroup.map_normal R π (QuotientGroup.mk'_surjective F)
     haveI : Mbar.Normal := Subgroup.map_normal M π (QuotientGroup.mk'_surjective F)
-    have hRbar_solv : IsSolvable Rbar :=
+    have hRbar_solv : Group.IsSolvable Rbar :=
       solvable_of_surjective (f := π.subgroupMap R) (by rintro ⟨y, x, hx, rfl⟩; exact ⟨⟨x, hx⟩, rfl⟩)
-    have hQMbar_solv : IsSolvable ((G ⧸ F) ⧸ Mbar) := by
+    have hQMbar_solv : Group.IsSolvable ((G ⧸ F) ⧸ Mbar) := by
       let g : G ⧸ M →* (G ⧸ F) ⧸ Mbar :=
         QuotientGroup.lift M ((QuotientGroup.mk' Mbar).comp π) (fun x hx =>
           (QuotientGroup.eq_one_iff (π x)).mpr ⟨x, hx, rfl⟩)
@@ -664,7 +664,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           have := Subgroup.mul_mem q.ker hzker (hR_le hdiff)
           simpa using this
         exact (QuotientGroup.eq_one_iff _).mp hxker
-    haveI : IsSolvable Mbar := hMbar_eq ▸ hRbar_solv
+    haveI : Group.IsSolvable Mbar := hMbar_eq ▸ hRbar_solv
     exact solvable_of_ker_le_range Mbar.subtype (QuotientGroup.mk' Mbar) (fun x hx =>
       ⟨⟨x, (QuotientGroup.eq_one_iff x).mp hx⟩, rfl⟩)
   exact ⟨hT_dvd_G, hCF_iso, hQ_solv⟩
@@ -677,9 +677,9 @@ section SolvableTheorem
 
 /-- **Menon's 2026 Solvable Theorem (Self-Contained Proof via Engines 1 & 2):**
 Every finite solvable group satisfies the Herzog–Schönheim Conjecture! -/
-theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [IsSolvable G] : IsHS G := by
+theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [Group.IsSolvable G] : IsHS G := by
   classical
-  suffices h : ∀ n : ℕ, ∀ (A : Type*) [Group A] [Fintype A] [IsSolvable A],
+  suffices h : ∀ n : ℕ, ∀ (A : Type*) [Group A] [Fintype A] [Group.IsSolvable A],
       Fintype.card A = n → IsHS A from h (Fintype.card G) G rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -693,8 +693,8 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [IsSolvable G] : IsHS G 
       letI : Fintype F := Fintype.ofFinite _
       letI : Fintype (A ⧸ F) := Fintype.ofFinite _
       have hFnt : F ≠ ⊥ := opPrimeSubgroup_nontrivial hp hpdvd
-      haveI : IsSolvable F := inferInstance
-      haveI : IsSolvable (A ⧸ F) := inferInstance
+      haveI : Group.IsSolvable F := inferInstance
+      haveI : Group.IsSolvable (A ⧸ F) := inferInstance
       -- Local divisibility for solvable `F`: EVERY `p'`-index proper subgroup `Y < F` has `q^ord_p(q) ∣ Y.index`!
       have hloc_solv : ∀ Y : Subgroup F, Y < ⊤ → ¬ p ∣ Y.index →
           ∃ q : ℕ, q.Prime ∧ q < p ∧ q ^ (orderOf (q : ZMod p)) ∣ Y.index := by
@@ -713,9 +713,9 @@ theorem solvable_isHS (G : Type*) [Group G] [Fintype G] [IsSolvable G] : IsHS G 
         · -- Impossible: `F` is solvable, so no subquotient `T` can be nonabelian simple!
           exfalso
           haveI := hRn; haveI := hNn; haveI := hTn
-          haveI : IsSolvable (F ⧸ R) := inferInstance
-          haveI : IsSolvable N := inferInstance
-          haveI : IsSolvable T := inferInstance
+          haveI : Group.IsSolvable (F ⧸ R) := inferInstance
+          haveI : Group.IsSolvable N := inferInstance
+          haveI : Group.IsSolvable T := inferInstance
           haveI : IsMulCommutative T := isMulCommutative_of_isSimpleGroup_of_isSolvable
           exact hTna inferInstance
       -- Prove every part of `P` is universal mod `F` (`∀ i, F ≤ P.sub i`)!
@@ -808,7 +808,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
     by_cases hpr : p = r
     · -- **Case 1: `p = r`!** Then `G ⧸ F` is SOLVABLE (`sunDefect (G ⧸ F) = 1`)!
       subst hpr
-      haveI : IsSolvable (G ⧸ F) := hQsolv hr hr_dvd_T
+      haveI : Group.IsSolvable (G ⧸ F) := hQsolv hr hr_dvd_T
       have hdelta1 : sunDefect (G ⧸ F) = 1 := sunDefect_solvable
       -- Prove every part of `P` is universal mod `F`!
       have huniv : ∀ i : ι, F ≤ P.sub i := by
@@ -911,7 +911,7 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
       have hrp : r < p := lt_of_le_of_ne hr_le_p (Ne.symm hpr)
       have hpaut : ¬ p ∣ Fintype.card (MulAut T) := hAut p hp hrp
       rcases automorphism_solvable_O_p_prime hTnonab hG hp hpaut with ⟨hFsolv, hdelta_le, hQF_uniq⟩
-      haveI : IsSolvable F := hFsolv
+      haveI : Group.IsSolvable F := hFsolv
       -- Prove every part of `P` is universal mod `F`!
       have huniv : ∀ i : ι, F ≤ P.sub i := by
         by_contra hnot
@@ -928,9 +928,9 @@ theorem theoremA_PSL2_r_all_primes {T : Type*} [Group T] [Fintype T] [IsSimpleGr
               exact ⟨q, hqp, lt_of_le_of_ne (hpmax q hqp hqdvdG) hqne, hpow⟩
             · exfalso
               haveI := hR'n; haveI := hN'n; haveI := hT'n
-              haveI : IsSolvable (F ⧸ R') := inferInstance
-              haveI : IsSolvable N' := inferInstance
-              haveI : IsSolvable T' := inferInstance
+              haveI : Group.IsSolvable (F ⧸ R') := inferInstance
+              haveI : Group.IsSolvable N' := inferInstance
+              haveI : Group.IsSolvable T' := inferInstance
               haveI : IsMulCommutative T' := isMulCommutative_of_isSimpleGroup_of_isSolvable
               exact hT'na inferInstance)
         simp only [Finset.sum_empty, add_zero] at hcrit
@@ -1012,7 +1012,7 @@ theorem theoremA_A5_no_nonuniversal_ge_11 {G : Type*} [Group G] [Fintype G]
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
   rcases automorphism_solvable_O_p_prime hA5_na hG hp hpaut with ⟨hFsolv, hdelta_le, _⟩
-  haveI : IsSolvable F := hFsolv
+  haveI : Group.IsSolvable F := hFsolv
   by_contra hnot
   push_neg at hnot
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
@@ -1029,9 +1029,9 @@ theorem theoremA_A5_no_nonuniversal_ge_11 {G : Type*} [Group G] [Fintype G]
         exact ⟨q, hqp, lt_of_le_of_ne (hpmax q hqp hqdvdG) hqne, hpow⟩
       · exfalso
         haveI := hR'n; haveI := hN'n; haveI := hT'n
-        haveI : IsSolvable (F ⧸ R') := inferInstance
-        haveI : IsSolvable N' := inferInstance
-        haveI : IsSolvable T' := inferInstance
+        haveI : Group.IsSolvable (F ⧸ R') := inferInstance
+        haveI : Group.IsSolvable N' := inferInstance
+        haveI : Group.IsSolvable T' := inferInstance
         haveI : IsMulCommutative T' := isMulCommutative_of_isSimpleGroup_of_isSolvable
         exact hT'na inferInstance)
   simp only [Finset.sum_empty, add_zero] at hcrit
@@ -1165,7 +1165,7 @@ theorem theoremB_PSL2_7_homogeneous_powers (G : Type*) [Group G] [Fintype G]
   let F := opPrimeSubgroup G 7
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
-  haveI : IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs (by norm_num) h7_dvd hG
+  haveI : Group.IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs (by norm_num) h7_dvd hG
   intro ι _ P hdist
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ 7 ∣ K.index → K = ⊤ :=
     fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal (by norm_num) K hKn hKnd
@@ -1233,7 +1233,7 @@ theorem theoremB1_An_homogeneous_powers {S : Type*} [Group S] [Fintype S]
   let F := opPrimeSubgroup G p
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
-  haveI : IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs hp hpS hG
+  haveI : Group.IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs hp hpS hG
   intro ι _ P hdist
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
     fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd
@@ -1346,7 +1346,7 @@ theorem theoremB2_PSL2q_homogeneous_powers {S : Type*} [Group S] [Fintype S]
   let F := opPrimeSubgroup G p
   letI : Fintype F := Fintype.ofFinite _
   letI : Fintype (G ⧸ F) := Fintype.ofFinite _
-  haveI : IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs hp hpS hG
+  haveI : Group.IsSolvable (G ⧸ F) := isSolvable_quotient_opPrime_of_allCFs hp hpS hG
   intro ι _ P hdist
   have hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤ :=
     fun K hKn hKnd => opPrimeSubgroup_no_pPrime_normal hp K hKn hKnd

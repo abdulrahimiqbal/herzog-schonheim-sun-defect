@@ -1961,7 +1961,7 @@ lemma hFunc_odd_pow_four_le {M : ℕ} (hM : 0 < M) (hodd : Odd M) :
   rw [hFunc_eq_prod_primeFactors hM, Finset.prod_pow]
   have hMprod : (M : ℚ) = ∏ q ∈ M.primeFactors, ((q ^ M.factorization q : ℕ) : ℚ) := by
     have hnat : M = ∏ q ∈ M.primeFactors, q ^ M.factorization q :=
-      (Nat.factorization_prod_pow_eq_self hM.ne').symm
+      (Nat.prod_factorization_pow_eq_self hM.ne').symm
     conv_lhs => rw [hnat]
     push_cast; rfl
   rw [hMprod, ← Finset.prod_mul_distrib]

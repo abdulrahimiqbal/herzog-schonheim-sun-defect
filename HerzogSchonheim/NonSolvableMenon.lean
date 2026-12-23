@@ -459,7 +459,7 @@ lemma isHS_of_primes_le_three {G : Type*} [Group G] [Fintype G]
         have hge := hqp.two_le
         simp only [Finset.mem_insert, Finset.mem_singleton]
         omega
-      have h1 := (Nat.factorization_prod_pow_eq_self hd0).symm
+      have h1 := (Nat.prod_factorization_pow_eq_self hd0).symm
       rw [Finsupp.prod, Nat.support_factorization] at h1
       rw [h1]
       have h23 : ∏ p ∈ ({2, 3} : Finset ℕ), p ^ (P.sub i).index.factorization p =
@@ -804,7 +804,7 @@ theorem exists_maximal_index_dvd_pi {T : Type*} [Group T] [Fintype T] :
         refine ⟨M, hleM, hMne, fun K hMK => ?_⟩
         by_contra hKne
         have hKS : K ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_trans hleM (le_of_lt hMK), hKne⟩
-        have hlt := Subgroup.card_lt_card hMK
+        have hlt := subgroup_card_lt_of_lt hMK
         have hle := hmax K hKS
         omega
       obtain ⟨M, hleM, hMmax⟩ := hex_max
@@ -862,7 +862,7 @@ theorem minimal_normal_decomposition {Q : Type*} [Group Q] [Fintype Q]
     have hpow : ∃ c : ℕ, Nat.card N = q ^ c := by
       refine ⟨(Fintype.card N).factorization q, ?_⟩
       rw [Nat.card_eq_fintype_card]
-      have h1 := (Nat.factorization_prod_pow_eq_self Fintype.card_ne_zero).symm
+      have h1 := (Nat.prod_factorization_pow_eq_self Fintype.card_ne_zero).symm
       rw [Finsupp.prod, Nat.support_factorization] at h1
       rw [h1]
       have hsub : (Fintype.card N).primeFactors ⊆ {q} := by
@@ -1443,7 +1443,7 @@ lemma cyclotomic_div_of_abelian_min_normal {F : Type*} [Group F] [Fintype F]
   have hCdvd : Nat.card C ∣ q ^ c := hNcard ▸ Subgroup.card_subgroup_dvd_card C
   obtain ⟨b, hble, hCcard⟩ := (Nat.dvd_prime_pow hq).mp hCdvd
   have hblt : b < c := by
-    have hlt := Subgroup.card_lt_card (lt_top_iff_ne_top.mpr hC_ne_top)
+    have hlt := subgroup_card_lt_card_of_ne_top hC_ne_top
     rw [hCcard, hNcard] at hlt
     exact (Nat.pow_lt_pow_iff_right hq.one_lt).mp hlt
   have hmod : q ^ c ≡ q ^ b [MOD p] := by
@@ -1506,7 +1506,7 @@ theorem nonSolvable_local_index_div {F : Type*} [Group F] [Fintype F]
   have hMmax : IsCoatom M := ⟨hMne, fun K hMK => by
     by_contra hKne
     have hKS : K ∈ S_sup := Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_trans hYM (le_of_lt hMK), hKne⟩
-    have := Subgroup.card_lt_card hMK
+    have := subgroup_card_lt_of_lt hMK
     have := hMbig K hKS
     omega⟩
   have hMdvdY : M.index ∣ Y.index := Subgroup.index_dvd_of_le hYM
@@ -1697,7 +1697,7 @@ lemma vecWeight_expVec {P : Finset ℕ} {n : ℕ} (hn : n ≠ 0) (hsmooth : n.pr
   have hprod : (n : ℝ) = ∏ q : P, ((q.1 : ℝ) ^ (n.factorization q.1)) := by
     norm_cast
     rw [Finset.prod_coe_sort P (fun q => q ^ n.factorization q)]
-    have h1 := (Nat.factorization_prod_pow_eq_self hn).symm
+    have h1 := (Nat.prod_factorization_pow_eq_self hn).symm
     rw [Finsupp.prod, Nat.support_factorization] at h1
     rw [h1]
     symm
@@ -2058,7 +2058,7 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
     have hMprod : (M : ℝ) = ∏ q ∈ P.attach, ((q.1 : ℝ) ^ (e q.1)) := by
       norm_cast
       rw [Finset.prod_attach (s := P) (f := fun q => q ^ e q)]
-      have h1 := (Nat.factorization_prod_pow_eq_self Fintype.card_ne_zero).symm
+      have h1 := (Nat.prod_factorization_pow_eq_self Fintype.card_ne_zero).symm
       rw [Finsupp.prod, Nat.support_factorization] at h1
       rw [h1]
       symm
@@ -2124,7 +2124,7 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
             (Finset.prod_ne_zero_iff.mpr (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero)) hcard0]
           intro q
           rw [Nat.factorization_prod (fun a _ => pow_ne_zero _ (hPprime a.1 a.2).ne_zero),
-            Finsupp.finset_sum_apply]
+            Finsupp.coe_finset_sum, Finset.sum_apply]
           by_cases hq : q ∈ P
           · have hsingle : ∀ a ∈ P.attach, (a.1 ^ (e a.1 - x a.1 a.2)).factorization q =
                 if a = ⟨q, hq⟩ then e q - x q hq else 0 := by
@@ -2562,12 +2562,12 @@ section AutomorphismLemma
 exist normal subgroups `R ≤ M` of `G` with `R` solvable, `M / R ≃* T`, and `G / M` solvable. -/
 def HasUniqueNonabelianCF (G T : Type*) [Group G] [Group T] : Prop :=
   ∃ (R M : Subgroup G) (_ : R.Normal) (_ : M.Normal),
-    R ≤ M ∧ IsSolvable R ∧ Nonempty (M ⧸ R.subgroupOf M ≃* T) ∧ IsSolvable (G ⧸ M)
+    R ≤ M ∧ Group.IsSolvable R ∧ Nonempty (M ⧸ R.subgroupOf M ≃* T) ∧ Group.IsSolvable (G ⧸ M)
 
 /-- **5-Line Automorphism Lemma (Zero CFSG):**
 Let `G` be a finite group with unique nonabelian composition factor `T` (nonabelian simple),
 and let `p` be a prime such that `p ∤ |MulAut T|`. Let `F = O^{p'}(G)`. Then:
-1. `F` is **solvable** (`IsSolvable F`),
+1. `F` is **solvable** (`Group.IsSolvable F`),
 2. `sunDefect (G ⧸ F) ≤ sunDefect T`,
 3. `G ⧸ F` still has unique nonabelian composition factor `T`! -/
 theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Group T] [Fintype T]
@@ -2576,7 +2576,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
     {p : ℕ} (hp : p.Prime) (hpaut : ¬ p ∣ Fintype.card (MulAut T)) :
     let F := opPrimeSubgroup G p
     letI : Fintype (G ⧸ F) := Fintype.ofFinite _
-    IsSolvable F ∧ sunDefect (G ⧸ F) ≤ sunDefect T ∧ HasUniqueNonabelianCF (G ⧸ F) T := by
+    Group.IsSolvable F ∧ sunDefect (G ⧸ F) ≤ sunDefect T ∧ HasUniqueNonabelianCF (G ⧸ F) T := by
   classical
   rcases hG with ⟨R, M, hRn, hMn, hRM, hRsolv, ⟨eT⟩, hGMsolv⟩
   haveI : R.Normal := hRn
@@ -2672,7 +2672,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
       exact R.mul_mem hr (by simpa using hRn.conj_mem r⁻¹ (R.inv_mem hr) m.1⁻¹)
   -- Step 2: `C` is solvable (since `R ≤ C`, `R` is solvable, and `C / R ≃* (C ⊔ M) / M ≤ G / M` is solvable)!
   have hRleC : R ≤ C := hCM ▸ inf_le_left
-  have hCsolv : IsSolvable C := by
+  have hCsolv : Group.IsSolvable C := by
     -- Inject `C ⧸ R.subgroupOf C →* G ⧸ M`!
     let ψ : C ⧸ R.subgroupOf C →* G ⧸ M :=
       QuotientGroup.lift (R.subgroupOf C) ((QuotientGroup.mk' M).comp C.subtype) (fun c hc => by
@@ -2684,10 +2684,10 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
       have hcM : (c : G) ∈ M := (QuotientGroup.eq_one_iff c.1).mp hq
       have hcR : (c : G) ∈ R := hCM ▸ ⟨c.2, hcM⟩
       exact (QuotientGroup.eq_one_iff c).mpr hcR
-    haveI : IsSolvable (C ⧸ R.subgroupOf C) := solvable_of_ker_le_range ψ (MonoidHom.id _) (by
+    haveI : Group.IsSolvable (C ⧸ R.subgroupOf C) := solvable_of_ker_le_range ψ (MonoidHom.id _) (by
       rw [(MonoidHom.ker_eq_bot_iff ψ).mpr hψinj]; exact bot_le)
     -- `R.subgroupOf C ≃* R` is solvable!
-    haveI : IsSolvable (R.subgroupOf C) := by
+    haveI : Group.IsSolvable (R.subgroupOf C) := by
       let eR : R.subgroupOf C ≃* R :=
         { toFun := fun x => ⟨x.1.1, x.2⟩
           invFun := fun r => ⟨⟨r.1, hRleC r.2⟩, r.2⟩
@@ -2717,8 +2717,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
     have hord1 : orderOf y = 1 := Nat.eq_one_of_dvd_one
       (hcop.gcd_eq_one ▸ Nat.dvd_gcd (orderOf_dvd_of_pow_eq_one hy1) orderOf_dvd_card)
     exact (QuotientGroup.eq_one_iff g).mp (orderOf_eq_one_iff.mp hord1)
-  have hFsolv : IsSolvable (opPrimeSubgroup G p) := by
-    let emb : opPrimeSubgroup G p →* C := Subgroup.inclusion hF_le_C
+  have hFsolv : Group.IsSolvable (opPrimeSubgroup G p) := by
     exact Subgroup.isSolvable_of_le hF_le_C
   -- Step 4: Quotient series `1 ◁ C/F ◁ (C ⊔ M)/F ◁ G/F` gives BOTH `δ(G/F) ≤ δ(T)` AND `HasUniqueNonabelianCF (G/F) T`!
   set F := opPrimeSubgroup G p
@@ -2729,10 +2728,10 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
   haveI hCbar_norm : Cbar.Normal := Subgroup.map_normal C πF (QuotientGroup.mk'_surjective F)
   haveI hCMbar_norm : CMbar.Normal := Subgroup.map_normal (C ⊔ M) πF (QuotientGroup.mk'_surjective F)
   have hCbar_le : Cbar ≤ CMbar := Subgroup.map_mono le_sup_left
-  haveI hCbar_solv : IsSolvable Cbar := solvable_of_surjective (f := (πF.subgroupMap C)) (by
+  haveI hCbar_solv : Group.IsSolvable Cbar := solvable_of_surjective (f := (πF.subgroupMap C)) (by
     rintro ⟨y, c, hc, rfl⟩; exact ⟨⟨c, hc⟩, rfl⟩)
   -- `G/F ⧸ CMbar` is a quotient of `G ⧸ M`, hence solvable!
-  haveI hQ_solv : IsSolvable ((G ⧸ F) ⧸ CMbar) := by
+  haveI hQ_solv : Group.IsSolvable ((G ⧸ F) ⧸ CMbar) := by
     let ψ : G ⧸ M →* (G ⧸ F) ⧸ CMbar :=
       QuotientGroup.lift M ((QuotientGroup.mk' CMbar).comp πF) (fun m hm =>
         (QuotientGroup.eq_one_iff _).mpr (Subgroup.mem_map_of_mem πF (le_sup_right hm)))
@@ -2794,7 +2793,7 @@ theorem automorphism_solvable_O_p_prime {G T : Type*} [Group G] [Fintype G] [Gro
     have h2 := sunDefect_mul_le (Cbar.subgroupOf CMbar)
     have hQ1 : sunDefect ((G ⧸ F) ⧸ CMbar) = 1 := sunDefect_solvable
     have hC1 : sunDefect (Cbar.subgroupOf CMbar) = 1 := by
-      haveI : IsSolvable (Cbar.subgroupOf CMbar) := by
+      haveI : Group.IsSolvable (Cbar.subgroupOf CMbar) := by
         let eC : Cbar.subgroupOf CMbar ≃* Cbar :=
           { toFun := fun x => ⟨x.1.1, x.2⟩
             invFun := fun c => ⟨⟨c.1, hCbar_le c.2⟩, c.2⟩
