@@ -1407,7 +1407,7 @@ lemma alternatingGroup_six_proper_index_div (H : Subgroup (alternatingGroup (Fin
           | zero => simpa using hd_i₁
           | succ t iht =>
             calc d ((g.1 ^ (t + 1)) i₁)
-                = d (g.1 ((g.1 ^ t) i₁)) := by rw [pow_succ', Equiv.Perm.mul_apply]
+                = d (g.1 ((g.1 ^ t) i₁)) := congrArg d (by rw [pow_succ', Equiv.Perm.mul_apply])
               _ = (d * g.1) ((g.1 ^ t) i₁) := rfl
               _ = (g.1 * d) ((g.1 ^ t) i₁) := by rw [hd_comm]
               _ = g.1 (d ((g.1 ^ t) i₁)) := rfl
@@ -3118,7 +3118,9 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
     · rcases h5 with ⟨e⟩
       have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 5 (by norm_num); have h5f : (5 : ℕ).factorial = 120 := by decide; rw [h5f] at h; omega
+        have h := card_alternatingGroup_fin 5 (by norm_num)
+        have h5f : (5 : ℕ).factorial = 120 := by decide
+        rw [h5f] at h; omega
       refine ⟨hcard ▸ primeFactors_60_sub, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -3132,7 +3134,9 @@ theorem isHS_of_series_A5_A6 {G : Type*} [Group G] [Fintype G]
     · rcases h6 with ⟨e⟩
       have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 6 (by norm_num); have h6f : (6 : ℕ).factorial = 720 := by decide; rw [h6f] at h; omega
+        have h := card_alternatingGroup_fin 6 (by norm_num)
+        have h6f : (6 : ℕ).factorial = 720 := by decide
+        rw [h6f] at h; omega
       refine ⟨hcard ▸ primeFactors_360_sub, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -3169,7 +3173,9 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
     · rcases h5 with ⟨e⟩
       have hcard : Fintype.card A = 60 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 5 (by norm_num); have h5f : (5 : ℕ).factorial = 120 := by decide; rw [h5f] at h; omega
+        have h := card_alternatingGroup_fin 5 (by norm_num)
+        have h5f : (5 : ℕ).factorial = 120 := by decide
+        rw [h5f] at h; omega
       refine ⟨hcard ▸ primeFactors_60_sub, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _
@@ -3181,7 +3187,9 @@ theorem isHS_of_series_A5_A6_at_most_one_C2 {G : Type*} [Group G] [Fintype G]
     · rcases h6 with ⟨e⟩
       have hcard : Fintype.card A = 360 := by
         rw [Fintype.card_congr e.toEquiv]
-        have h := card_alternatingGroup_fin 6 (by norm_num); have h6f : (6 : ℕ).factorial = 720 := by decide; rw [h6f] at h; omega
+        have h := card_alternatingGroup_fin 6 (by norm_num)
+        have h6f : (6 : ℕ).factorial = 720 := by decide
+        rw [h6f] at h; omega
       refine ⟨hcard ▸ primeFactors_360_sub, fun K hK => ?_⟩
       have hne : K.map e.toMonoidHom ≠ ⊤ := fun htop => hK (by
         rw [eq_top_iff]; intro a _

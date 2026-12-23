@@ -708,7 +708,9 @@ lemma sum_floor_mul_log_le_log_factorial (n : ℕ) :
             have h1 : (k + 1) / q = t := by rw [ht, Nat.mul_div_cancel_left t hqp.pos]
             have h2 : k = q * (t - 1) + (q - 1) := by
               have hts : t - 1 + 1 = t := Nat.sub_add_cancel htpos
-              have hmul : q * t = q * (t - 1) + q := by rw [← hts, mul_add, mul_one]
+              have hmul : q * t = q * (t - 1) + q := by
+                calc q * t = q * (t - 1 + 1) := by rw [hts]
+                  _ = q * (t - 1) + q := by rw [mul_add, mul_one]
               have hq1 : 1 ≤ q := hqp.one_lt.le
               omega
             have h3 : k / q = t - 1 := by
