@@ -2600,7 +2600,6 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
         change 1 % p = 1; exact Nat.mod_eq_of_lt (by omega)
       change (i + 1).1 = (x.1 + 1) % p
       rw [Fin.val_add, h1p]
-      rfl
     · rw [dif_neg h]
       apply embedCycle_apply_not_mem
       intro i hi
@@ -2622,7 +2621,7 @@ lemma alternatingGroup_prime_triple_family {p q r : ℕ}
       have hx : fβ i = x := Fin.ext (by
         change (fβ_fun i).1 = x.1
         dsimp only [fβ_fun]
-        rw [dif_pos (by omega)]; exact hi_val)
+        rw [dif_pos (by omega)])
       conv_lhs => rw [← hx]
       rw [embedCycle_apply_mem]
       apply Fin.ext
