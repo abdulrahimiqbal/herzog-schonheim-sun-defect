@@ -589,7 +589,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
           have ha := Subgroup.mem_bot.mp (show a.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ a.2)
           have hb := Subgroup.mem_bot.mp (show b.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ b.2)
           exact Subtype.ext (ha.trans hb.symm)
-        exact hTQ_na inferInstance
+        exact hTQ_na ⟨⟨fun _ _ => Subsingleton.elim _ _⟩⟩
       · exact MonoidHom.range_eq_top.mp htop
     haveI : (Rbar.subgroupOf Mbar).Normal := normal_subgroupOf Rbar Mbar
     let qMR : MF →* Mbar ⧸ Rbar.subgroupOf Mbar :=
@@ -638,7 +638,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
         haveI : Subsingleton TQ := ⟨fun a b => Subtype.ext
           ((Subgroup.mem_bot.mp (show a.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ a.2)).trans
             (Subgroup.mem_bot.mp (show b.1 ∈ (⊥ : Subgroup (F ⧸ R')) from hTQ_bot ▸ b.2)).symm)⟩
-        exact hTQ_na inferInstance
+        exact hTQ_na ⟨⟨fun _ _ => Subsingleton.elim _ _⟩⟩
     let eMbarT : Mbar ⧸ Rbar.subgroupOf Mbar ≃* T :=
       (QuotientGroup.quotientKerEquivOfSurjective qMR hqMR_surj).symm.trans
         ((QuotientGroup.quotientMulEquivOfEq hqMR_ker_eq).trans eMFT)
@@ -674,7 +674,7 @@ lemma uniqueNonabelianCF_props {G T : Type*} [Group G] [Fintype G] [Group T] [Fi
         have ha := Subgroup.mem_bot.mp (show fTQ a ∈ (⊥ : Subgroup T) from hbot ▸ (⟨a, rfl⟩ : fTQ a ∈ fTQ.range))
         have hb := Subgroup.mem_bot.mp (show fTQ b ∈ (⊥ : Subgroup T) from hbot ▸ (⟨b, rfl⟩ : fTQ b ∈ fTQ.range))
         exact ha.trans hb.symm)⟩
-      exact hTQ_na inferInstance
+      exact hTQ_na ⟨⟨fun _ _ => Subsingleton.elim _ _⟩⟩
     have hfNM_top : fNM.range = ⊤ :=
       (IsSimpleGroup.eq_bot_or_eq_top_of_normal fNM.range).resolve_left
         (fun hbot => hfTQ_ne_bot (eq_bot_iff.mpr (hbot ▸ hfTQ_le_fNM)))
