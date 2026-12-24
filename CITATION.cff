@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture for Unrestricted Solvable-Radical and Homogeneous-Power Extensions"
+message: "If you use this formalization, please cite it as below."
+type: software
+authors:
+  - family-names: Iqbal
+    given-names: "Abdul Rahim"
+repository-code: "https://github.com/abdulrahimiqbal/herzog-schonheim-sun-defect"
+doi: "10.5281/zenodo.25581981"
+url: "https://zenodo.org/records/25581981"
+license: Apache-2.0
+version: "1.0.0"
+date-released: "2026-12-23"
