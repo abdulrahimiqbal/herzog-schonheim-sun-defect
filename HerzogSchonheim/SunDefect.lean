@@ -1,18 +1,6 @@
 module
 
-public import Mathlib.GroupTheory.Coset.Card
-public import Mathlib.GroupTheory.Solvable
-public import Mathlib.GroupTheory.SpecificGroups.Alternating
-public import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-public import Mathlib.GroupTheory.Perm.Cycle.Concrete
-public import Mathlib.GroupTheory.GroupAction.Quotient
-public import Mathlib.Data.Nat.Totient
-public import Mathlib.Data.Nat.Factorization.Basic
-public import Mathlib.Data.ZMod.Basic
-public import Mathlib.Data.Rat.Cast.Order
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Tactic
+public import Mathlib
 
 /-!
 # Engine 1: Submultiplicativity of the Sun Defect
