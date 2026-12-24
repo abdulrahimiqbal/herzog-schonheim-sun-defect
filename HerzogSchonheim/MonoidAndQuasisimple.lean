@@ -1,6 +1,8 @@
-import HerzogSchonheim.NonSolvableMenon
-import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
-import Mathlib.GroupTheory.SpecificGroups.Alternating
+module
+
+public import HerzogSchonheim.NonSolvableMenon
+public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
 
 /-!
 # Breakthrough Theorem B3: 6-Line Monoid Index Theorem, Quasisimple Covers, and `{2,3,5,7}`-Simple Powers
@@ -30,6 +32,8 @@ This module proves:
 6. `monoid_table_all_18_7smooth_verified`: Certified rational table proving the monoid
    criterion for ALL 18 `{2, 3, 5, 7}`-simple groups!
 -/
+
+@[expose] public section
 
 open scoped BigOperators Pointwise
 

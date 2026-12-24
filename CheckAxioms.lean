@@ -1,4 +1,6 @@
-import HerzogSchonheim
+module
+
+public import HerzogSchonheim
 
 /-!
 # Complete Axiom Audit for `HerzogSchonheim`

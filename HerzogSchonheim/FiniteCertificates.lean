@@ -1,4 +1,6 @@
-import HerzogSchonheim.AnalyticBounds
+module
+
+public import HerzogSchonheim.AnalyticBounds
 
 /-!
 # Sound Finite Certificates (Zero `native_decide`, Pure Lean 4 Kernel `decide`)
@@ -9,6 +11,8 @@ since `47^2 = 2209`). Every finite check is proved by pure kernel `decide` (ZERO
 `Lean.ofReduceBool`) with formal soundness proofs connecting back to the exact real-valued
 definitions `Pi_p`, `S_p`, `sunDefect`, `maxSub`, and `Nat.totient`.
 -/
+
+@[expose] public section
 
 namespace HerzogSchonheim
 

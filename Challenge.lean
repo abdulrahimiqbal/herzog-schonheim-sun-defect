@@ -1,4 +1,6 @@
-import Mathlib
+module
+
+public import Mathlib
 
 /-!
 # Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture
@@ -57,6 +59,8 @@ Self-contained Lean 4 + Mathlib specification of the headline definitions and th
      (`hS_max` and the three-branch reciprocal-sum bound `hcase` modeling Dickson's maximal
      subgroup classification for `PSL₂(q)`).
 -/
+
+@[expose] public section
 
 open scoped BigOperators Pointwise
 

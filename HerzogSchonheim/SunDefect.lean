@@ -1,16 +1,18 @@
-import Mathlib.GroupTheory.Coset.Card
-import Mathlib.GroupTheory.Solvable
-import Mathlib.GroupTheory.SpecificGroups.Alternating
-import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-import Mathlib.GroupTheory.Perm.Cycle.Concrete
-import Mathlib.GroupTheory.GroupAction.Quotient
-import Mathlib.Data.Nat.Totient
-import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Tactic
+module
+
+public import Mathlib.GroupTheory.Coset.Card
+public import Mathlib.GroupTheory.Solvable
+public import Mathlib.GroupTheory.SpecificGroups.Alternating
+public import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
+public import Mathlib.GroupTheory.Perm.Cycle.Concrete
+public import Mathlib.GroupTheory.GroupAction.Quotient
+public import Mathlib.Data.Nat.Totient
+public import Mathlib.Data.Nat.Factorization.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.Rat.Cast.Order
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Tactic
 
 /-!
 # Engine 1: Submultiplicativity of the Sun Defect
@@ -35,6 +37,8 @@ theory of Engine 1:
 7. `sunDefect_unbounded`: Unboundedness `sup_G δ(G) = ∞` via explicit Bertram prime-triple
    cycle stitching in `∏_j A_{r_j}` and Euler's `∑ 1/p = ∞`.
 -/
+
+@[expose] public section
 
 open scoped BigOperators Pointwise
 

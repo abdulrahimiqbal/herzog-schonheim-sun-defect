@@ -1,10 +1,12 @@
-import HerzogSchonheim.SunDefect
-import Mathlib.GroupTheory.Sylow
-import Mathlib.GroupTheory.GroupAction.Basic
-import Mathlib.Topology.Algebra.InfiniteSum.Basic
-import Mathlib.Topology.Algebra.InfiniteSum.Order
-import Mathlib.Topology.Algebra.InfiniteSum.Ring
-import Mathlib.Analysis.SpecificLimits.Normed
+module
+
+public import HerzogSchonheim.SunDefect
+public import Mathlib.GroupTheory.Sylow
+public import Mathlib.GroupTheory.GroupAction.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Order
+public import Mathlib.Topology.Algebra.InfiniteSum.Ring
+public import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # Engine 2: Non-Solvable Menon–Goursat–Scott Cyclotomic Engine
@@ -32,6 +34,8 @@ lemma, the minimal-normal decomposition, the 5-line Automorphism Lemma, and the 
    Generalizes Menon Section 6 verbatim to non-solvable `F` whenever `sunDefect (G ⧸ F) = 1`
    and every `7'`-index nonabelian CF maximal index is divisible by `8`.
 -/
+
+@[expose] public section
 
 open scoped BigOperators Pointwise
 

@@ -1,6 +1,8 @@
-import HerzogSchonheim.SunDefect
-import HerzogSchonheim.NonSolvableMenon
-import HerzogSchonheim.MonoidAndQuasisimple
-import HerzogSchonheim.AnalyticBounds
-import HerzogSchonheim.FiniteCertificates
-import HerzogSchonheim.MainTheorems
+module
+
+public import HerzogSchonheim.SunDefect
+public import HerzogSchonheim.NonSolvableMenon
+public import HerzogSchonheim.MonoidAndQuasisimple
+public import HerzogSchonheim.AnalyticBounds
+public import HerzogSchonheim.FiniteCertificates
+public import HerzogSchonheim.MainTheorems

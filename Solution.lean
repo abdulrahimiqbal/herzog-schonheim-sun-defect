@@ -1,5 +1,7 @@
-import Mathlib
-import HerzogSchonheim
+module
+
+public import Mathlib
+public import HerzogSchonheim
 
 /-!
 # Solution Module: Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture

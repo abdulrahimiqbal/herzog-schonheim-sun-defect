@@ -1,7 +1,9 @@
-import HerzogSchonheim.NonSolvableMenon
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.NumberTheory.Bertrand
+module
+
+public import HerzogSchonheim.NonSolvableMenon
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.NumberTheory.Bertrand
 
 /-!
 # Elementary Analytic Bounds (Zero CFSG, Zero Measure Theory)
@@ -28,6 +30,8 @@ This file formalizes the elementary analytic package powering Breakthrough Theor
    Zero-derivative monotonicity via `ln(t) = 4 ln(t^{1/4}) ≤ 4 (t^{1/4} - 1)` pulls the
    Theorem A Case 2 cutoff down to `p ≥ 2100`, and closes Menon / Case 1 / B1 / B2 for all `p ≥ 257`.
 -/
+
+@[expose] public section
 
 namespace HerzogSchonheim
 

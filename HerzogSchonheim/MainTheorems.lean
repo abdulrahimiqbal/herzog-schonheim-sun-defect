@@ -1,5 +1,7 @@
-import HerzogSchonheim.FiniteCertificates
-import HerzogSchonheim.MonoidAndQuasisimple
+module
+
+public import HerzogSchonheim.FiniteCertificates
+public import HerzogSchonheim.MonoidAndQuasisimple
 
 /-!
 # Main Breakthrough Theorems (Zero CFSG Core, Zero `sorry`, Zero `native_decide`)
@@ -30,6 +32,8 @@ Certificate package (`AnalyticBounds.lean`, `FiniteCertificates.lean`) into our 
    `q ∉ {8, 9, 49}`, ZERO CFSG!)** Arbitrary-multiplicity `PSL₂(q)` + arbitrary solvable factors
    with `P^+(|G|) ≤ P^+(|PSL₂(q)|)` is HS!
 -/
+
+@[expose] public section
 
 namespace HerzogSchonheim
 
