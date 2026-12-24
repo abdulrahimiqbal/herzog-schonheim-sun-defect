@@ -2178,7 +2178,8 @@ theorem setWeight_upset_eq_pi_mul_sunLHS {Q : Type*} [Group Q] [Fintype Q]
         simp_rw [hiff]
         rw [tsum_ite_eq]
         simp only [truncGeomWeight, hlt, ↓reduceIte]
-        have hsub1 : ((q - 1 : ℕ) : ℝ) = (q : ℝ) - 1 := Nat.cast_sub (show 1 ≤ q by linarith [hP2 q hq])
+        have hsub1 : ((q - 1 : ℕ) : ℝ) = (q : ℝ) - 1 := by
+          rw [Nat.cast_sub (show 1 ≤ q by linarith [hP2 q hq]), Nat.cast_one]
         push_cast [hsub1]
         have hpow : (q : ℝ) ^ (e q) = (q : ℝ) ^ (x q hq) * (q : ℝ) * (q : ℝ) ^ (e q - 1 - x q hq) := by
           rw [← pow_succ, ← pow_add]; congr 1; omega
