@@ -153,8 +153,9 @@ sources:
 
 status:
   scope: >-
-    Sorry-free, zero-native_decide formalization with standard axioms only, covering 24
-    headline theorems across two clearly delineated tiers:
+    Sorry-free, zero-native_decide formalization with standard axioms only, covering 25
+    compared theorems (24 headline theorems plus the supporting normality instance
+    opPrimeSubgroup_normal for O^{p'}(G)) across two clearly delineated tiers:
     (A) Completely unconditional theorems proved from bare Mathlib group definitions with zero
     unproved group-theoretic assumptions: Engine 1 (sunDefect_mul_le, sunDefect_solvable,
     sunDefect_alternatingGroup_five, sunDefect_unbounded), Engine 2
@@ -265,6 +266,11 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "Unconditional proof that for every rational B there exists a finite group G with B < sunDefect G."
+    - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Section 3 (Normality of O^{p'}(G))"
+      lean: "HerzogSchonheim.opPrimeSubgroup_normal"
+      module: "Challenge"
+      status: "proved"
+      note: "Supporting normality instance proving opPrimeSubgroup G p is normal in G (needed for quotients G / O^{p'}(G) in Engine 2 and main theorems)."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem 2(1) (Non-solvable Menon–Goursat–Scott cyclotomic criterion)"
       lean: "HerzogSchonheim.nonSolvable_menon_criterion"
       module: "Challenge"

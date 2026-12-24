@@ -22,6 +22,7 @@ open HerzogSchonheim
 #print axioms sunDefect_unbounded
 
 -- Engine 2: Non-Solvable Menon–Goursat–Scott Cyclotomic Engine & p = 7 Chamber/Charging
+#print axioms opPrimeSubgroup_normal
 #print axioms exists_maximal_index_dvd_pi
 #print axioms minimal_normal_decomposition
 #print axioms nonSolvable_local_index_div

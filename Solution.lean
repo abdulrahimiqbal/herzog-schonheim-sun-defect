@@ -7,7 +7,8 @@ public import HerzogSchonheim
 # Solution Module: Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture
 
 Imports the sorry-free, zero-`native_decide` proof development in `HerzogSchonheim`
-covering all 17 headline definitions and 24 headline theorems in `Challenge.lean` and
+covering all 17 headline definitions and 25 compared theorems (24 headline theorems plus the
+supporting normality instance `opPrimeSubgroup_normal`) in `Challenge.lean` and
 `comparator.json`:
 
 - `HerzogSchonheim.SunDefect` (Engine 1): submultiplicativity `sunDefect_mul_le`,

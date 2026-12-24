@@ -33,6 +33,6 @@ Formal Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) proof library and manuscript for:
 
 ## Verification & Palomar Registry Package
 
-- **Palomar Submission Interface:** `Challenge.lean` (imports only `Mathlib`), `Solution.lean` (imports `Mathlib` and `HerzogSchonheim`), `comparator.json` (17 headline definitions, 24 headline theorems), `formalization.yaml` (`v0.4`), `CITATION.cff`, and `.github/workflows/palomar-preflight.yml`.
-- **Lean 4 Build & Axiom Audit (CI):** `lake build HerzogSchonheim Challenge Solution && lake env lean CheckAxioms.lean` verifies all 39 audited theorems depend solely on `[propext, Classical.choice, Quot.sound]`.
+- **Palomar Submission Interface:** `Challenge.lean` (imports only `Mathlib`), `Solution.lean` (imports `Mathlib` and `HerzogSchonheim`), `comparator.json` (17 headline definitions, 25 theorems: 24 headline theorems + `opPrimeSubgroup_normal`), `formalization.yaml` (`v0.4`), `CITATION.cff`, and `.github/workflows/palomar-preflight.yml`.
+- **Lean 4 Build & Axiom Audit (CI):** `lake build HerzogSchonheim Challenge Solution && lake env lean CheckAxioms.lean` verifies all 40 audited theorems depend solely on `[propext, Classical.choice, Quot.sound]`.
 - **Independent Python Audit:** `python3 scripts/verify_all.py`.
