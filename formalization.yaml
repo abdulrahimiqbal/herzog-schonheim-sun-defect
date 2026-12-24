@@ -92,7 +92,7 @@ sources:
       - "Zhi-Wei Sun"
     type: "article"
     location: "J. Algebra 273 (2004), 153-175"
-    relationship: "background"
+    relationship: "independently-proves"
     note: >-
       Establishes the totient-union lower bound for finite solvable groups, reproved here in
       three lines from sunDefect_mul_le as HerzogSchonheim.sunDefect_solvable and generalized
@@ -103,7 +103,7 @@ sources:
     id: "arXiv:2611.11002"
     type: "preprint"
     location: "https://arxiv.org/abs/2611.11002"
-    relationship: "background"
+    relationship: "adapts"
     note: >-
       Resolves the Herzog–Schönheim Conjecture for all finite solvable groups via a cyclotomic
       weight-space obstruction and p = 7 chamber charging. Here HerzogSchonheim.solvable_isHS
@@ -239,9 +239,10 @@ review:
   reviewers:
     - "Gemini (Google DeepMind), independent adversarial audit pass"
   notes: >-
-    Checked end-to-end by Lean 4.36.0 kernel, CheckAxioms.lean, scripts/verify_all.py,
-    Comparator, con-ron, and nanoda with zero sorry, zero native_decide, and only
-    [propext, Classical.choice, Quot.sound].
+    Lean proofs checked end-to-end by Lean 4.36.0 kernel, CheckAxioms.lean, Comparator,
+    con-ron, and nanoda with zero sorry, zero native_decide, and only
+    [propext, Classical.choice, Quot.sound]. Separately, scripts/verify_all.py runs standalone
+    Python numerical cross-checks of rational bounds in CI.
 
 alignment:
   namespace: "HerzogSchonheim"
