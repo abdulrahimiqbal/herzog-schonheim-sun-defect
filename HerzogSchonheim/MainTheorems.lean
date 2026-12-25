@@ -311,9 +311,11 @@ lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
 /-- **All nonabelian composition factors of `G` (via normal subgroups `H ◁ G`) are isomorphic to `S`:**
 For every normal subgroup `H ◁ G`, normal `R ◁ H`, normal `N ◁ (H ⧸ R)`, and nonabelian simple
 normal subgroup `T ◁ N`, `T ≃* S`. By Jordan–Hölder, any such `T` is a genuine composition factor
-of `G` (via the subnormal chain `R ◁ π⁻¹(T) ◁ π⁻¹(N) ◁ H ◁ G`), so this predicate holds for
-`S` itself (e.g., `A_n`, `PSL₂(q)`), direct powers, wreath products, and arbitrary smooth solvable
-extensions thereof without constraining non-subnormal subgroups. -/
+of `G` (via the subnormal chain `R ◁ π⁻¹(T) ◁ π⁻¹(N) ◁ H ◁ G`). When `S` is nonabelian simple
+(e.g., `A_n` or `PSL₂(q)`), this predicate holds for `S` itself, direct powers `S^k`, solvable
+extensions thereof, and wreath products whose top group also has all nonabelian composition
+factors isomorphic to `S` (e.g., a solvable top group), without constraining non-subnormal
+subgroups. -/
 def AllNonabelianCFsIso (G S : Type*) [Group G] [Group S] : Prop :=
   ∀ (H : Subgroup G) [H.Normal] (R : Subgroup H) [R.Normal] (N : Subgroup (H ⧸ R)) [N.Normal]
     (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → Nonempty (T ≃* S)

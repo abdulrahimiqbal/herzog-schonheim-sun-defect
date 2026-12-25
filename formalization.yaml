@@ -259,12 +259,20 @@ fidelity:
     (AllNonabelianCFsIso G PSL2_7 and P^+(|G|) <= 7).
     (2) Structural composition-factor predicates are formalized directly as
     HasUniqueNonabelianCF G T (existence of normal subgroups R <= M in G with R and G/M
-    solvable and M/R isomorphic to T), AllNonabelianCFsIso G S (for every normal subgroup
-    H ◁ G, normal R ◁ H, normal N ◁ H/R, and nonabelian simple T ◁ N, T ≃* S — a subnormal
-    composition-factor condition satisfied by S itself, direct powers, wreath products, and
-    arbitrary solvable extensions without constraining non-subnormal subgroups such as
-    A_5 <= A_n for n >= 11), and BuiltFrom Pred G (inductive iterated extensions whose
-    successive quotients satisfy Pred).
+    solvable and M/R isomorphic to T; this captures a unique nonabelian composition factor T
+    when G is finite and T is nonabelian simple, as supplied by explicit hypotheses or concrete
+    choices of T in the compared theorems), AllNonabelianCFsIso G S (for every normal subgroup
+    H ◁ G, normal R ◁ H, normal N ◁ H/R, and nonabelian simple T ◁ N, T ≃* S; for nonabelian
+    simple S, this subnormal composition-factor condition is satisfied by S itself, direct
+    powers, solvable extensions, and wreath products whose top group also has all nonabelian
+    composition factors isomorphic to S, e.g., a solvable top group, without constraining
+    non-subnormal subgroups such as A_5 <= A_n for n >= 11), and BuiltFrom Pred G (inductive
+    iterated extensions whose successive quotients satisfy Pred).
+    (2b) Unboundedness of the Sun defect: sunDefect_unbounded asserts unrestricted existence
+    over all finite groups (for every rational B, there exists a finite group G with
+    B < sunDefect G); the finite direct product of alternating groups described in Theorem 1(4)
+    of the manuscript is the witness constructed inside the proof rather than a restriction in
+    the compared theorem statement.
     (3) Engine 2 cyclotomic criterion: nonSolvable_menon_criterion takes the explicit
     subgroup-index covering hypothesis hD_cov (every proper p'-index subgroup Y < O^{p'}(G) has
     index divisible by either q^(ord_p(q)) for a prime q < p or some m in D_nonab). The
@@ -316,7 +324,7 @@ alignment:
       lean: "HerzogSchonheim.sunDefect_unbounded"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional proof that for every rational B there exists a finite group G with B < sunDefect G."
+      note: "Unconditional proof that for every rational B there exists a finite group G with B < sunDefect G (the compared statement asserts existence over unrestricted finite groups; the proof constructs G as a finite direct product of alternating groups)."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Section 3 (Normality of O^{p'}(G))"
       lean: "HerzogSchonheim.opPrimeSubgroup_normal"
       module: "Challenge"

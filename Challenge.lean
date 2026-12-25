@@ -64,7 +64,9 @@ end Submultiplicativity
 /-- Exact non-solvable Sun defect `δ(A₅) = 8 / 7`. -/
 theorem sunDefect_alternatingGroup_five : sunDefect (alternatingGroup (Fin 5)) = 8 / 7 := by sorry
 
-/-- Unboundedness: `sup_G δ(G) = ∞` over finite groups `G`. -/
+/-- Unboundedness over finite groups: for every rational `B`, there exists a finite group `G`
+with `B < sunDefect G` (the proof constructs `G` as a finite direct product of alternating groups,
+though the compared statement asserts unrestricted existence over finite groups). -/
 theorem sunDefect_unbounded (B : ℚ) :
     ∃ (G : Type) (_ : Group G) (_ : Fintype G), B < sunDefect G := by sorry
 
@@ -132,7 +134,10 @@ theorem nonSolvable_menon_criterion {G : Type*} [Group G] [Fintype G] {ι : Type
       (S_p p + (∑ m ∈ D_nonab, ((m : ℝ)⁻¹)) + 1 / ((p : ℝ) - 1)) := by sorry
 end WeightSpaceAndMenon
 
-/-- Unique nonabelian composition factor `T` (multiplicity 1): normal `R ≤ M` with `R`, `G / M` solvable and `M / R ≃* T`. -/
+/-- Normal section `M ⧸ R ≃* T` with solvable `R` and `G ⧸ M` (`R ≤ M` normal in `G`). When `G`
+is finite and `T` is nonabelian simple (as supplied by explicit hypotheses or concrete choices of
+`T` in the compared theorems), this asserts that `T` is the unique nonabelian composition factor
+of `G` (multiplicity 1). -/
 def HasUniqueNonabelianCF (G T : Type*) [Group G] [Group T] : Prop :=
   ∃ (R M : Subgroup G) (_ : R.Normal) (_ : M.Normal),
     R ≤ M ∧ Group.IsSolvable R ∧ Nonempty (M ⧸ R.subgroupOf M ≃* T) ∧ Group.IsSolvable (G ⧸ M)
@@ -234,9 +239,10 @@ def HasDicksonOrders (T : Type*) [Group T] [Fintype T] (r : ℕ) : Prop :=
     Nat.card H ∣ 12 ∨ Nat.card H ∣ 24 ∨ Nat.card H ∣ 60
 
 /-- Every nonabelian simple normal subgroup `T ◁ N ◁ (H ⧸ R)` of a normal subgroup `N` of a
-quotient `H ⧸ R` of a normal subgroup `H ◁ G` is isomorphic to `S` (genuine subnormal
-composition-factor condition, satisfied e.g. by `A_n`, `A_n^k`, `PSL₂(q)^k`, and arbitrary
-solvable extensions thereof). -/
+quotient `H ⧸ R` of a normal subgroup `H ◁ G` is isomorphic to `S`. For a nonabelian simple group
+`S`, this genuine subnormal composition-factor condition is satisfied e.g. by `S` itself (such as
+`A_n`, `PSL₂(q)`), direct powers `S^k`, solvable extensions thereof, and wreath products whose top
+group also has all nonabelian composition factors isomorphic to `S` (e.g., solvable top group). -/
 def AllNonabelianCFsIso (G S : Type*) [Group G] [Group S] : Prop :=
   ∀ (H : Subgroup G) [H.Normal] (R : Subgroup H) [R.Normal] (N : Subgroup (H ⧸ R)) [N.Normal]
     (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → Nonempty (T ≃* S)

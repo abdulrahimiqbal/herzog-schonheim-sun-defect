@@ -2747,8 +2747,10 @@ end WeightSpaceAndMenon
 
 section AutomorphismLemma
 
-/-- A finite group `G` has unique nonabelian composition factor `T` (multiplicity `1`) if there
-exist normal subgroups `R ≤ M` of `G` with `R` solvable, `M / R ≃* T`, and `G / M` solvable. -/
+/-- Normal section `M ⧸ R ≃* T` with solvable `R` and `G ⧸ M` (`R ≤ M` normal in `G`). When `G`
+is finite and `T` is nonabelian simple (as supplied by explicit hypotheses or concrete choices of
+`T` in the theorems below), this expresses that `T` is the unique nonabelian composition factor
+of `G` (multiplicity `1`). -/
 def HasUniqueNonabelianCF (G T : Type*) [Group G] [Group T] : Prop :=
   ∃ (R M : Subgroup G) (_ : R.Normal) (_ : M.Normal),
     R ≤ M ∧ Group.IsSolvable R ∧ Nonempty (M ⧸ R.subgroupOf M ≃* T) ∧ Group.IsSolvable (G ⧸ M)

@@ -276,7 +276,11 @@ cleanly with zero \leanid{sorry}, zero \leanid{native\_decide}
 \leanid{CheckAxioms.lean} depend solely on Lean's three standard axioms (\leanid{propext},
 \leanid{Classical.\allowbreak{}choice}, \leanid{Quot.sound}). Specifically:
 \begin{itemize}
-  \item \textbf{Unconditional concrete theorems from bare Mathlib definitions:} Engines~1--3,
+  \item \textbf{Unconditional concrete theorems from bare Mathlib definitions:} Engines~1--3
+  (noting that in Engine~1, the compared theorem \leanid{sunDefect\_unbounded} checks the
+  unrestricted existence statement $\forall B \in \Q,\; \exists G\text{ finite},\; B < \delta(G)$,
+  while the finite direct product of alternating groups in Theorem~\ref{thm:engine1}(4)
+  describes the witness constructed inside the proof),
   Menon's solvable theorem (\leanid{solvable\_isHS}), $\PSL_2(7) = \SL_2(\F_7)/\{\pm I\}$
   built from scratch (simplicity, subgroup orders/indices, $\delta(\PSL_2(7)) \le 9/7$,
   $|\Aut(\PSL_2(7))| \le 336$), Theorem~\ref{thm:A}(1) at $r = 7$
@@ -1332,9 +1336,11 @@ in the public repository \texttt{abdulrahimiqbal/herzog-schonheim-sun-defect} is
 into six modules:
 \begin{enumerate}
   \item \leanid{HerzogSchonheim/SunDefect.lean}: Finite Sun defect via $\Z/|G|\Z$,
-  Lemma~\ref{lem:trunc-geom-conv}, Theorem~\ref{thm:engine1} (submultiplicativity, 3-line
-  Sun proof, exact $\delta(A_5) = 8/7$, and unboundedness via prime-triple stitching and a
-  self-contained proof of Euler's $\sum 1/p = \infty$).
+  Lemma~\ref{lem:trunc-geom-conv}, and Theorem~\ref{thm:engine1} (submultiplicativity, 3-line
+  Sun proof, exact $\delta(A_5) = 8/7$, and \leanid{sunDefect\_unbounded}, whose compared
+  statement asserts unrestricted existence over finite groups while its proof constructs a
+  finite direct product of alternating groups via prime-triple stitching and a self-contained
+  proof of Euler's $\sum 1/p = \infty$).
   \item \leanid{HerzogSchonheim/NonSolvableMenon.lean}: Scott's lemma, minimal normal
   decomposition, \leanid{nonSolvable\_local\_index\_div} (Theorem~\ref{thm:local-div}),
   exponent-vector weight space, fibre-clamping dictionary, and Theorem~\ref{thm:engine2}:
