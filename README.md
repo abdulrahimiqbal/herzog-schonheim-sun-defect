@@ -1,5 +1,7 @@
 # Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture
 
+[![Palomar](https://data.palomar-registry.org/badges/PALOMAR-2026-12-25-000146.svg)](https://palomar-registry.org/entry.html?id=PALOMAR-2026-12-25-000146)
+
 Formal Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) proof library and manuscript for:
 
 > **Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture for Unrestricted Solvable-Radical and Homogeneous-Power Extensions**  
