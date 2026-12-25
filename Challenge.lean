@@ -6,11 +6,13 @@ public import Mathlib
 # Sun Defect Submultiplicativity, Non-Solvable Menon Engines, and the Herzog–Schönheim Conjecture
 
 Specification of the headline definitions and theorems from Abdul Rahim Iqbal (2026),
-Zenodo preprint `doi:10.5281/zenodo.25581981`. Unconditional results (Engines 1–3, concrete
-`PSL2_7 := SL(2, ZMod 7) ⧸ center`, `solvable_isHS`, `theoremA_PSL2_7_unconditional`,
-`theoremA_A5_no_nonuniversal_ge_11`, `theoremA_A5_extensions_isHS` with explicit `{2,3,5,7}`-quotient
-hypothesis `hBase`, `theoremB_PSL2_7_homogeneous_powers`, and the `{A₅, A₆}` / `PSL2_7` series,
-top-`C₂`, and quasisimple-cover theorems) use bare Mathlib group definitions; parametric
+Zenodo preprint `doi:10.5281/zenodo.25581981`. Unconditional results from bare Mathlib group
+definitions include Engines 1–3 (including `nonSolvable_local_index_div` and
+`nonSolvable_menon_criterion`), concrete `PSL2_7 := SL(2, ZMod 7) ⧸ center`, `solvable_isHS`,
+`theoremA_PSL2_7_unconditional`, `theoremA_A5_no_nonuniversal_ge_11`,
+`theoremB_PSL2_7_homogeneous_powers`, and the concrete `{A₅, A₆}` / `PSL2_7` series,
+index-2-normal-subgroup `C₂`, and quasisimple-cover theorems. `theoremA_A5_extensions_isHS`
+proves a reduction to the explicit `{2,3,5,7}`-quotient HS base hypothesis `hBase`. Parametric
 general-family theorems (`theoremA_PSL2_r_all_primes`, `theoremB1_An_homogeneous_powers`,
 `theoremB2_PSL2q_homogeneous_powers`) expose classical Dickson / Jordan / Bochert /
 automorphism-order classifications explicitly as Lean hypotheses.
@@ -88,6 +90,21 @@ def opPrimeSubgroup (G : Type*) [Group G] (p : ℕ) : Subgroup G :=
 /-- Normality of `O^{p'}(G)` in `G`. -/
 instance opPrimeSubgroup_normal (G : Type*) [Group G] (p : ℕ) :
     (opPrimeSubgroup G p).Normal := by sorry
+
+/-- Non-solvable local index divisibility lemma (Scott subdirect + minimal normal decomposition):
+for any finite `F` with no proper `p'`-index normal subgroup and any proper `p'`-index subgroup
+`Y < F`, either `q^(ord_p(q)) ∣ Y.index` for some prime `q ≠ p` dividing `|F|`, or `M₀.index ∣ Y.index`
+for some `p'`-index maximal subgroup `M₀` of a nonabelian simple normal factor `T ◁ N ◁ (F ⧸ R)`.
+Used to discharge the `hD_cov` hypothesis of `nonSolvable_menon_criterion` from composition-factor
+maximal subgroup hypotheses. -/
+theorem nonSolvable_local_index_div {F : Type*} [Group F] [Fintype F]
+    {p : ℕ} (hp : p.Prime)
+    (hFno : ∀ K : Subgroup F, K.Normal → ¬ p ∣ K.index → K = ⊤)
+    {Y : Subgroup F} (hYlt : Y < ⊤) (hndvd : ¬ p ∣ Y.index) :
+    (∃ q : ℕ, q.Prime ∧ q ≠ p ∧ q ∣ Fintype.card F ∧ q ^ (orderOf (q : ZMod p)) ∣ Y.index) ∨
+    (∃ (R : Subgroup F) (_ : R.Normal) (N : Subgroup (F ⧸ R)) (_ : N.Normal)
+       (T : Subgroup N) (_ : T.Normal) (_ : IsSimpleGroup T) (_ : ¬ IsMulCommutative T)
+       (M₀ : Subgroup T), IsCoatom M₀ ∧ ¬ p ∣ M₀.index ∧ M₀.index ∣ Y.index) := by sorry
 
 section WeightSpaceAndMenon
 open scoped Classical
@@ -216,9 +233,12 @@ def HasDicksonOrders (T : Type*) [Group T] [Fintype T] (r : ℕ) : Prop :=
     Nat.card H ∣ r * (r - 1) / 2 ∨ Nat.card H ∣ (r - 1) ∨ Nat.card H ∣ (r + 1) ∨
     Nat.card H ∣ 12 ∨ Nat.card H ∣ 24 ∨ Nat.card H ∣ 60
 
-/-- Every nonabelian simple normal subgroup of a normal subgroup of a subquotient of `G` is isomorphic to `S`. -/
+/-- Every nonabelian simple normal subgroup `T ◁ N ◁ (H ⧸ R)` of a normal subgroup `N` of a
+quotient `H ⧸ R` of a normal subgroup `H ◁ G` is isomorphic to `S` (genuine subnormal
+composition-factor condition, satisfied e.g. by `A_n`, `A_n^k`, `PSL₂(q)^k`, and arbitrary
+solvable extensions thereof). -/
 def AllNonabelianCFsIso (G S : Type*) [Group G] [Group S] : Prop :=
-  ∀ (H : Subgroup G) (R : Subgroup H) [R.Normal] (N : Subgroup (H ⧸ R)) [N.Normal]
+  ∀ (H : Subgroup G) [H.Normal] (R : Subgroup H) [R.Normal] (N : Subgroup (H ⧸ R)) [N.Normal]
     (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → Nonempty (T ≃* S)
 
 /-- Menon (2026) Solvable Theorem: every finite solvable group satisfies `IsHS`. -/
@@ -244,7 +264,7 @@ theorem theoremA_A5_no_nonuniversal_ge_11 {G : Type*} [Group G] [Fintype G]
     {ι : Type*} [Fintype ι] (P : CosetPartition G ι) (hdist : P.DistinctIndices) :
     ∀ i : ι, opPrimeSubgroup G p ≤ P.sub i := by sorry
 
-/-- Unconditional `A₅` reduction to `{2,3,5,7}`-quotients (`hBase`). -/
+/-- `A₅` reduction to `{2,3,5,7}`-quotients under the explicit base hypothesis `hBase`. -/
 theorem theoremA_A5_extensions_isHS (G : Type*) [Group G] [Fintype G]
     (hG : HasUniqueNonabelianCF G (alternatingGroup (Fin 5)))
     (hBase : ∀ (N : Subgroup G) [N.Normal],

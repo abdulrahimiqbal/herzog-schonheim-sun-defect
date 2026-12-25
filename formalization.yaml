@@ -7,45 +7,63 @@ project:
     Sorry-free, zero-native_decide Lean 4 + Mathlib formalization accompanying the Zenodo preprint
     doi:10.5281/zenodo.25581981 on the Herzog–Schönheim Conjecture (1974; Erdős Problem #274).
     The development establishes two general non-solvable structural engines without invoking CFSG,
-    proves unconditional concrete Herzog–Schönheim theorems from bare Mathlib group definitions,
-    and proves parametric general-family theorems with explicit classical subgroup-index and
+    proves concrete Herzog–Schönheim theorems from bare Mathlib group definitions, proves a
+    reduction for unique nonabelian composition factor A_5 to its {2,3,5,7}-quotients, and proves
+    parametric general-family theorems with explicit classical subgroup-index and
     automorphism-order hypotheses:
     (1) Engine 1 (unconditional): defines the finite Sun defect delta(G) >= 1 and proves
     submultiplicativity sunDefect_mul_le (delta(G) <= delta(N) * delta(G / N)), a three-line proof
     of Z.-W. Sun's 2004 solvable inequality (sunDefect_solvable: delta(G) = 1 for finite solvable G),
-    the first exact non-solvable Sun defect (sunDefect_alternatingGroup_five: delta(A_5) = 8/7),
+    the exact non-solvable Sun defect of A_5 (sunDefect_alternatingGroup_five: delta(A_5) = 8/7),
     and unboundedness (sunDefect_unbounded: sup_G delta(G) = infinity);
-    (2) Engine 2 (unconditional): generalizes Menon's cyclotomic weight-space engine to arbitrary
-    finite groups via Scott's projection-kernel lemma (nonSolvable_menon_criterion), proves the
-    5-line Automorphism Lemma (automorphism_solvable_O_p_prime), and proves the non-solvable p = 7
-    chamber-charging theorem (nonSolvable_seven_universal);
+    (2) Engine 2 (unconditional): proves the local index divisibility theorem
+    nonSolvable_local_index_div (via Scott's projection-kernel lemma and minimal normal
+    decomposition: for any finite F with no proper p'-index normal subgroup and any proper
+    p'-index Y < F, either q^(ord_p(q)) | [F : Y] for a prime q != p dividing |F| or M_0.index |
+    [F : Y] for a p'-index maximal subgroup M_0 of a nonabelian simple normal factor T ◁ N ◁ F/R),
+    generalizes Menon's cyclotomic weight-space engine to arbitrary finite groups
+    (nonSolvable_menon_criterion, taking the explicit p'-index covering hypothesis hD_cov on all
+    proper p'-index subgroups Y < O^{p'}(G), which nonSolvable_local_index_div discharges from
+    composition-factor maximal subgroup hypotheses), proves the 5-line Automorphism Lemma
+    (automorphism_solvable_O_p_prime), and proves the non-solvable p = 7 chamber-charging theorem
+    (nonSolvable_seven_universal);
     (3) Engine 3 & concrete simple groups (unconditional): proves the 6-line Monoid Index Theorem
-    (isHS_of_smooth_monoid_le_one), the Quasisimple Cover Lemma (quasisimple_central_mul_eq_top),
-    and from-scratch simplicity and Sun defect bound for PSL2_7 := SL(2, ZMod 7) / {±I}
-    (isSimpleGroup_PSL2_7, sunDefect_PSL2_7_le: delta(PSL_2(7)) <= 9/7);
-    (4) Unconditional concrete Herzog–Schönheim theorems: self-contained proof of Menon's 2026
-    solvable theorem (solvable_isHS), unconditional Theorem A for unique nonabelian composition
-    factor PSL2_7 with arbitrary solvable radical and solvable quotient
-    (theoremA_PSL2_7_unconditional), unconditional P^+(|G|) >= 11 elimination for unique nonabelian
-    CF A_5 (theoremA_A5_no_nonuniversal_ge_11) and reduction to {2,3,5,7}-quotients
-    (theoremA_A5_extensions_isHS, explicitly taking the {2,3,5,7}-quotient HS base hypothesis hBase),
-    unconditional arbitrary-multiplicity PSL2_7 homogeneous powers with P^+(|G|) <= 7
-    (theoremB_PSL2_7_homogeneous_powers), and unconditional HS theorems for iterated extensions,
-    direct powers, top-C_2 extensions, and quasisimple covers built from {A_5, A_6} and PSL2_7
-    (isHS_of_series_A5_A6, isHS_of_series_A5_A6_at_most_one_C2, isHS_of_series_PSL2_7,
-    isHS_of_series_quasisimple_A5_A6, isHS_of_series_quasisimple_PSL2_7);
-    (5) Parametric general-family theorems with explicit classical hypotheses in Lean:
+    (isHS_of_smooth_monoid_le_one: for nonempty finite prime set P and nonempty finite set D of
+    positive P-smooth integers, if every proper subgroup H < G has P-smooth index divisible by
+    some m in D and eulerProd P * unionDens D <= 1, then IsHS G), the Quasisimple Cover Lemma
+    (quasisimple_central_mul_eq_top), and from-scratch simplicity and Sun defect bound for
+    PSL2_7 := SL(2, ZMod 7) / {±I} (isSimpleGroup_PSL2_7, sunDefect_PSL2_7_le:
+    delta(PSL_2(7)) <= 9/7);
+    (4) Concrete Herzog–Schönheim theorems & A_5 base reduction: self-contained proof of Menon's
+    2026 solvable theorem (solvable_isHS), unconditional Theorem A for unique nonabelian
+    composition factor PSL2_7 with arbitrary solvable radical and solvable quotient
+    (theoremA_PSL2_7_unconditional), unconditional P^+(|G|) >= 11 subgroup-containment elimination
+    for unique nonabelian CF A_5 (theoremA_A5_no_nonuniversal_ge_11), reduction for unique
+    nonabelian CF A_5 to {2,3,5,7}-quotients (theoremA_A5_extensions_isHS, explicitly taking the
+    base hypothesis hBase that every quotient of G whose order has prime divisors <= 7 — including
+    G itself when P^+(|G|) <= 7 — satisfies IsHS), the separate concrete homogeneous-power theorem
+    for PSL2_7 (theoremB_PSL2_7_homogeneous_powers, assuming AllNonabelianCFsIso G PSL2_7 and
+    P^+(|G|) <= 7), and unconditional HS theorems for concrete iterated extensions, direct powers,
+    index-2-normal-subgroup C_2 extensions, and quasisimple covers built from {A_5, A_6} and
+    PSL2_7 (isHS_of_series_A5_A6, isHS_of_series_A5_A6_at_most_one_C2 taking an index-2 normal
+    subgroup N ◁ G built from {A_5, A_6}, isHS_of_series_PSL2_7, isHS_of_series_quasisimple_A5_A6,
+    isHS_of_series_quasisimple_PSL2_7);
+    (5) Parametric general-family theorems with explicit classical hypotheses in Lean (using the
+    subnormal composition-factor predicate AllNonabelianCFsIso G S, which constrains every
+    nonabelian simple normal factor T ◁ N ◁ (H / R) of any normal subgroup H ◁ G):
     theoremA_PSL2_r_all_primes (general primes r >= 7, taking Dickson's subgroup-order list
     HasDicksonOrders, automorphism-order coprimality hAut, and r'-index maximal subgroup
     divisibility hLoc7/hLoc11 as explicit Lean hypotheses; discharged unconditionally from scratch
-    at r = 7 by theoremA_PSL2_7_unconditional), theoremB1_An_homogeneous_powers (n >= 11, taking
-    explicit Lean hypotheses modeling A_n's intransitive/primitive maximal subgroup dichotomy,
-    Jordan 1873, small-n reciprocal bounds for 11 <= n <= 15, and Bochert 1889), and
-    theoremB2_PSL2q_homogeneous_powers (p >= 11, q >= p - 1, taking explicit Lean hypotheses
-    modeling Dickson's reciprocal-sum bounds for PSL_2(q)). Concrete instantiation of those
-    classical subgroup classifications for general PSL_2(r) (r >= 11), A_n (n >= 11), PSL_2(q)
-    (q > 7), and the 15 {2,3,5,7}-simple groups beyond A_5, A_6, and PSL_2(7) is outside the
-    scope of this Lean formalization.
+    at r = 7 by theoremA_PSL2_7_unconditional), theoremB1_An_homogeneous_powers (n >= 11, ambient
+    prime bound P^+(|G|) <= n, taking explicit Lean hypotheses modeling A_n's
+    intransitive/primitive maximal subgroup dichotomy, Jordan 1873, small-n reciprocal bounds for
+    11 <= n <= 15, and Bochert 1889), and theoremB2_PSL2q_homogeneous_powers (prime p >= 11,
+    q >= p - 1, ambient prime bound P^+(|G|) <= p, taking explicit Lean hypotheses modeling
+    Dickson's reciprocal-sum bounds in three explicit branches hcase: q = p; p >= 17 and
+    q = p - 1; or q >= 25 when p <= 13 and q >= p + 1 when p >= 17). Concrete instantiation of
+    those classical subgroup classifications for general PSL_2(r) (r >= 11), A_n (n >= 11),
+    PSL_2(q) (q > 7), and the 15 {2,3,5,7}-simple groups beyond A_5, A_6, and PSL_2(7) is outside
+    the scope of this Lean formalization.
   authors:
     - "Abdul Rahim Iqbal"
   license: "Apache-2.0"
@@ -66,17 +84,25 @@ sources:
     relationship: "formalizes"
     note: >-
       Primary companion preprint formalized in this repository. All structural engines
-      (Theorems 1 and 2, Monoid Index Theorem, Quasisimple Cover Lemma), concrete simple group
-      results for A_5, A_6, and PSL_2(7) (built from scratch as SL(2, ZMod 7) / {±I}),
-      solvable_isHS, theoremA_PSL2_7_unconditional, theoremA_A5_no_nonuniversal_ge_11,
-      theoremA_A5_extensions_isHS, theoremB_PSL2_7_homogeneous_powers, and the {A_5, A_6} /
-      PSL_2(7) iterated-extension, top-C_2, and quasisimple-cover theorems are proved
-      unconditionally from bare Mathlib definitions. The general-family theorems
-      theoremA_PSL2_r_all_primes (general primes r >= 7), theoremB1_An_homogeneous_powers
-      (n >= 11), and theoremB2_PSL2q_homogeneous_powers (p >= 11, q >= p - 1) formalize the
-      complete analytic, cyclotomic, and finite-certificate reduction while explicitly taking
-      classical Dickson / Jordan / Bochert / automorphism-order subgroup-index classifications
-      as hypotheses in their Lean signatures.
+      (Engine 1; Engine 2 including nonSolvable_local_index_div and nonSolvable_menon_criterion;
+      Monoid Index Theorem; Quasisimple Cover Lemma), concrete simple group results for A_5, A_6,
+      and PSL_2(7) (built from scratch as SL(2, ZMod 7) / {±I}), solvable_isHS,
+      theoremA_PSL2_7_unconditional, theoremA_A5_no_nonuniversal_ge_11,
+      theoremB_PSL2_7_homogeneous_powers (concrete PSL2_7 with P^+(|G|) <= 7), and the concrete
+      {A_5, A_6} / PSL_2(7) iterated-extension, index-2-normal-subgroup C_2, and quasisimple-cover
+      theorems are proved unconditionally from bare Mathlib definitions.
+      theoremA_A5_extensions_isHS proves a reduction for unique nonabelian CF A_5 assuming the
+      explicit base hypothesis hBase that every quotient of G whose order has prime divisors <= 7
+      (including G itself when P^+(|G|) <= 7) satisfies IsHS. The parametric general-family
+      theorems theoremA_PSL2_r_all_primes (general primes r >= 7),
+      theoremB1_An_homogeneous_powers (n >= 11, P^+(|G|) <= n), and
+      theoremB2_PSL2q_homogeneous_powers (prime p >= 11, P^+(|G|) <= p, three explicit (p, q)
+      branches in hcase) formalize the analytic, cyclotomic, and finite-certificate reductions
+      while explicitly taking classical Dickson / Jordan / Bochert / automorphism-order
+      subgroup-index classifications as hypotheses in their Lean signatures. For the other 15
+      {2,3,5,7}-simple groups in Table 1 beyond A_5, A_6, and PSL_2(7), Lean verifies the
+      numerical monoid inequalities (monoid_table_all_17_7smooth_verified, outside Challenge.lean)
+      without formalizing their concrete subgroup-index classifications.
   - title: "Research problem no. 9"
     authors:
       - "Marcel Herzog"
@@ -153,33 +179,43 @@ sources:
 
 status:
   scope: >-
-    Sorry-free, zero-native_decide formalization with standard axioms only, covering 25
-    compared theorems (24 headline theorems plus the supporting normality instance
-    opPrimeSubgroup_normal for O^{p'}(G)) across two clearly delineated tiers:
-    (A) Completely unconditional theorems proved from bare Mathlib group definitions with zero
-    unproved group-theoretic assumptions: Engine 1 (sunDefect_mul_le, sunDefect_solvable,
+    Sorry-free, zero-native_decide formalization with standard axioms only, covering 26
+    compared theorems (25 headline theorems plus the supporting normality instance
+    opPrimeSubgroup_normal for O^{p'}(G)) across three clearly delineated tiers:
+    (A) Unconditional theorems proved from bare Mathlib group definitions with zero unproved
+    group-theoretic assumptions: Engine 1 (sunDefect_mul_le, sunDefect_solvable,
     sunDefect_alternatingGroup_five, sunDefect_unbounded), Engine 2
-    (nonSolvable_menon_criterion, automorphism_solvable_O_p_prime, nonSolvable_seven_universal),
-    Engine 3 (isHS_of_smooth_monoid_le_one, quasisimple_central_mul_eq_top), concrete PSL_2(7)
-    built from scratch as SL(2, ZMod 7) / {±I} (isSimpleGroup_PSL2_7, sunDefect_PSL2_7_le),
-    solvable_isHS, theoremA_PSL2_7_unconditional, theoremA_A5_no_nonuniversal_ge_11,
-    theoremA_A5_extensions_isHS (explicitly taking the base hypothesis hBase that every
-    {2,3,5,7}-quotient of G is HS), theoremB_PSL2_7_homogeneous_powers, and the concrete
-    iterated-extension, top-C_2, and quasisimple-cover theorems (isHS_of_series_A5_A6,
-    isHS_of_series_A5_A6_at_most_one_C2 taking an index-2 normal subgroup built from {A_5, A_6},
-    isHS_of_series_PSL2_7, isHS_of_series_quasisimple_A5_A6,
+    (nonSolvable_local_index_div, nonSolvable_menon_criterion taking explicit subgroup-index
+    covering hypothesis hD_cov bridged from composition factors by nonSolvable_local_index_div,
+    automorphism_solvable_O_p_prime, nonSolvable_seven_universal), Engine 3
+    (isHS_of_smooth_monoid_le_one taking nonempty prime set P, nonempty positive P-smooth D,
+    P-smooth/D-divisible proper subgroup index hypotheses, and eulerProd P * unionDens D <= 1;
+    quasisimple_central_mul_eq_top), concrete PSL_2(7) built from scratch as
+    SL(2, ZMod 7) / {±I} (isSimpleGroup_PSL2_7, sunDefect_PSL2_7_le), solvable_isHS,
+    theoremA_PSL2_7_unconditional, theoremA_A5_no_nonuniversal_ge_11, the separate concrete
+    theoremB_PSL2_7_homogeneous_powers (assuming AllNonabelianCFsIso G PSL2_7 and
+    P^+(|G|) <= 7), and the concrete iterated-extension, index-2-normal-subgroup C_2, and
+    quasisimple-cover theorems for A_5, A_6, and PSL_2(7) (isHS_of_series_A5_A6,
+    isHS_of_series_A5_A6_at_most_one_C2 taking an index-2 normal subgroup N ◁ G built from
+    {A_5, A_6}, isHS_of_series_PSL2_7, isHS_of_series_quasisimple_A5_A6,
     isHS_of_series_quasisimple_PSL2_7).
-    (B) Parametric general-family theorems whose Lean statements explicitly take classical
-    subgroup-index / automorphism-order classifications as hypotheses:
-    theoremA_PSL2_r_all_primes (taking HasDicksonOrders T r, hAut, hLoc7, hLoc11),
-    theoremB1_An_homogeneous_powers (taking hS_max, hJord, h11-h15, hBochert_dvd, hBochert_ge),
-    and theoremB2_PSL2q_homogeneous_powers (taking hS_max and the 3-branch Dickson reciprocal
-    bound hcase). Concrete instantiation of these classical subgroup classifications for
-    general PSL_2(r) (r >= 11), A_n (n >= 11), and PSL_2(q) (q > 7) — as well as concrete
-    subgroup-index classifications for the 15 {2,3,5,7}-simple groups beyond A_5, A_6, and
-    PSL_2(7) (whose 17 rational density inequalities are checked internally in
-    MonoidAndQuasisimple.lean as monoid_table_all_17_7smooth_verified, outside Challenge.lean)
-    — is explicitly outside the scope of this Lean formalization.
+    (B) Reduction with explicit base-case hypothesis: theoremA_A5_extensions_isHS proves IsHS G
+    for unique nonabelian CF A_5 assuming the base hypothesis hBase that every quotient of G
+    whose order has all prime divisors <= 7 (including G itself when P^+(|G|) <= 7) satisfies IsHS.
+    (C) Parametric general-family theorems whose Lean statements explicitly take classical
+    subgroup-index / automorphism-order classifications and ambient prime bounds as hypotheses:
+    theoremA_PSL2_r_all_primes (general primes r >= 7, taking HasDicksonOrders T r, hAut, hLoc7,
+    hLoc11), theoremB1_An_homogeneous_powers (n >= 11, ambient prime bound P^+(|G|) <= n,
+    AllNonabelianCFsIso G S, taking hS_max, hJord, h11-h15, hBochert_dvd, hBochert_ge), and
+    theoremB2_PSL2q_homogeneous_powers (prime p >= 11, q >= p - 1, ambient prime bound
+    P^+(|G|) <= p, AllNonabelianCFsIso G S, taking hS_max and the three-branch Dickson
+    reciprocal bound hcase restricting (p, q) to q = p, or p >= 17 and q = p - 1, or
+    q >= 25 for p <= 13 / q >= p + 1 for p >= 17). Concrete instantiation of these classical
+    subgroup classifications for general PSL_2(r) (r >= 11), A_n (n >= 11), and PSL_2(q)
+    (q > 7) — as well as concrete subgroup-index classifications for the 15 {2,3,5,7}-simple
+    groups beyond A_5, A_6, and PSL_2(7) (whose 17 rational density inequalities are checked
+    internally in MonoidAndQuasisimple.lean as monoid_table_all_17_7smooth_verified, outside
+    Challenge.lean) — is explicitly outside the scope of this Lean formalization.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -211,28 +247,42 @@ fidelity:
     Every boundary between prose statements in doi:10.5281/zenodo.25581981 and the Lean 4
     formal statements is kept explicit:
     (1) General-family theorems theoremA_PSL2_r_all_primes (general primes r >= 7),
-    theoremB1_An_homogeneous_powers (n >= 11), and theoremB2_PSL2q_homogeneous_powers
-    (p >= 11, q >= p - 1) quantify over an abstract finite group T or S and take classical
+    theoremB1_An_homogeneous_powers (n >= 11, ambient prime bound P^+(|G|) <= n), and
+    theoremB2_PSL2q_homogeneous_powers (prime p >= 11, q >= p - 1, ambient prime bound
+    P^+(|G|) <= p, with hcase restricting (p, q) to three branches: q = p; p >= 17 and q = p - 1;
+    or q >= 25 for p <= 13 and q >= p + 1 for p >= 17 — excluding e.g. p = 11, q = 16 or
+    q in {10, 12, 14}) quantify over an abstract finite group T or S and take classical
     Dickson (1901), Jordan (1873), Bochert (1889), small-degree primitive, and
-    automorphism-order classifications as explicit Lean hypotheses; at r = 7, all hypotheses
-    for PSL_2(7) are proved unconditionally from scratch in MonoidAndQuasisimple.lean and
-    discharged in theoremA_PSL2_7_unconditional and theoremB_PSL2_7_homogeneous_powers.
+    automorphism-order classifications as explicit Lean hypotheses; at r = 7, concrete PSL2_7 is
+    proved unconditionally from scratch in theoremA_PSL2_7_unconditional, and
+    theoremB_PSL2_7_homogeneous_powers is a separate concrete theorem with its own hypotheses
+    (AllNonabelianCFsIso G PSL2_7 and P^+(|G|) <= 7).
     (2) Structural composition-factor predicates are formalized directly as
     HasUniqueNonabelianCF G T (existence of normal subgroups R <= M in G with R and G/M
-    solvable and M/R isomorphic to T), AllNonabelianCFsIso G S (every nonabelian simple normal
-    subgroup of a normal subgroup of any subquotient H/R of G is isomorphic to S), and
-    BuiltFrom Pred G (inductive iterated extensions whose successive quotients satisfy Pred).
-    (3) isHS_of_series_A5_A6_at_most_one_C2 states the top-C_2 case where G has an index-2
-    normal subgroup N built from {A_5, A_6} (covering S_5, S_6, A_5 wr C_2, S_5 x A_6,
-    (A_5^r).C_2); central C_2-covers such as SL_2(5) and 2.A_6 are handled separately by
-    isHS_of_series_quasisimple_A5_A6.
-    (4) theoremA_A5_extensions_isHS explicitly takes the base hypothesis hBase that every
-    {2,3,5,7}-quotient of G satisfies IsHS.
-    (5) Table 1 of the preprint is checked internally as the rational inequality conjunction
-    monoid_table_all_17_7smooth_verified in HerzogSchonheim/MonoidAndQuasisimple.lean (not
-    exported in Challenge.lean); concrete subgroup-index classifications are proved from
-    scratch in Lean for A_5, A_6, and PSL_2(7) only, not for the remaining 15
-    {2,3,5,7}-simple groups.
+    solvable and M/R isomorphic to T), AllNonabelianCFsIso G S (for every normal subgroup
+    H ◁ G, normal R ◁ H, normal N ◁ H/R, and nonabelian simple T ◁ N, T ≃* S — a subnormal
+    composition-factor condition satisfied by S itself, direct powers, wreath products, and
+    arbitrary solvable extensions without constraining non-subnormal subgroups such as
+    A_5 <= A_n for n >= 11), and BuiltFrom Pred G (inductive iterated extensions whose
+    successive quotients satisfy Pred).
+    (3) Engine 2 cyclotomic criterion: nonSolvable_menon_criterion takes the explicit
+    subgroup-index covering hypothesis hD_cov (every proper p'-index subgroup Y < O^{p'}(G) has
+    index divisible by either q^(ord_p(q)) for a prime q < p or some m in D_nonab). The
+    companion manuscript's hypothesis on p'-index maximal subgroup indices of nonabelian
+    composition factors of F = O^{p'}(G) implies hD_cov via the separate compared theorem
+    nonSolvable_local_index_div (just as applied in MainTheorems.lean).
+    (4) Theorem B3 concrete scope: isHS_of_series_A5_A6_at_most_one_C2 states the case where G
+    has an index-2 normal subgroup N ◁ G built from {A_5, A_6} (covering S_5, S_6, A_5 wr C_2,
+    S_5 x A_6, (A_5^r).C_2); central C_2-covers such as SL_2(5) and 2.A_6 are handled separately
+    by isHS_of_series_quasisimple_A5_A6, whereas an arbitrary single C_2 placed strictly in the
+    middle of a composition series is not formalized by isHS_of_series_A5_A6_at_most_one_C2.
+    (5) theoremA_A5_extensions_isHS explicitly takes the base hypothesis hBase that every
+    {2,3,5,7}-quotient of G (including G itself when P^+(|G|) <= 7) satisfies IsHS.
+    (6) Table 1 of the preprint is checked internally as the 17 rational inequality conjunction
+    monoid_table_all_17_7smooth_verified in HerzogSchonheim/MonoidAndQuasisimple.lean (outside
+    Challenge.lean); concrete subgroup-index classifications (verifying hidx_smooth and hidx_dvd
+    of isHS_of_smooth_monoid_le_one) are proved from scratch in Lean for A_5, A_6, and PSL_2(7)
+    only, not for the remaining 15 {2,3,5,7}-simple groups.
 
 review:
   status: "agent-reviewed"
@@ -272,11 +322,16 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "Supporting normality instance proving opPrimeSubgroup G p is normal in G (needed for quotients G / O^{p'}(G) in Engine 2 and main theorems)."
+    - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Section 3 / Theorem 3.3 (Non-solvable local index divisibility)"
+      lean: "HerzogSchonheim.nonSolvable_local_index_div"
+      module: "Challenge"
+      status: "proved"
+      note: "Unconditional proof via Scott's lemma and minimal normal decomposition that if F has no proper p'-index normal subgroup and Y < F has p'-index, then either q^(ord_p(q)) | Y.index for some prime q != p dividing |F| or M_0.index | Y.index for a p'-index maximal subgroup M_0 of a nonabelian simple normal factor T ◁ N ◁ (F / R); bridges composition-factor hypotheses to hD_cov in nonSolvable_menon_criterion."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem 2(1) (Non-solvable Menon–Goursat–Scott cyclotomic criterion)"
       lean: "HerzogSchonheim.nonSolvable_menon_criterion"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional general cyclotomic obstruction for arbitrary finite groups carrying delta(G / O^{p'}(G)) and nonabelian p'-index divisor set D_nonab."
+      note: "Unconditional cyclotomic obstruction for arbitrary finite groups carrying delta(G / O^{p'}(G)) and nonabelian p'-index divisor set D_nonab, explicitly taking hypothesis hD_cov (every proper p'-index subgroup Y < O^{p'}(G) has index divisible by q^(ord_p(q)) for some prime q < p or by some m in D_nonab); combined with nonSolvable_local_index_div to derive the manuscript's composition-factor form."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem 2(2) (5-line Automorphism Lemma)"
       lean: "HerzogSchonheim.automorphism_solvable_O_p_prime"
       module: "Challenge"
@@ -286,12 +341,12 @@ alignment:
       lean: "HerzogSchonheim.nonSolvable_seven_universal"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional proof of universality modulo O^{7'}(G) when P^+(|G|) <= 7, delta(G / O^{7'}(G)) = 1, and every 7'-index proper subgroup of O^{7'}(G) has index divisible by 8, 3^6, or 5^6."
+      note: "Unconditional proof that every subgroup P.sub i in the partition contains O^{7'}(G) when P^+(|G|) <= 7, delta(G / O^{7'}(G)) = 1, and every 7'-index proper subgroup of O^{7'}(G) has index divisible by 8, 3^6, or 5^6."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Monoid Index Theorem (Theorem B3 core)"
       lean: "HerzogSchonheim.isHS_of_smooth_monoid_le_one"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional 6-line monoid density criterion proving IsHS G whenever eulerProd P * unionDens D <= 1."
+      note: "Unconditional 6-line monoid density criterion proving IsHS G given: a nonempty finite set P of primes, a nonempty finite set D of positive P-smooth integers, every proper subgroup H != top of G having P-smooth index divisible by some m in D, and eulerProd P * unionDens D <= 1."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Quasisimple Cover Lemma"
       lean: "HerzogSchonheim.quasisimple_central_mul_eq_top"
       module: "Challenge"
@@ -312,11 +367,11 @@ alignment:
       module: "Challenge"
       status: "proved"
       note: "Unconditional proof of IsHS G for all finite groups built by iterated extensions from {A_5, A_6}."
-    - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(3) (Index-2 extension over {A_5, A_6} series)"
+    - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(3) (Index-2 normal subgroup over {A_5, A_6} series)"
       lean: "HerzogSchonheim.isHS_of_series_A5_A6_at_most_one_C2"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional proof of IsHS G when G has an index-2 normal subgroup N built from {A_5, A_6} (covering S_5, S_6, A_5 wr C_2, S_5 x A_6, (A_5^r).C_2)."
+      note: "Unconditional proof of IsHS G when G has an index-2 normal subgroup N ◁ G built from {A_5, A_6} (covering S_5, S_6, A_5 wr C_2, S_5 x A_6, (A_5^r).C_2); does not cover a C_2 placed strictly in the middle of a composition series."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(3) (PSL_2(7) iterated extensions)"
       lean: "HerzogSchonheim.isHS_of_series_PSL2_7"
       module: "Challenge"
@@ -351,27 +406,27 @@ alignment:
       lean: "HerzogSchonheim.theoremA_A5_no_nonuniversal_ge_11"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional proof that for unique nonabelian CF A_5 and P^+(|G|) = p >= 11, every coset in a distinct-index partition contains O^{p'}(G)."
+      note: "Unconditional proof that for unique nonabelian CF A_5 and P^+(|G|) = p >= 11, every subgroup P.sub i defining a part of a distinct-index coset partition contains O^{p'}(G) (so each coset is a full preimage of a coset in G / O^{p'}(G))."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem A(2) (A_5 solvable-radical reduction)"
       lean: "HerzogSchonheim.theoremA_A5_extensions_isHS"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional reduction proving IsHS G for unique nonabelian CF A_5 under the explicit hypothesis hBase that every {2,3,5,7}-quotient of G satisfies IsHS."
-    - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(2) at q = 7 (Unconditional PSL_2(7) homogeneous powers)"
+      note: "Reduction proving IsHS G for unique nonabelian CF A_5 assuming the explicit base hypothesis hBase that every quotient of G whose order has all prime divisors <= 7 (including G itself when P^+(|G|) <= 7) satisfies IsHS."
+    - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(2) concrete PSL_2(7) homogeneous powers"
       lean: "HerzogSchonheim.theoremB_PSL2_7_homogeneous_powers"
       module: "Challenge"
       status: "proved"
-      note: "Unconditional proof of IsHS G for every finite group with P^+(|G|) <= 7 and AllNonabelianCFsIso G PSL2_7."
+      note: "Separate concrete unconditional theorem proving IsHS G for every finite group with AllNonabelianCFsIso G PSL2_7 and P^+(|G|) <= 7 (built from scratch for concrete PSL2_7)."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(1) (Parametric A_n homogeneous powers, n >= 11)"
       lean: "HerzogSchonheim.theoremB1_An_homogeneous_powers"
       module: "Challenge"
       status: "proved"
-      note: "Hypothesis-explicit parametric theorem for n >= 11: takes explicit Lean hypotheses hS_max, hJord (Jordan 1873), h11-h15, and hBochert_dvd/hBochert_ge (Bochert 1889) on the p'-index maximal subgroup indices of S."
+      note: "Hypothesis-explicit parametric theorem for n >= 11 and ambient prime bound P^+(|G|) <= n under AllNonabelianCFsIso G S: takes explicit Lean hypotheses hS_max, hJord (Jordan 1873), h11-h15, and hBochert_dvd/hBochert_ge (Bochert 1889) on the p'-index maximal subgroup indices of S."
     - source: "Zenodo preprint doi:10.5281/zenodo.25581981, Theorem B(2) (Parametric PSL_2(q) homogeneous powers)"
       lean: "HerzogSchonheim.theoremB2_PSL2q_homogeneous_powers"
       module: "Challenge"
       status: "proved"
-      note: "Hypothesis-explicit parametric theorem for prime p >= 11 and q >= p - 1: takes explicit Lean hypotheses hS_max and the three-branch Dickson reciprocal-sum bound hcase on the p'-index maximal subgroup indices of S."
+      note: "Hypothesis-explicit parametric theorem for prime p >= 11, q >= p - 1, and ambient prime bound P^+(|G|) <= p under AllNonabelianCFsIso G S: takes hS_max and the three-branch Dickson reciprocal-sum bound hcase covering (i) q = p, (ii) p >= 17 and q = p - 1, or (iii) q >= 25 for p <= 13 and q >= p + 1 for p >= 17."
 
 acknowledgements: >-
   Mathlib; Marcel Herzog and Johanan Schönheim (1974); Zhi-Wei Sun (2004, 2006);

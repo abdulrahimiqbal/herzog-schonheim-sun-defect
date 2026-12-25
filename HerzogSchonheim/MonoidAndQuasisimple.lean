@@ -22,15 +22,19 @@ This module proves:
    - `alternatingGroup_five_proper_index_div`, `alternatingGroup_six_proper_index_div`,
      `PSL2_7_proper_index_div`, `PSL2_7_proper_orders`
    - `card_aut_A5_le_120`, `card_aut_PSL2_7_le_336`
-5. **Unconditional HS Theorems** for arbitrary iterated extensions, direct powers, and
-   quasisimple covers:
+5. **Unconditional HS Theorems** for concrete iterated extensions, direct powers, index-2
+   extensions, and quasisimple covers over `A₅`, `A₆`, and `PSL₂(7)`:
    - `isHS_of_series_A5_A6` (covers `A₅^r`, `A₆^r`, `A₅ × A₆`, etc.)
-   - `isHS_of_series_A5_A6_one_C2` (covers `S₅`, `S₆`, `A₅ ≀ C₂`, `SL₂(5)`, `2.A₆`, `S₅ × A₆`, etc.)
-   - `isHS_of_series_PSL2_7` (covers `PSL₂(7)^r` and all iterated extensions!)
+   - `isHS_of_series_A5_A6_at_most_one_C2` (groups with an index-2 normal subgroup built from
+     `{A₅, A₆}`, covering `S₅`, `S₆`, `A₅ ≀ C₂`, `S₅ × A₆`, `(A₅^r).C₂`)
+   - `isHS_of_series_PSL2_7` (covers `PSL₂(7)^r` and all iterated extensions)
    - `isHS_of_series_quasisimple_A5_A6` & `isHS_of_series_quasisimple_PSL2_7`
-     (covers `SL₂(5)^r`, `(6.A₆)^r`, `SL₂(7)^r`, etc.)
-6. `monoid_table_all_18_7smooth_verified`: Certified rational table proving the monoid
-   criterion for ALL 18 `{2, 3, 5, 7}`-simple groups!
+     (covers central covers such as `SL₂(5)^r`, `(2.A₆)^r`, `(3.A₆)^r`, `(6.A₆)^r`, `SL₂(7)^r`)
+6. `monoid_table_all_17_7smooth_verified`: Pure-kernel `decide` verification of the 17 rational
+   monoid density inequalities `Π(P) * unionDens(D) ≤ 1` from Table 1 of the preprint (concrete
+   subgroup-index classifications `hidx_smooth`/`hidx_dvd` are proved from scratch in Lean for
+   `A₅`, `A₆`, and `PSL₂(7)` only; the remaining 15 `{2,3,5,7}`-simple groups require classical
+   subgroup-index input outside Lean).
 -/
 
 @[expose] public section

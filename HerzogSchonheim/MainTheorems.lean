@@ -12,25 +12,27 @@ Certificate package (`AnalyticBounds.lean`, `FiniteCertificates.lean`) into our 
 
 1. **`solvable_isHS`:** Self-contained proof of Menon's 2026 Solvable Theorem (every finite
    solvable group satisfies the Herzog–Schönheim Conjecture) via Engine 1 + Engine 2.
-2. **`theoremA_PSL2_r_all_primes`:** **Breakthrough Theorem A (ALL primes `r ≥ 7`, ZERO CFSG!)**
-   Every finite group `G` whose unique nonabelian composition factor is `T` satisfying Dickson's
-   proper subgroup orders and `|MulAut T| = r(r^2 - 1)` (with arbitrary solvable radical & quotient)
-   satisfies the Herzog–Schönheim Conjecture!
-3. **`theoremA_PSL2_7_unconditional`:** **100% Unconditional Theorem A at `r = 7`:**
+2. **`theoremA_PSL2_r_all_primes`:** **Parametric Theorem A (all primes `r ≥ 7`):**
+   Takes Dickson's subgroup-order classification (`HasDicksonOrders T r`), automorphism-order
+   coprimality (`hAut`), and `r'`-index maximal subgroup divisibility (`hLoc7`, `hLoc11`) as
+   explicit Lean hypotheses, and proves `IsHS G` for every finite group `G` with
+   `HasUniqueNonabelianCF G T`.
+3. **`theoremA_PSL2_7_unconditional`:** **Unconditional Theorem A at `r = 7`:**
    Every finite group `G` with `HasUniqueNonabelianCF G PSL2_7` (arbitrary solvable radical &
-   quotient) satisfies the Herzog–Schönheim Conjecture — with ZERO unproved group-theoretic
-   hypotheses on `PSL2_7`!
+   quotient) satisfies the Herzog–Schönheim Conjecture from bare Mathlib definitions.
 4. **`theoremA_A5_no_nonuniversal_ge_11` & `theoremA_A5_extensions_isHS`:**
    Unconditional `p ≥ 11` elimination for unique nonabelian CF `A₅` using exact `δ(A₅) = 8/7`
-   and `|MulAut A₅| ≤ 120`, plus full HS theorem for extensions of `A₅` whose `{2,3,5,7}`-quotients
-   are HS (including arbitrary `{2,3,5,7}'`-solvable + at most one `C₂` extensions of `A₅`).
-5. **`theoremB_PSL2_7_homogeneous_powers`:** Unconditional arbitrary-multiplicity `PSL₂(7)` +
-   arbitrary `{2,3,5,7}`-solvable factors (`P^+(|G|) ≤ 7`) satisfies the Herzog–Schönheim Conjecture!
-6. **`theoremB1_An_homogeneous_powers`:** **Breakthrough Theorem B1 (`A_n`, `n ≥ 11`, ZERO CFSG!)**
-   Arbitrary-multiplicity `A_n` + arbitrary `n`-smooth solvable factors (`P^+(|G|) ≤ n`) is HS!
-7. **`theoremB2_PSL2q_homogeneous_powers`:** **Breakthrough Theorem B2 (`PSL₂(q)`, `q ≥ 7`,
-   `q ∉ {8, 9, 49}`, ZERO CFSG!)** Arbitrary-multiplicity `PSL₂(q)` + arbitrary solvable factors
-   with `P^+(|G|) ≤ P^+(|PSL₂(q)|)` is HS!
+   and `|MulAut A₅| ≤ 120`, plus reduction to the explicit `{2,3,5,7}`-quotient HS base
+   hypothesis `hBase`.
+5. **`theoremB_PSL2_7_homogeneous_powers`:** Separate concrete unconditional theorem for
+   `AllNonabelianCFsIso G PSL2_7` with `P^+(|G|) ≤ 7`.
+6. **`theoremB1_An_homogeneous_powers`:** **Parametric Theorem B1 (`n ≥ 11`, `P^+(|G|) ≤ n`):**
+   Takes explicit Jordan (1873), Bochert (1889), and small-`n` (`11 ≤ n ≤ 15`) subgroup-index
+   hypotheses on `S`, and proves `IsHS G` whenever `AllNonabelianCFsIso G S` and `P^+(|G|) ≤ n`.
+7. **`theoremB2_PSL2q_homogeneous_powers`:** **Parametric Theorem B2 (`p ≥ 11` prime,
+   `q ≥ p - 1`, `P^+(|G|) ≤ p`):** Takes explicit three-branch Dickson reciprocal-sum bounds
+   (`hcase`) on the `p'`-index maximal subgroup indices of `S`, and proves `IsHS G` whenever
+   `AllNonabelianCFsIso G S` and `P^+(|G|) ≤ p`.
 -/
 
 @[expose] public section
@@ -306,20 +308,24 @@ lemma isSolvable_of_no_nonabelian_factor {Q : Type*} [Group Q] [Fintype Q]
           exact eFinal.injective (by simpa [map_mul] using this)⟩⟩
         exact hnoA ⊥ N' T' hT's hT'na
 
-/-- **All nonabelian composition factors of `G` are isomorphic to `S`:**
-Predicate capturing arbitrary-multiplicity homogeneous extensions of `S` by arbitrary solvable
-factors (including wreath products, direct powers, semidirect products, nonsplit extensions). -/
+/-- **All nonabelian composition factors of `G` (via normal subgroups `H ◁ G`) are isomorphic to `S`:**
+For every normal subgroup `H ◁ G`, normal `R ◁ H`, normal `N ◁ (H ⧸ R)`, and nonabelian simple
+normal subgroup `T ◁ N`, `T ≃* S`. By Jordan–Hölder, any such `T` is a genuine composition factor
+of `G` (via the subnormal chain `R ◁ π⁻¹(T) ◁ π⁻¹(N) ◁ H ◁ G`), so this predicate holds for
+`S` itself (e.g., `A_n`, `PSL₂(q)`), direct powers, wreath products, and arbitrary smooth solvable
+extensions thereof without constraining non-subnormal subgroups. -/
 def AllNonabelianCFsIso (G S : Type*) [Group G] [Group S] : Prop :=
-  ∀ (H : Subgroup G) (R : Subgroup H) [R.Normal] (N : Subgroup (H ⧸ R)) [N.Normal]
+  ∀ (H : Subgroup G) [H.Normal] (R : Subgroup H) [R.Normal] (N : Subgroup (H ⧸ R)) [N.Normal]
     (T : Subgroup N) [T.Normal], IsSimpleGroup T → ¬ IsMulCommutative T → Nonempty (T ≃* S)
 
 /-- `AllNonabelianCFsIso G S` descends to every quotient `G ⧸ K`! -/
 lemma allNonabelianCFsIso_quotient {G S : Type*} [Group G] [Group S]
     (hG : AllNonabelianCFsIso G S) (K : Subgroup G) [K.Normal] :
     AllNonabelianCFsIso (G ⧸ K) S := by
-  intro H R hRn N hMn T hTn hTs hTna
-  haveI := hRn; haveI := hMn; haveI := hTn; haveI := hTs
+  intro H hHn R hRn N hMn T hTn hTs hTna
+  haveI := hHn; haveI := hRn; haveI := hMn; haveI := hTn; haveI := hTs
   let H' : Subgroup G := H.comap (QuotientGroup.mk' K)
+  haveI : H'.Normal := normal_comap (QuotientGroup.mk' K) H
   let πH : H' →* H :=
     { toFun := fun x => ⟨QuotientGroup.mk' K x.1, x.2⟩
       map_one' := Subtype.ext (map_one _)

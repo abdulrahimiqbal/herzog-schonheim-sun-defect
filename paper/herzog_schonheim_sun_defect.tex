@@ -60,7 +60,7 @@ world without relying on the Classification of Finite Simple Groups (CFSG):
   of Sun's inequality. Via a six-line \emph{Finite Truncated Geometric Convolution Lemma},
   we prove that $\delta(G) \le \delta(N)\cdot \delta(G/N)$ for every normal subgroup
   $N \trianglelefteq G$. Immediate consequences include a three-line proof of Sun's 2004
-  theorem ($\delta(G) = 1$ for all finite solvable groups), the first exact non-solvable
+  theorem ($\delta(G) = 1$ for all finite solvable groups), the exact non-solvable
   Sun defect $\delta(A_5) = 8/7$ (and $\delta(\PSL_2(7)) \le 9/7$), and an unboundedness
   theorem $\sup_G \delta(G) = \infty$ via consecutive-odd-prime-triple cycle stitching in
   products of alternating groups.
@@ -88,13 +88,18 @@ $\delta_{\mathrm{Dickson}}(r) \le \frac{32}{15} + 3((r+1)/2)^{1/4}$), we prove:
   $q \notin \{8,9,49\}$, $P^+(|G|) \le P^+(|\PSL_2(q)|)$) by arbitrary smooth solvable groups;
   via a six-line Monoid Index Theorem and a Quasisimple Cover Lemma, it also holds for all
   iterated extensions, direct powers, and quasisimple covers over all $18$
-  $\{2,3,5,7\}$-simple groups, as well as all extensions built from $\{A_5, A_6\}$ with at
-  most one $C_2$ factor.
+  $\{2,3,5,7\}$-simple groups, as well as all finite groups admitting an index-$2$ normal
+  subgroup built from $\{A_5, A_6\}$.
 \end{itemize}
-All structural engines, elementary analytic bounds, pure-kernel finite certificates, and
-main theorems ($39$ headline declarations) are formally verified in Lean~4
-(\texttt{v4.36.0} / Mathlib) with zero \texttt{sorry}, zero \texttt{native\_decide}, and
-only Lean's three standard axioms.
+All structural engines, elementary analytic bounds, pure-kernel finite certificates, concrete
+group-theoretic theorems for $A_5$, $A_6$, and $\PSL_2(7)$ (including unconditional Theorem~A
+at $r = 7$, concrete $\PSL_2(7)$ homogeneous powers, and $\{A_5, A_6\}/\PSL_2(7)$ series,
+index-$2$ normal subgroup $C_2$, and quasisimple cover theorems), and hypothesis-explicit
+parametric reductions for Theorem~A ($r \ge 7$), Theorem~B1 ($n \ge 11$), and Theorem~B2
+($p \ge 11$) are formally verified in Lean~4 (\texttt{v4.36.0} / Mathlib, $40$ audited
+declarations in \texttt{CheckAxioms.lean}) with zero \texttt{sorry}, zero
+\texttt{native\_decide}, and only Lean's three standard axioms (see Section~\ref{sec:cert}
+for the exact boundary between unconditional Lean proofs and classical subgroup-index inputs).
 \end{abstract}
 
 \maketitle
@@ -171,7 +176,7 @@ Let $G$ be any finite group.
   \item \emph{(Three-line proof of Sun's 2004 Theorem.)} Since $\delta(C_p) = 1$ for every
   prime $p$, induction along a composition series yields $\delta(G) = 1$ for every finite
   solvable group $G$.
-  \item \emph{(First exact non-solvable Sun defect.)} $\delta(A_5) = 8/7$, and
+  \item \emph{(Exact non-solvable Sun defect.)} $\delta(A_5) = 8/7$, and
   $\delta(\PSL_2(7)) \le 9/7$.
   \item \emph{(Unboundedness.)} $\sup_G \delta(G) = \infty$ as $G$ ranges over all finite
   groups (indeed, over finite direct products of alternating groups).
@@ -254,23 +259,49 @@ groups for the Herzog--Sch\"onheim Conjecture.
   $U_3(3)$, $A_7$, $A_8$, $A_9$, $A_{10}$, $\PSL_2(49)$, $\PSL_3(4)$, $U_3(5)$, $U_4(3)$,
   $S_4(7)$, $S_6(2)$, $O_8^+(2)$, $J_2$),
   as well as all iterated extensions and direct products of quasisimple covers over these
-  $18$ groups (including $\SL_2(5)^r$, $(2.A_6)^r$, $\SL_2(7)^r$), and all finite groups whose
-  composition factors lie in $\{A_5, A_6\}$ together with at most one $C_2$ factor anywhere in
-  the series (including $S_5$, $S_6$, $A_5 \wr C_2$, $S_5 \times A_6$), is HS.
+  $18$ groups (including $\SL_2(5)^r$, $(2.A_6)^r$, $\SL_2(7)^r$), and all finite groups
+  admitting an index-$2$ normal subgroup built from $\{A_5, A_6\}$ (including $S_5$, $S_6$,
+  $A_5 \wr C_2$, $S_5 \times A_6$, and $(A_5^r).C_2$), is HS.
 \end{enumerate}
 \end{theorem}
 
 \subsection{Machine verification}
 
-Every structural engine, elementary analytic bound, pure-kernel finite certificate, and main
-theorem in this paper has been formally verified in Lean~4 (\leanid{v4.36.0} with Mathlib
-\leanid{v4.36.0}). The library compiles cleanly with zero \leanid{sorry}, zero
-\leanid{native\_decide} (\leanid{Lean.\allowbreak{}ofReduceBool}), and zero custom axioms; all $39$
-audited headline theorems in \leanid{CheckAxioms.lean} depend solely on Lean's three standard
-axioms (\leanid{propext}, \leanid{Classical.\allowbreak{}choice}, \leanid{Quot.sound}). In particular,
-at $r = 7$, Theorem~\ref{thm:A}(1) is formalized \emph{100\% unconditionally} with
-$\PSL_2(7)$ built from scratch as $\SL_2(\F_7)/\{\pm I\}$ (including formal proofs of
-simplicity, subgroup orders, subgroup indices, and $|\Aut(\PSL_2(7))| \le 336$).
+All structural engines (Engines~1--3, including \leanid{nonSolvable\_local\_index\_div} and
+\leanid{nonSolvable\_menon\_criterion}), elementary analytic bounds, pure-kernel finite
+certificates, and concrete theorems for $A_5$, $A_6$, and $\PSL_2(7)$ have been formally
+verified in Lean~4 (\leanid{v4.36.0} with Mathlib \leanid{v4.36.0}). The library compiles
+cleanly with zero \leanid{sorry}, zero \leanid{native\_decide}
+(\leanid{Lean.\allowbreak{}ofReduceBool}), and zero custom axioms; all $40$ audited theorems in
+\leanid{CheckAxioms.lean} depend solely on Lean's three standard axioms (\leanid{propext},
+\leanid{Classical.\allowbreak{}choice}, \leanid{Quot.sound}). Specifically:
+\begin{itemize}
+  \item \textbf{Unconditional concrete theorems from bare Mathlib definitions:} Engines~1--3,
+  Menon's solvable theorem (\leanid{solvable\_isHS}), $\PSL_2(7) = \SL_2(\F_7)/\{\pm I\}$
+  built from scratch (simplicity, subgroup orders/indices, $\delta(\PSL_2(7)) \le 9/7$,
+  $|\Aut(\PSL_2(7))| \le 336$), Theorem~\ref{thm:A}(1) at $r = 7$
+  (\leanid{theoremA\_PSL2\_7\_unconditional}), the $P^+(|G|) \ge 11$ elimination for $A_5$
+  (\leanid{theoremA\_A5\_no\_nonuniversal\_ge\_11}), concrete $\PSL_2(7)$ homogeneous powers
+  with $P^+(|G|) \le 7$ (\leanid{theoremB\_PSL2\_7\_homogeneous\_powers}), and the concrete
+  Theorem~B3 extension and quasisimple-cover theorems for $A_5$, $A_6$, and $\PSL_2(7)$
+  (\leanid{isHS\_of\_series\_A5\_A6}, \leanid{isHS\_of\_series\_A5\_A6\_at\_most\_one\_C2}
+  assuming an index-$2$ normal subgroup $N \trianglelefteq G$ built from $\{A_5, A_6\}$,
+  \leanid{isHS\_of\_series\_PSL2\_7}, \leanid{isHS\_of\_series\_quasisimple\_A5\_A6}, and
+  \leanid{isHS\_of\_series\_quasisimple\_PSL2\_7}).
+  \item \textbf{Base-case and parametric reductions:} \leanid{theoremA\_A5\_extensions\_isHS}
+  reduces unique nonabelian composition factor $A_5$ to the explicit base hypothesis
+  \leanid{hBase} that every $\{2,3,5,7\}$-quotient of $G$ is HS;
+  \leanid{theoremA\_PSL2\_r\_all\_primes} ($r \ge 7$),
+  \leanid{theoremB1\_An\_homogeneous\_powers} ($n \ge 11$, $P^+(|G|) \le n$), and
+  \leanid{theoremB2\_PSL2q\_homogeneous\_powers} ($p \ge 11$, $P^+(|G|) \le p$, three explicit
+  branches in \leanid{hcase}) formalize the analytic, cyclotomic, and finite-certificate
+  reductions while taking classical Dickson, Jordan, Bochert, and automorphism-order
+  classifications as explicit Lean hypotheses. For the $15$ $\{2,3,5,7\}$-simple groups in
+  Table~\ref{tab:18-monoid} beyond $A_5$, $A_6$, and $\PSL_2(7)$, Lean verifies the $17$
+  rational density inequalities (\leanid{monoid\_table\_all\_17\_7smooth\_verified}) and the
+  general Monoid Index Theorem, leaving concrete subgroup-index classifications for those $15$
+  groups as classical finite-group inputs outside Lean.
+\end{itemize}
 
 %==============================================================================
 \section{Engine~1: Submultiplicativity, Exact $\delta(A_5)$, and Unboundedness}
@@ -1243,21 +1274,28 @@ for any $\{2,3,5\}$-smooth partition whose indices are all divisible by $5$ or $
 \end{itemize}
 That two-case coprime-exclusion argument (\texttt{no\_distinct\_partition\_smooth\_235\_div\_5\_or\_6})
 proves $G$ is HS for all iterated extensions, direct powers, and quasisimple covers of
-$\{A_5, A_6\}$. Adding at most one $C_2$ factor anywhere in the composition series is handled
-by observing that if $N \trianglelefteq G$ has index $2$ and $N$ is built from $\{A_5, A_6\}$,
-then $N$ is the unique subgroup of $G$ of index $2$: if an index-$2$ coset appears in the
-partition, the remaining cosets partition the complementary coset of $N$ with distinct indices,
-contradicting that $N$ is HS; otherwise every proper subgroup $H < G$ has index divisible by
-$5$ or $6$ (since $H \not\le N$ gives $[G:H] = [N : H \cap N]$, while $H < N$ gives
-$[G:H] = 2[N:H]$), again contradicting coprime exclusion
-(\texttt{isHS\_of\_series\_A5\_A6\_at\_most\_one\_C2}).
+$\{A_5, A_6\}$. For an index-$2$ extension where $G$ has an index-$2$ normal subgroup
+$N \trianglelefteq G$ built from $\{A_5, A_6\}$ (covering $S_5$, $S_6$, $A_5 \wr C_2$,
+$S_5 \times A_6$, and $(A_5^r).C_2$), $N$ is the unique subgroup of $G$ of index $2$: if an
+index-$2$ coset appears in the partition, the remaining cosets partition the complementary
+coset of $N$ with distinct indices, contradicting that $N$ is HS; otherwise every proper
+subgroup $H < G$ has index divisible by $5$ or $6$ (since $H \not\le N$ gives
+$[G:H] = [N : H \cap N]$, while $H < N$ gives $[G:H] = 2[N:H]$), again contradicting coprime
+exclusion (\texttt{isHS\_of\_series\_A5\_A6\_at\_most\_one\_C2}). (Central $C_2$-covers such as
+$\SL_2(5)$ and $2.A_6$ are handled separately by \texttt{isHS\_of\_series\_quasisimple\_A5\_A6};
+for a general composition series placing a single $C_2$ factor strictly in the middle of an
+$\{A_5, A_6\}$ series, a separate index-divisibility reduction is needed outside
+\texttt{isHS\_of\_series\_A5\_A6\_at\_most\_one\_C2}.)
 
 Finally, Table~\ref{tab:18-monoid} displays the exact kernel-verified monoid densities
 $\bigl(\prod_{q \in P} \frac{q}{q-1}\bigr)\cdot \mu(D) \le 1$ for the remaining $17$
 $\{2,3,5,7\}$-simple groups (\leanid{monoid\_table\_all\_17\_\allowbreak{}7smooth\_verified}). Since the
 index-divisibility property is preserved under arbitrary group extensions
 (\leanid{builtFrom\_proper\_\allowbreak{}index\_div}) and quasisimple covers (Lemma~\ref{lem:quasisimple}),
-Theorem~\ref{thm:B}(3) follows immediately.
+Theorem~\ref{thm:B}(3) follows once the subgroup-index lists $D$ for each simple group are
+verified (proved from scratch in Lean for $A_5$, $A_6$, and $\PSL_2(7)$, and taken from
+classical maximal-subgroup classifications for the remaining $15$ groups in
+Table~\ref{tab:18-monoid}).
 
 \begin{table}[t]
 \centering
@@ -1289,8 +1327,8 @@ $A_{10}$ & $\{2,3,5,7\}$ & $\{10,45,126\}$ & $37/72$ & & & & \\
 \label{sec:cert}
 %==============================================================================
 
-The entire theory is formalized in Lean~4 (\texttt{v4.36.0} with Mathlib~\texttt{v4.36.0})
-in the public repository \texttt{abdulrahimiqbal/herzog-schonheim-sun-defect}, organized
+The Lean~4 formalization (\texttt{v4.36.0} with Mathlib~\texttt{v4.36.0})
+in the public repository \texttt{abdulrahimiqbal/herzog-schonheim-sun-defect} is organized
 into six modules:
 \begin{enumerate}
   \item \leanid{HerzogSchonheim/SunDefect.lean}: Finite Sun defect via $\Z/|G|\Z$,
@@ -1298,15 +1336,24 @@ into six modules:
   Sun proof, exact $\delta(A_5) = 8/7$, and unboundedness via prime-triple stitching and a
   self-contained proof of Euler's $\sum 1/p = \infty$).
   \item \leanid{HerzogSchonheim/NonSolvableMenon.lean}: Scott's lemma, minimal normal
-  decomposition, Theorem~\ref{thm:local-div}, exponent-vector weight space, fibre-clamping
-  dictionary, Theorem~\ref{thm:engine2} (general criterion, 5-line Automorphism Lemma, and
-  non-solvable $p = 7$ chamber-charging theorem).
-  \item \leanid{HerzogSchonheim/MonoidAndQuasisimple.lean}: Theorem~\ref{thm:monoid},
-  coprime-exclusion for $A_5$, Lemma~\ref{lem:quasisimple}, from-scratch construction and
-  simplicity proof of $\PSL_2(7) = \SL_2(\F_7)/\{\pm I\}$ (including subgroup orders,
-  indices, $\delta(\PSL_2(7)) \le 9/7$, and $|\Aut(\PSL_2(7))| \le 336$), concrete subgroup
-  indices of $A_5$ and $A_6$, iterated extensions, $C_2$-extensions, and
-  Table~\ref{tab:18-monoid}.
+  decomposition, \leanid{nonSolvable\_local\_index\_div} (Theorem~\ref{thm:local-div}),
+  exponent-vector weight space, fibre-clamping dictionary, and Theorem~\ref{thm:engine2}:
+  \leanid{nonSolvable\_menon\_criterion} (taking the explicit subgroup-index covering
+  hypothesis \leanid{hD\_cov} on proper $p'$-index subgroups of $O^{p'}(G)$, bridged to
+  composition-factor maximal subgroups via \leanid{nonSolvable\_local\_index\_div}), the
+  5-line Automorphism Lemma, and the non-solvable $p = 7$ chamber-charging theorem.
+  \item \leanid{HerzogSchonheim/MonoidAndQuasisimple.lean}: Theorem~\ref{thm:monoid}
+  (\leanid{isHS\_of\_smooth\_monoid\_le\_one}), coprime-exclusion for $A_5$,
+  Lemma~\ref{lem:quasisimple}, from-scratch construction and simplicity proof of
+  $\PSL_2(7) = \SL_2(\F_7)/\{\pm I\}$ (including subgroup orders, indices,
+  $\delta(\PSL_2(7)) \le 9/7$, and $|\Aut(\PSL_2(7))| \le 336$), concrete subgroup indices
+  of $A_5$ and $A_6$, concrete iterated extensions and quasisimple covers for $A_5$, $A_6$,
+  and $\PSL_2(7)$, index-$2$-normal-subgroup $C_2$ extensions over $\{A_5, A_6\}$
+  (\leanid{isHS\_of\_series\_A5\_A6\_at\_most\_one\_C2}), and the $17$ rational monoid
+  inequalities of Table~\ref{tab:18-monoid}
+  (\leanid{monoid\_table\_all\_17\_7smooth\_verified}; concrete subgroup-index classifications
+  for the $15$ simple groups beyond $A_5$, $A_6$, and $\PSL_2(7)$ remain classical inputs
+  outside Lean).
   \item \leanid{HerzogSchonheim/AnalyticBounds.lean}: Lemma~\ref{lem:ord-lb},
   Propositions~\ref{prop:ingA}--\ref{prop:ingC}, zero-derivative decay~\eqref{eq:Mana-decay},
   and Corollary~\ref{cor:analytic-tails} (including the square-root Bochert Rankin tail for
@@ -1319,23 +1366,27 @@ into six modules:
   \texttt{decide} with \emph{zero} \texttt{native\_decide}.
   \item \leanid{HerzogSchonheim/\allowbreak{}MainTheorems.lean}: Self-contained proof of Menon's solvable
   theorem (\leanid{solvable\_isHS}), unconditional Theorem~A at $r = 7$
-  (\leanid{theoremA\_\allowbreak{}PSL2\_7\_\allowbreak{}unconditional}), general Theorem~A for all primes $r \ge 7$
-  (\leanid{theoremA\_\allowbreak{}PSL2\_r\_\allowbreak{}all\_primes}), $A_5$ elimination
-  (\leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}no\_\allowbreak{}nonuniversal\_\allowbreak{}ge\_11} and
-  \leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}extensions\_\allowbreak{}isHS}),
-  unconditional $\PSL_2(7)$ homogeneous powers
+  (\leanid{theoremA\_\allowbreak{}PSL2\_7\_\allowbreak{}unconditional}), parametric Theorem~A for all primes $r \ge 7$
+  (\leanid{theoremA\_\allowbreak{}PSL2\_r\_\allowbreak{}all\_primes}, taking explicit Dickson,
+  automorphism, and local divisibility hypotheses), $A_5$ elimination
+  (\leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}no\_\allowbreak{}nonuniversal\_\allowbreak{}ge\_11})
+  and base-case reduction (\leanid{theoremA\_\allowbreak{}A5\_\allowbreak{}extensions\_\allowbreak{}isHS},
+  taking \leanid{hBase}), separate concrete $\PSL_2(7)$ homogeneous powers with
+  $P^+(|G|) \le 7$
   (\leanid{theoremB\_\allowbreak{}PSL2\_7\_\allowbreak{}homogeneous\_\allowbreak{}powers}),
-  Theorem~B1 (\leanid{theoremB1\_\allowbreak{}An\_\allowbreak{}homogeneous\_\allowbreak{}powers}),
-  as well as Theorem~B2
-  (\leanid{theoremB2\_\allowbreak{}PSL2q\_\allowbreak{}homogeneous\_\allowbreak{}powers}).
+  parametric Theorem~B1 (\leanid{theoremB1\_\allowbreak{}An\_\allowbreak{}homogeneous\_\allowbreak{}powers},
+  $n \ge 11$, $P^+(|G|) \le n$, taking explicit Jordan/Bochert/small-$n$ hypotheses),
+  and parametric Theorem~B2
+  (\leanid{theoremB2\_\allowbreak{}PSL2q\_\allowbreak{}homogeneous\_\allowbreak{}powers},
+  $p \ge 11$, $P^+(|G|) \le p$, taking explicit three-branch Dickson hypotheses).
 \end{enumerate}
 
-The audit script \leanid{CheckAxioms.lean} runs \texttt{\#print axioms} on $39$ headline
+The audit script \leanid{CheckAxioms.lean} runs \texttt{\#print axioms} on $40$ audited
 theorems across all six modules and verifies in continuous integration that every single
 theorem depends \emph{exclusively} on \leanid{propext}, \leanid{Classical.choice}, and
 \leanid{Quot.sound}, with zero \leanid{sorryAx}, zero \leanid{Lean.ofReduceBool}, and zero
-custom axioms. An independent Python audit script \leanid{scripts/verify\_all.py}
-cross-checks all rational and numerical certificates in CI.
+custom axioms. Separately from Lean proof verification, a standalone Python audit script
+\leanid{scripts/verify\_all.py} cross-checks rational and numerical bounds in CI.
 
 \begin{thebibliography}{99}
 
